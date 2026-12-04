@@ -162,6 +162,10 @@ docker compose up -d --build
 
 Detailed environment configuration, deployment and operational instructions are maintained in the project specifications.
 
+### A0 foundation check
+
+The initial MVP-0A package intentionally provides only the safe scaffold and check container. Run `make check` from the repository root. PostgreSQL, Kafka, Django/DRF, workers, CrewAI Flow, the diagnostic UI, and observability are added in later approved packages; the A0 Compose file does not expose unfinished services.
+
 ## Development
 
 Development follows approved product specifications and implementation change documents.

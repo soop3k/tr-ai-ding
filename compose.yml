@@ -1,0 +1,8 @@
+name: traiding-foundation
+
+services:
+  foundation-check:
+    build:
+      context: ./infrastructure/foundation
+    image: traiding-foundation:0.1.0
+    restart: "no"
