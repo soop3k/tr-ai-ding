@@ -30,7 +30,8 @@ The platform provides decision support, portfolio monitoring, risk management an
 | Messaging | Apache Kafka |
 | Workers | FastStream, AsyncIO |
 | Scheduling | APScheduler |
-| AI Orchestration | CrewAI |
+| Business workflow orchestration | CrewAI Flows (Python and AI steps) |
+| AI tasks | CrewAI Crews |
 | Deployment | Docker Compose, Nginx |
 | Observability | OpenTelemetry, Jaeger, Prometheus, Grafana, Loki |
 | Testing | pytest, Testcontainers, BDD, Playwright |
@@ -111,7 +112,8 @@ See the [target architecture overview](specification/ARCHITECTURE.md) for the co
 - REST-only frontend communication.
 - OpenAPI-generated frontend API contracts.
 - Configurable and replaceable external service adapters.
-- Centralized observability.
+- Unified orchestration of multi-step business processes through CrewAI Flows, including deterministic Python-only workflows.
+- Centralized observability with unified Python and AI step monitoring.
 - Automated testing and independent code review.
 
 ## Sources of Truth

@@ -1,7 +1,7 @@
 # Backend MVP-1 — szkic do uzgodnienia
 
 ## Odpowiedzialność
-Adapter jednego dostawcy danych, router LLM, CrewAI smoke workflow, ręczny import i analiza integracyjna.
+Adapter jednego dostawcy danych, router LLM, CrewAI Flow smoke workflow (Python-only oraz mieszany Python/AI), ręczny import i analiza integracyjna.
 
 ## Dane / proponowane encje (niezatwierdzone migracje)
 Instrument, DataSource, Candle, ImportRun, AnalysisRun, AgentExecution, LLMUsage, OutboxEvent, ProcessedEvent.
@@ -20,3 +20,6 @@ market.import.requested.v1; market.import.completed.v1; analysis.requested.v1; a
 - Kryteria odbioru, trace, koszty, bezpieczeństwo i zależności?
 
 Nie implementować na podstawie tego szkicu bez zatwierdzenia szczegółów etapu.
+
+## Zatwierdzony kierunek orkiestracji
+Wieloetapowe procesy biznesowe realizujemy przez CrewAI Flows, także bez LLM. Python services pozostają niezależne, CrewAI Crews tylko dla zadań AI. Job Registry i PostgreSQL są źródłem prawdy o wykonaniu. Wspólne monitorowanie kroków Python/AI; model danych i API do uzgodnienia (np. FlowRun i StepExecution zamiast traktowania każdego kroku jako AgentExecution). PoC: integracja FastStream, timeout/cancellation, retry, recovery, idempotencja, korelacja trace, brak LLM w Python-only flow i deterministyczna walidacja wyników AI. Szczegóły: [ARCHITECTURE.md](../ARCHITECTURE.md).

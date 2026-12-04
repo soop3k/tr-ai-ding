@@ -1,6 +1,6 @@
 # tr[A]d[I]ng — specyfikacja przyrostowa
 
-[Architektura docelowa — przegląd systemu](ARCHITECTURE.md). Zatwierdzone decyzje szczegółowe zachowują pierwszeństwo.
+[Architektura docelowa — przegląd systemu](ARCHITECTURE.md). Zatwierdzone decyzje szczegółowe zachowują pierwszeństwo. Kierunek zatwierdzony 2026-12-04: CrewAI Flows dla wieloetapowych procesów biznesowych (także Python-only), wspólny monitoring Python/AI; szczegóły i PoC w etapie integracji, bez rozszerzenia zakresu fundamentu.
 
 MVP-0 + sześć etapów funkcjonalnych. Status: MVP-0 — warsztat zamknięty, specyfikacja v1.0 do implementacji z bramkami PoC. MVP-1–6 — szkice do dalszych warsztatów. Dokumenty reference/ zachowują poprzednie wersje; nowe decyzje (Django/DRF, REST-only, Kafka, Docker) mają pierwszeństwo.
 

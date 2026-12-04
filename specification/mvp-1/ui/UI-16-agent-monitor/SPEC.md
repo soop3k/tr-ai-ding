@@ -14,6 +14,8 @@ KPI dostępne, opóźnione, nieskonfigurowane. Tabela źródło, rodzaj, rola pr
 
 ## Układ, dane i funkcje
 
+Zatwierdzony kierunek 2026-12-04: wspólny widok wykonania CrewAI Flow obejmujący kroki Python oraz AI. Każdy krok ma typ, status, czas, próbę, błąd, referencję wyniku i korelację trace. Model, tokeny i koszt dotyczą wyłącznie AI; dla Python wyświetl nie dotyczy. Python-only flow jest pełnoprawnym procesem w monitoringu. Historia prób pochodzi z trwałych danych wykonania. Szczegółowe payloady, schemat i implementacja pozostają do uzgodnienia.
+
 
 ## Akcje i nawigacja
 | Akcja / kontrolka | Interfejs (propozycja) | Zachowanie |
