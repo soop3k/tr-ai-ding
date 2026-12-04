@@ -1,6 +1,6 @@
 # Zakres 0B
 
-Uzupełnij wszystkie pozostałe wymagania F01–F13 i kryteria AC01–AC18 z dokumentów nadrzędnych. Zachowaj kontrakty i działający vertical slice.
+Uzupełnij wszystkie pozostałe wymagania F01–F13 i kryteria AC01–AC19 z dokumentów nadrzędnych. Zachowaj kontrakty i działający vertical slice.
 
 - Pełny Job Registry, historia prób i kroków Python, heartbeat, lease/fencing, timeout/retry per typ, INTERRUPTED i ręczne recovery, retencja.
 - Uzupełnienie Outbox/Inbox, offset/rebalance, terminalne błędy i recovery CrewAI Flow, bez DLQ.

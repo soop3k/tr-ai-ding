@@ -15,3 +15,5 @@
 A2 może dzielić PoC na odrębne zmiany w zależności od kontraktów; każde konieczne PoC musi przejść przed zależnym kodem. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów. Każda zmiana ma OpenSpec i odrębny plan z G1/G2, niezależne testy/review oraz QG-1/QG-2. Zachowuj istniejącą implementację. Przed pierwszym wykonaniem zapisz identyfikator sesji Codexa i bazową rewizję; nie wymagaj nowego systemu logowania.
 
 A0: zintegrować istniejący scaffold z Go Task v3 wg [kontraktu runnerów](../../../tasks/README.md). Zweryfikować i zastąpić istniejące targety Makefile bez utraty funkcji, wykonać rzeczywiste build/checks dla zakresu A0, nie uruchamiać niezaimplementowanych testów jako PASS.
+
+A0 musi wdrożyć i zweryfikować właściwy zakres [BUILD_AND_TEST.md](../BUILD_AND_TEST.md): Dockerfile runtime/check targets, lockfiles, Compose checks profile, cache, Taskfile i rzeczywisty scripts/check-scaffold.sh. A5/A7 uzupełniają właściwe testy przeglądarkowe i izolację. Zachować istniejące lokalne A0 i uzgodnić zmiany planu; wymagane rzeczywiste buildy.

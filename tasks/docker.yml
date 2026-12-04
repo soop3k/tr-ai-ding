@@ -11,7 +11,14 @@ tasks:
   build-checks:
     desc: Build development check images
     cmds:
-      - "docker compose --profile checks build backend-check frontend-check e2e-check"
+      - docker compose --profile checks build backend-check
+      - docker compose --profile checks build frontend-check
+      - docker compose --profile checks build e2e-check
+  build-scaffold-checks:
+    desc: Build A0 Python and frontend check images sequentially
+    cmds:
+      - docker compose --profile checks build backend-check
+      - docker compose --profile checks build frontend-check
   up:
     desc: Start development application explicitly
     cmds:

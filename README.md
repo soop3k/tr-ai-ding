@@ -167,7 +167,7 @@ Detailed environment configuration, deployment and operational instructions are 
 
 ## Development
 
-Development follows approved product specifications and implementation change documents. Use `task --list-all` to discover backend, frontend, Docker, testing and quality commands. See [task runner integration](tasks/README.md). Application checks require the corresponding container services and package scripts to be implemented.
+Development follows approved product specifications and implementation change documents. Use `task --list-all` to discover backend, frontend, Docker, testing and quality commands. See [task runner integration](tasks/README.md). Application checks require the corresponding container services and package scripts to be implemented. The [containerized build and test lifecycle](specification/mvp-0/BUILD_AND_TEST.md) defines reproducible images, isolated check runners, cache and evidence requirements.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 

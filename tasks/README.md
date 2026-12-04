@@ -16,3 +16,5 @@ This checkout contains the task definitions, not the application scaffold. The A
 - When migrating an existing local Makefile, compare each target with the equivalent Taskfile command, preserve functionality and evidence, remove Makefile only after migration checks. Update applicable OpenSpec and plan with approval where semantic changes occur.
 
 No runtime checks are claimed by the presence of this directory.
+
+The mandatory [containerized lifecycle contract](../specification/mvp-0/BUILD_AND_TEST.md) defines Dockerfile targets, caching, source mounts, isolated runners and evidence. `task check:scaffold` is the A0 entrypoint; implement `scripts/check-scaffold.sh` from actual approved scaffold checks, do not create an empty success script. `task check` builds runtime and check images before full verification. Neither command deploys the application.

@@ -24,3 +24,6 @@ Brak danych giełdowych, agentów LLM w CrewAI, LLM, strategii, pgvector i sched
 
 ## Status ustaleń
 DECISIONS.md zawiera zatwierdzone wybory. Szczegóły kontraktów w pozostałych dokumentach są proponowaną konkretyzacją wdrożeniową (P); wymagają testów i przeglądu, nie są dodatkowo zatwierdzonymi decyzjami użytkownika. Niekompatybilność PoC blokuje zależny etap; nie wolno po cichu zastąpić biblioteki ani budować własnego silnika. Konkretne wersje dobieramy w PoC, zapisujemy lockfiles i manifest obrazów. Dokumenty MVP-0 mają pierwszeństwo przed wcześniejszymi szkicami.
+
+## Build and development lifecycle
+[Containerized build and test lifecycle](BUILD_AND_TEST.md) — mandatory implementation contract for Dockerfile targets, check runners, Taskfile, cache, test isolation and evidence.

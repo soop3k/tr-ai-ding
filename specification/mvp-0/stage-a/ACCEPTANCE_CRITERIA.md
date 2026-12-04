@@ -10,4 +10,6 @@
 - [ ] A-AC08: odpowiednie części POC01–04 PASS, raport z wersjami, poleceniami i dowodami.
 - [ ] A-AC09: zaakceptowane zmiany i zintegrowany przyrost, raport ograniczeń i pozostałego zakresu 0B.
 
+- [ ] A-AC10: wersjonowany proces build/test wg [BUILD_AND_TEST.md](../BUILD_AND_TEST.md), rzeczywisty build obrazów runtime/check dla zaimplementowanego zakresu, izolowane runnerzy i udokumentowane polecenia Taskfile; brak obowiązkowych kroków wykonywanych wyłącznie ręcznie poza repo.
+
 Odbiór 0A nie oznacza odbioru całego MVP-0. Następnie obowiązkowy [Agent Framework Review](AGENT_FRAMEWORK_REVIEW.md); dopiero po jego akceptacji można rozpocząć 0B.

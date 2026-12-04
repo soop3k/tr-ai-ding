@@ -14,10 +14,20 @@ tasks:
   check:
     desc: Full application checks (requires all runners to be implemented)
     cmds:
+      - task: docker:preflight
       - task: docker:config
+      - task: docker:build
+      - task: docker:build-checks
       - task: quality:check
       - task: test:all
+  check:scaffold:
+    desc: A0 scaffold gate (requires implemented scaffold verification script and check images)
+    cmds:
+      - task: docker:preflight
+      - task: docker:config
       - task: docker:build
+      - task: docker:build-scaffold-checks
+      - bash scripts/check-scaffold.sh
   build:
     desc: Build application images
     cmds:

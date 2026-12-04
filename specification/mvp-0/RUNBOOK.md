@@ -6,3 +6,5 @@
 5. Lokalny quality gate zgodnie z Taskfile (`task check` po wdrożeniu pełnego zakresu), testy w izolowanych Testcontainers. `docker stats --no-stream`, sprawdź dysk i log rotation.
 6. Aktualizacja ręczna: zatwierdzony commit, sprawdź migracje i kompatybilność; `git pull --ff-only`, `docker compose up -d --build`, health i smoke test. Rollback obrazu/kodu tylko jeśli schema kompatybilna; migracje wstecz nie automatycznie. Backup nie jest wdrożony, ryzyko utraty danych zaakceptowane na MVP-0.
 7. Awaria: `docker compose ps`, sanitized `docker compose logs --tail=100 backend worker-system outbox-publisher`; health, Kafka lag/outbox age, trace. Nie używaj `down -v`, `volume prune` ani ręcznego offset reset bez decyzji. INTERRUPTED/FAILED ponawiaj w UI; PENDING podczas broker outage pozostaw do publikacji. Jeżeli PoC/kontrakt nie działa, raportuj problem, nie zmieniaj stosu samodzielnie.
+
+Proces build/check/deployment i kontrakt obrazów: [BUILD_AND_TEST.md](BUILD_AND_TEST.md). Go Task v3 jest narzędziem deweloperskim hosta, nie runtime aplikacji. `task check` nie wdraża aplikacji; `task docker:up` tylko przy jawnej autoryzacji.

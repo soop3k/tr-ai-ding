@@ -19,3 +19,5 @@ Wszystkie punkty są wymaganiami pełnego odbioru po 0B, nie deklaracją wykonan
 
 - [ ] AC17: POC04 PASS; wszystkie zadania aplikacyjne MVP-0 wykonują się przez CrewAI Flow bez LLM; wspólny trwały monitoring kroków i prób, retry/recovery z fencingiem; brak obejścia Flow przez handler.
 - [ ] AC18: odbiór 0A i udokumentowana akceptacja Agent Framework Review przed rozpoczęciem 0B.
+
+- [ ] AC19: pełny wersjonowany proces [BUILD_AND_TEST.md](BUILD_AND_TEST.md), multi-stage runtime/check images, izolowane testy, lockfiles, cache i rzeczywisty task check PASS na odebranej rewizji.

@@ -83,3 +83,6 @@ Domain = encje, value objects, invariants, pure Python. Application = use cases 
 
 ## Transakcje i AsyncIO
 UoW adapter używa transaction.atomic; publish oznacza zapis Outbox, nie sieciowy publish. Całą synchroniczną sekcję ORM wykonujemy przez bezpieczny most sync-to-async; nie przenosimy połączeń między wątkami. Nie trzymać transakcji podczas await/LLM/sieci. CPU-bound poza event loop. Worker per domena ze wspólnego obrazu; w MVP-0 wyłącznie system worker. Kontrola współbieżności i commit offsetów musi respektować luki w partycji; w PoC preferować jedną aktywną wiadomość na partycję, równolegle między partycjami. Nie potwierdzać offsetu n+1 przed trwałym rozstrzygnięciem n.
+
+## Build and test architecture
+Obowiązuje [BUILD_AND_TEST.md](BUILD_AND_TEST.md): multi-stage Python i React, wspólny runtime backendu, osobne obrazy check, jeden Compose i profil checks. Wszystkie artefakty procesu w repozytorium.
