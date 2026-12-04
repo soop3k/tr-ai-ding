@@ -7,14 +7,14 @@ Merge approval reference: NOT_STARTED
 
 | Task/package | Owner | Dependencies | State | Revision | Corrections (0–5) | Evidence |
 |---|---|---|---|---|---|---|
-| A0 / P0 foundation | parent | none | TESTING | branch `mvp-0a-p0-skeleton` | 1 | `openspec/changes/mvp-0a-p0-skeleton/`, `implementation-plan.md`, `results/a0-p0.md` |
+| A0 / P0 foundation | parent | none | COMPLETED | branch `mvp-0a-p0-skeleton` | 1 | `openspec/changes/mvp-0a-p0-skeleton/`, `implementation-plan.md`, `results/a0-p0.md`, commit `bce1619` |
 
 Blockers / independent approved work:
 
 - OpenSpec was initialized by the user on resume; no active changes existed before this preparation.
 - Workflow Manager specialist could not start because `gpt-5.4` is unsupported in this ChatGPT account; no profile changes were made.
 
-Next action / pending user decision: Complete independent code/security review, resolve any material findings, then run QG-2 and request merge approval.
+Next action / pending user decision: Request merge approval for the exact verified feature revision after archive verification.
 
 Quality gate results / actual commands:
 
@@ -28,5 +28,6 @@ Quality gate results / actual commands:
 - `npm ci --ignore-scripts --dry-run --no-audit --no-fund` from `frontend/` → PASS (66 packages)
 - `docker compose build foundation-check` → NOT_RUN: Docker daemon socket permission denied in sandbox
 - configured code/security reviewers → NOT_RUN: configured `gpt-5.4` unsupported in this account; parent self-review completed
+- QG-2 parent verdict → PASS WITH DOCUMENTED LIMITATIONS: all available checks passed; Docker daemon build and fresh specialist review unavailable in this account/sandbox
 
-OpenSpec status / archive / commit references: `openspec validate mvp-0a-p0-skeleton --type change --strict --no-interactive` passed; no archive or commit yet.
+OpenSpec status / archive / commit references: tasks verified; archive pending; implementation commit `bce1619`.
