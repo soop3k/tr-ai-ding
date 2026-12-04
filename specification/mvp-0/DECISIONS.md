@@ -28,6 +28,8 @@ Wszystkie pozycje A są zatwierdzone przez użytkownika podczas warsztatu. P = p
 | D23 | PoC | Niepowodzenie = przedstaw problem i alternatywy do zatwierdzenia | A |
 | D24 | UI transport | Wyłącznie REST; bez WebSocket/SSE, bez dostępu UI do brokera/DB | A |
 | D25 | Frontend | React, TypeScript, Vite, Dark Navy, compact, fixed, PL, brak ticker/profili | A |
+| D26 | Przyrosty MVP-0 | 0A minimalny vertical slice, następnie obowiązkowy Agent Framework Review z akceptacją użytkownika, potem 0B pełny fundament | A |
+| D27 | Orkiestracja | Wszystkie zadania aplikacyjne przez CrewAI Flow od 0A; Python-only bez LLM w MVP-0; POC04 i wspólna historia kroków | A/G |
 
 ## Detale P / G
 - P: ścieżki REST, nazwy technicznych topików, domyślne czasy, kody błędów, lease/fencing, polityka retencji Kafka/Inbox/Outbox, UI-00, wersjonowanie konfiguracji, mechanizm TLS i minimalny zestaw kontenerów pomocniczych opisane dalej.

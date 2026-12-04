@@ -13,7 +13,7 @@ flowchart TD
   O[Outbox publisher] -->|read and confirm| P
   O --> K[Kafka KRaft]
   K --> W[FastStream system worker AsyncIO]
-  W --> Flow[CrewAI Flow - target]
+  W --> Flow[CrewAI Flow - Python-only]
   Flow -->|Diagnostic Python step| P
   W -->|Unit of Work / Inbox / Jobs| P
   M[Technical maintenance loop] --> P
@@ -31,7 +31,7 @@ flowchart TD
   N --> U
 ```
 
-React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przekazuje żądania oraz obsługuje routing, TLS i Basic Auth; statyczny frontend nie wykonuje wywołań biznesowych. Zobacz [diagram sekwencji](../ARCHITECTURE.md#browser-communication-sequence). Docelowo każde zadanie aplikacyjne, w tym jednoetapowa diagnostyka techniczna, przechodzi przez CrewAI Flow bez wywołania LLM. Szczegóły wprowadzenia tego wymagania do fundamentu wymagają aktualizacji planu i PoC przed implementacją.
+React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przekazuje żądania oraz obsługuje routing, TLS i Basic Auth; statyczny frontend nie wykonuje wywołań biznesowych. Zobacz [diagram sekwencji](../ARCHITECTURE.md#browser-communication-sequence). Docelowo każde zadanie aplikacyjne, w tym jednoetapowa diagnostyka techniczna, przechodzi przez CrewAI Flow bez wywołania LLM. Wprowadzamy CrewAI Flow już w 0A; pełną historię kroków i recovery uzupełniamy w 0B. Obowiązuje POC04 i [plan przyrostów](IMPLEMENTATION_PLAN.md).
 
 ## Procesy i odpowiedzialności
 | Compose service | Odpowiedzialność | Dostęp |
@@ -39,7 +39,7 @@ React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przek
 | nginx | TLS, Basic Auth, routing, same origin | 80/443 host |
 | frontend | Statyczny build React/Vite; bez serwerowej logiki biznesowej | internal |
 | backend | Migracje na starcie, DRF, health, job use cases | internal |
-| worker-system | FastStream, handler testowy, heartbeat, retry | internal |
+| worker-system | FastStream, CrewAI Flow, handler testowy, heartbeat, retry | internal |
 | outbox-publisher | Adapter biblioteki, publish/ack | internal |
 | postgres | Jedna baza public; migracje | internal |
 | kafka | Single broker KRaft, trwały storage | internal |
@@ -50,7 +50,7 @@ React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przek
 | grafana | Dashboardy, logi | proxy only |
 | kafbat-ui | Podgląd broker/topic/lag | proxy only |
 
-P: techniczne maintenance (lease reaper i retention) jako pętla w osobnym procesie z tego samego obrazu lub w dedykowanym zadaniu procesu systemowego z pojedynczym właścicielem; preferowany osobny service `maintenance`, nie APScheduler. Konkretny mechanizm i zasoby sprawdzić w PoC. Nie uruchamiać cleanup w każdym web workerze. Dodatkowy agent zbierający logi kontenerów tylko jeśli collector nie obsłuży wybranej ścieżki; nie zakładać natywnej funkcji bez weryfikacji.
+P: techniczne maintenance (lease reaper oraz uruchamianie zadania retention przez Python-only Flow) jako pętla w osobnym procesie z tego samego obrazu lub w dedykowanym zadaniu procesu systemowego z pojedynczym właścicielem; preferowany osobny service `maintenance`, nie APScheduler. Konkretny mechanizm i zasoby sprawdzić w PoC. Nie uruchamiać cleanup w każdym web workerze. Dodatkowy agent zbierający logi kontenerów tylko jeśli collector nie obsłuży wybranej ścieżki; nie zakładać natywnej funkcji bez weryfikacji.
 
 ## Repozytorium
 ```text

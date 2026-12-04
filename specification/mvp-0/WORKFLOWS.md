@@ -3,7 +3,7 @@
 1. UI POST z Idempotency-Key; API waliduje, w UoW tworzy PENDING + command w Outbox. 202 po commit, również jeśli broker offline.
 2. Publisher odczytuje due records; publikuje z trace headers i potwierdza w DB po broker ack. Restart może powtórzyć publikację.
 3. FastStream handler waliduje envelope; w krótkiej transakcji sprawdza Inbox, job generation/status/active_message_id, blokuje job, tworzy RUNNING execution, lease i fencing token. Commit.
-4. Wykonuje nieszkodliwą deterministyczną operację: checksum SHA-256 tekstu `traiding-mvp0` (UTF-8, bez newline), bez LLM. Raportuje krok i heartbeat poza długą transakcją. SUCCESS -> result `{ "check":"SHA256", "checksum":"..." }`.
+4. FastStream wywołuje CrewAI Flow, który uruchamia jeden niezależny krok Python (bez LLM). Krok wykonuje nieszkodliwą deterministyczną operację: checksum SHA-256 tekstu `traiding-mvp0` (UTF-8, bez newline), bez LLM. Raportuje krok i heartbeat poza długą transakcją. SUCCESS -> result `{ "check":"SHA256", "checksum":"..." }`.
 5. W krótkiej UoW z warunkiem active_execution_id/generation i ważnym lease: update execution COMPLETED, job COMPLETED, progress=100, result, insert Inbox, terminal event Outbox. Commit i dopiero ack. UI polling pokazuje wynik.
 
 ## WF-02 — błąd
@@ -27,4 +27,4 @@ Tylko FAILED/INTERRUPTED. Lock job, idempotency key check, generation++, active_
 Nie ma innych przejść. PENDING może oczekiwać na broker, sygnalizować wiek; nie oznaczać jako INTERRUPTED tylko dlatego, że publisher nie działa. Brak anulowania w MVP-0.
 
 ## WF-05 — retencja i health
-Techniczna pętla maintenance aktualizuje health snapshot, wykrywa lease expiry i codziennie usuwa terminalne joby >30 dni zgodnie z DATABASE. Uruchomienie cleanup także po restarcie, pojedynczy właściciel przez lock. Telemetria 7 dni niezależnie. Bez schedulera biznesowego. Awaria telemetry nie wycofuje wyniku biznesowego; stan DEGRADED.
+Techniczna pętla maintenance aktualizuje health snapshot i egzekwuje lease expiry jako mechanizmy infrastrukturalne; zaplanowane zadanie aplikacyjne cleanup przechodzi przez CrewAI Flow Python-only i usuwa terminalne joby >30 dni zgodnie z DATABASE. Uruchomienie cleanup także po restarcie, pojedynczy właściciel przez lock. Telemetria 7 dni niezależnie. Bez schedulera biznesowego. Awaria telemetry nie wycofuje wyniku biznesowego; stan DEGRADED.
