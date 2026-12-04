@@ -15,10 +15,10 @@ Artifact paths + SHA256 / exact scope / user approval text and time:
   - design.md: `79c4cd4cd0df099c6aab5a74cb4250030c31d1ce85e7127389453f3a37f03f85`
   - tasks.md: `23e8a2c9da475e406ab7d7b81ce938dd70a93b99ede93cd3758f7b04b986b82a`
 
-G2 detailed plan: PENDING — plan prepared, awaiting explicit approval
-Plan SHA256 / user approval text and time: See `implementation-plan.md`; approval is separate from G1.
+G2 detailed plan: APPROVED — user text: `approved`, 2026-12-04
+Plan SHA256 / user approval text and time: `ae10bc732aa5ac1dd2f3f85bc9309b2abae15d4c8aba9ad6db07009e86b4ffc1`; user approved 2026-12-04.
 
-Merge: PENDING
-Feature commit SHA / base SHA / gate evidence / user approval text and time: Not started.
+Merge: PENDING — awaiting explicit approval
+Feature commit SHA / base SHA / gate evidence / user approval text and time: implementation `bce1619` plus archive/evidence follow-up commit pending; base `a44394b`; QG-2 passed with documented environment limitations.
 
 Batch approval IDs (explicitly listed): A0/P0 only.
