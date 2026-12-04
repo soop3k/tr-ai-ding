@@ -96,7 +96,7 @@ The structure represents the target repository organization. Individual componen
 
 ## System Architecture
 
-See the [target architecture overview](specification/ARCHITECTURE.md) for the component diagram, responsibility boundaries, communication patterns, data flow and decision status. The [approved product specification](specification/README.md) governs implementation scope and takes precedence over this overview.
+See the [target architecture overview](specification/ARCHITECTURE.md) for the component diagram, responsibility boundaries, communication patterns, data flow. The [approved product specification](specification/README.md) governs implementation scope and takes precedence over this overview.
 
 ## Architecture Principles
 
@@ -112,7 +112,7 @@ See the [target architecture overview](specification/ARCHITECTURE.md) for the co
 - REST-only frontend communication.
 - OpenAPI-generated frontend API contracts.
 - Configurable and replaceable external service adapters.
-- Unified orchestration of multi-step business processes through CrewAI Flows, including deterministic Python-only workflows.
+- Unified orchestration of all application jobs through CrewAI Flows, including single-step technical tasks and deterministic Python-only workflows.
 - Centralized observability with unified Python and AI step monitoring.
 - Automated testing and independent code review.
 

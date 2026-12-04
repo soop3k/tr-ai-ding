@@ -1,52 +1,81 @@
 # tr[A]d[I]ng — Target Architecture
 
-## Status and authority
-
-This document consolidates the initial architectural agreements and the subsequently approved foundation design into a single system-level overview. It is not a new scope approval or a claim that the system is implemented. The [approved foundation decisions](mvp-0/DECISIONS.md), [detailed foundation architecture](mvp-0/ARCHITECTURE.md) and [specification index](README.md) govern delivery. Subsequent functionality is target direction only until its detailed requirements are approved. The [historical draft](ARCHITECTURE_DRAFT.md) is retained for traceability and does not override approved decisions.
-
-## System context and target components
+## System overview
 
 ```mermaid
-flowchart TD
-    subgraph Browser[User browser]
-        UI[React runtime - REST client]
+flowchart TB
+    subgraph Client["Client"]
+        React["React / TypeScript<br/>Browser runtime"]
     end
-    UI -->|HTTPS GET static assets| Nginx[Nginx TLS and Basic Auth]
-    Nginx -->|Static asset routing| Static[Frontend static HTML JS CSS]
-    UI -->|Initiates HTTPS REST JSON and polling| Nginx
-    Nginx -->|Forwards API requests only| API[Django REST Framework API]
-    API -->|Use cases / Unit of Work| DB[(PostgreSQL)]
-    DB --> OP[Transactional outbox publisher]
-    OP -->|Commands and events| Kafka[Kafka KRaft]
-    Kafka --> W[FastStream domain workers]
-    W -->|Inbox / jobs / domain transactions| DB
-    S[APScheduler - target] -->|Scheduled use cases and outbox| DB
-    W -->|Invoke multi-step business workflow| Flow[CrewAI Flow - target]
-    Flow --> Data[Market data and news adapters]
-    Flow --> TA[Deterministic Python analysis and risk]
-    Flow --> Crew[CrewAI Crews - AI tasks only]
-    W -->|Simple technical or single-step task| TA
-    Flow -->|Step status and results via application services| DB
-    Flow -. Step traces .-> Telemetry
-    Crew --> Router[LLM router interface]
-    Router --> Provider[Configured model providers]
-    Flow --> Memory[Historical retrieval - target]
-    Memory --> DB
-    API -. OTLP .-> Telemetry[OpenTelemetry Collector]
-    OP -. OTLP .-> Telemetry
-    W -. OTLP .-> Telemetry
-    Telemetry --> J[Jaeger]
-    Telemetry --> L[Loki]
-    P[Prometheus] -->|Scrape metrics| Telemetry
-    G[Grafana] --> P
-    G --> L
-    KUI[Kafbat UI] --> Kafka
-    Nginx --> G
-    Nginx --> J
-    Nginx --> KUI
+    subgraph Access["HTTP access"]
+        Proxy["Nginx<br/>Reverse proxy"]
+        Static["Static frontend<br/>HTML / JS / CSS"]
+        API["Django REST API"]
+    end
+    subgraph Messaging["Reliable asynchronous execution"]
+        Scheduler["APScheduler"]
+        Outbox["Outbox publisher"]
+        Kafka["Kafka"]
+        Worker["FastStream workers"]
+    end
+    subgraph Workflows["Business and task execution"]
+        Flow["CrewAI Flows"]
+        Python["Python steps<br/>Data / indicators / risk / validation"]
+        Crew["CrewAI Crews<br/>AI interpretation"]
+        Router["LLM router"]
+    end
+    DB[("PostgreSQL<br/>Domain data / Jobs / Outbox / Inbox")]
+    Providers["External data and LLM providers"]
+
+    React -->|HTTPS requests| Proxy
+    Proxy -->|Static assets| Static
+    Proxy -->|Forward REST| API
+    API -->|Use cases| DB
+    Scheduler -->|Schedule jobs| DB
+    DB -->|Pending messages| Outbox
+    Outbox --> Kafka
+    Kafka --> Worker
+    Worker --> Flow
+    Flow --> Python
+    Flow --> Crew
+    Crew --> Router
+    Python -->|Data adapters| Providers
+    Router --> Providers
+    Flow -->|Results and step history| DB
+
+    classDef client fill:#e0e7ff,stroke:#6366f1,color:#172554
+    classDef transport fill:#e2e8f0,stroke:#64748b,color:#0f172a
+    classDef flow fill:#ede9fe,stroke:#8b5cf6,color:#3b0764
+    classDef data fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class React,Static,API client
+    class Proxy,Scheduler,Outbox,Kafka,Worker transport
+    class Flow,Python,Crew,Router flow
+    class DB data
 ```
 
-Arrows show logical interactions, not deployment readiness or fixed transport implementation for future modules. Scheduled work enters approved use cases and reliable asynchronous contracts, rather than calling a worker directly. React initiates REST requests in the browser; Nginx forwards them, and does not initiate business operations. Static frontend hosting does not call the API. The browser never accesses Kafka, PostgreSQL, LLM providers or domain workers directly.
+React initiates API requests; Nginx only forwards them. The static frontend does not execute business logic. Every application job received by a worker enters CrewAI Flow, including single-step technical jobs and Python-only jobs. The messaging infrastructure delivers jobs; it does not orchestrate their business steps.
+
+## Execution and monitoring
+
+```mermaid
+flowchart LR
+    W["FastStream worker"] --> F["CrewAI Flow"]
+    F --> P["Python step"]
+    F --> C["AI Crew"]
+    F --> V["Python validation"]
+    F --> R["Job Registry"]
+    R --> D[("PostgreSQL")]
+    F -. "Step telemetry" .-> O["OpenTelemetry"]
+    W -. "Trace" .-> O
+    O --> J["Jaeger"]
+    O --> L["Loki"]
+    M["Prometheus"] -->|Scrape metrics| O
+    G["Grafana"] --> M
+    G --> L
+    K["Kafbat UI"] --> B["Kafka"]
+```
+
+Job Registry stores durable execution evidence. OpenTelemetry correlates Python and AI steps with the job and message traces. The monitoring UI reads job and step data through the REST API.
 
 ## Browser communication sequence
 
@@ -67,15 +96,13 @@ sequenceDiagram
     N-->>B: JSON response
 ```
 
-## Business workflow orchestration — approved 2026-12-04
+## Workflow orchestration
 
-All multi-step business processes use CrewAI Flows as the common orchestration mechanism, including entirely deterministic workflows. Flow steps invoke independent Python application services/use cases directly, without LLM calls for deterministic work. Crews and LLM agents are used only for tasks requiring AI interpretation. Single-step tasks may execute directly; technical infrastructure (outbox publisher, inbox, leases, maintenance, health, Kafka transport, scheduler) remains outside CrewAI. No requirement to wrap each Python function in a CrewAI Agent or Tool.
+All application jobs and workflows use CrewAI Flows as the common orchestration mechanism, including single-step technical tasks and entirely deterministic workflows. Flow steps invoke independent Python application services/use cases directly, without LLM calls for deterministic work. Crews and LLM agents are used only for tasks requiring AI interpretation. There is no direct worker-to-task execution bypass. Application technical jobs (including diagnostics and scheduled maintenance jobs) also use Flows. Infrastructure primitives such as message delivery, atomic inbox/outbox persistence, lease enforcement, scheduler triggers and synchronous HTTP health probes remain infrastructure, not independent orchestrated jobs. No requirement to wrap each Python function in a CrewAI Agent or Tool.
 
 Flows coordinate steps, typed state and conditional routing; business rules remain in pure domain/application code, with framework-specific orchestration behind an adapter. FastStream invokes the appropriate workflow from an asynchronous command. The Job Registry and PostgreSQL remain authoritative for durable execution state, attempt history and recovery. Flow state is not a second authoritative job registry. Do not hold database transactions across network calls, flow execution or LLM calls. Retry/recovery must respect inbox deduplication, job attempt fencing and idempotent side effects. External LLM calls are not guaranteed exactly-once.
 
 Unified monitoring covers Python and AI steps in the same run: step identifier, type, status, timing, dependencies, attempt, error, result reference and trace correlation. Model/token/cost fields apply only to AI calls; Python steps do not consume LLM tokens. Use Job Registry and OpenTelemetry with a common flow/run correlation; exact persistence schema, UI/API contracts and instrumentation are subject to detailed design. Do not log secrets or private reasoning.
-
-Before introducing CrewAI into production workflows, validate integration with FastStream (async execution and cancellation), timeout/retry behavior, state/recovery, durable step evidence and telemetry correlation. Demonstrate a Python-only flow with zero LLM calls and a mixed Python/AI flow with deterministic final validation. These are integration-stage PoC requirements, not additions to the approved technical foundation scope.
 
 ## Architectural style
 
@@ -104,22 +131,10 @@ See [messaging contracts](mvp-0/KAFKA_EVENTS.md), [REST API](mvp-0/REST_API.md),
 | Market data adapters | Retrieve and normalize external market data through replaceable ports; provider choice remains open. |
 | Technical analysis | Deterministic Python plugins compute indicators, signals, patterns and strategy conditions. |
 | Screening | Python filters and ranks candidates before selective AI analysis. |
-| CrewAI Flows | Common orchestration of multi-step business workflows, including Python-only workflows. |
+| CrewAI Flows | Common orchestration of all application jobs, including single-step technical and Python-only workflows. |
 | CrewAI Crews | Interpret evidence, market context, competing arguments, recommendations, position reviews and post-trade analysis using AI only where required. |
 | LLM router | Configurable provider/model selection, typed requests/results, cost and latency tracking. Concrete implementation and provider selection remain to be approved. |
 | Risk and portfolio | Deterministic sizing, SL/TP, risk validation, executions, fees, P&L and state transitions. AI proposals never bypass validation. |
 | Historical intelligence | Retrieve comparable cases using semantic and numeric evidence without future-information leakage. Keep outcomes distinct from predecision evidence. |
 | Real trading | Manual record of actual positions and executions; no automatic real-market order submission. |
 
-## Deployment, security and operations
-
-- One VPS, Docker Compose, persistent named volumes; application dependencies run in containers. Nginx terminates HTTPS and applies Basic Auth; same-origin REST UI, protected operational interfaces, no public database or broker ports.
-- OpenTelemetry, Jaeger, Prometheus, Loki, Grafana and Kafbat UI. Seven-day technical telemetry retention in the approved foundation; redact secrets. Trace correlation across API, publisher and workers. Operational jobs and business records have their own retention policies.
-- Environment/YAML/database configuration; secrets outside Git. Manual deployment and explicit authorization; no automatic deployment by development agents.
-- Reproducible local checks, unit and integration tests, Testcontainers, BDD and E2E; exact gates and thresholds are defined in the applicable approved specification.
-
-## Open decisions and validation
-
-The actual provider/model choices, detailed later-domain contracts, capacity measurements, backup design and integration-library compatibility require further validation. No target component should be treated as already available or approved for immediate implementation. Refer to [approved decisions](mvp-0/DECISIONS.md), [testing](mvp-0/TESTING.md), [security](mvp-0/SECURITY.md), and [operational runbook](mvp-0/RUNBOOK.md).
-
-Development agents, Codex and OpenSpec are development tooling, not part of the production runtime. Their setup is documented in [the agent framework](../.agents/README.md).
