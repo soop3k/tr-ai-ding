@@ -1,0 +1,2 @@
+# Mapowanie REST
+Źródło prawdy: [REST_API.md](../../REST_API.md) i [OpenAPI](../../contracts/openapi.yaml). GET health + links przy mount; GET jobs paginowane; GET job/executions przy wyborze; POST diagnostics i retry wg ACTIONS. GET csrf przed pierwszą mutacją, token tylko w pamięci, cookie same-origin. Polling adaptacyjny wg kontraktu centralnego. UI nie importuje klienta Kafka i nie komunikuje się bezpośrednio z workerem. Przejście do narzędzi administracyjnych jest nawigacją, nie integracją danych UI.

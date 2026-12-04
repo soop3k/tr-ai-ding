@@ -1,0 +1,2 @@
+# Independent review
+Spawn code_reviewer with diff/base SHA, approved criteria and test evidence. Spawn security_auditor for security boundaries, secrets, input handling, dependencies, infrastructure. Use software_architect for boundary/contract review. Read-only; no reviewer fixes own findings. Return severity, file/line, reproduction, impact, proposed fix, evidence. Parent consolidates and decides whether findings block; never ignore material defects. Re-review corrected diff and rerun affected tests.

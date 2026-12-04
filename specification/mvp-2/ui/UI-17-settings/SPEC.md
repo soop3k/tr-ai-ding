@@ -1,0 +1,39 @@
+# UI-17 — Ustawienia
+Zakładki Analiza, Strategie, Ryzyko, Paper Trading, AI i pamięć, Powiadomienia, Interfejs. Globalne ustawienia, bez profili. Domyślne: 5 min, watchlista auto 20, approval, full, RAG; katalog strategii z włączaniem i parametrami (wersjonowanie, brak zmiany istniejących pozycji); SL/TP obowiązkowe, oddalanie SL automatycznie wyłączone, limity ryzyka konfigurowalne. Paper 10 000 PLN, zwalidowane wyjścia, model kosztów; nie resetuj historii. AI: model, embedding, budżet, top K, wyraźne ostrzeżenie o reindeksacji. Alerty decyzji, zmian, danych, limitu; brak powiadomień bez istotnego wpływu. Interfejs dark/PL/fixed, compact, tabela domyślna. Zapis/odrzuć, walidacja, ostrzeżenie o niezapisanych zmianach. Limity początkowe do walidacji: 0,5% ryzyka transakcji, 3% łącznie, 2% dzienna strata, 20% na instrument, 35% na sektor (backend bez panelu struktury), 10 pozycji, R/R 2, bez dźwigni; budżet AI 5 USD/dzień i top K 20 to propozycje, nie optymalne ustawienia.
+
+### UI-18 · Historia transakcji
+Paper/Real, daty, symbol, strategia, kierunek, wynik, powód wyjścia, rekomendacja. KPI netto, liczba, win rate, koszty, opcjonalnie PF. Tabela wykonania: wejście/wyjście i czas, ilość, P&L brutto/netto, koszty, R, horyzont, powód, link do rekomendacji i raportu. Raport porównuje plan z wykonaniem, wykres wejścia/wyjścia, MAE/MFE, koszty i wnioski. Porównanie Paper/Real/Shadow dla tej samej wersji; brak któregoś wyniku jawny. Wynik oblicza Python, nie LLM. Częściowe wykonania zachowane, brak podwójnego zliczania.
+
+### UI-19 · Źródła danych
+KPI dostępne, opóźnione, nieskonfigurowane. Tabela źródło, rodzaj, rola primary/fallback/additional, status, czas danych, aktywność. Typy OHLCV, makro, wiadomości, FX, ratingi; opcjonalny status LLM i pgvector. Szczegóły konsekwencji dla decyzji; test połączenia, konfiguracja dostawcy, klucz API maskowany, historyczne nocne pobieranie i intraday, zapasowy dostawca. Ostrzeżenie przed wyłączeniem krytycznego źródła; przy braku notowań blokuj nowe Paper wejścia, nie fikcyjne ceny. Nie pokazuj tajnych kluczy w logach. Dostawcy i ceny/licencje do wyboru przed implementacją.
+
+**Pierwszy etap: MVP-2.** Docelowy UX zatwierdzony; szczegóły implementacji i kontrakty do zatwierdzenia w etapie.
+
+## Układ, dane i funkcje
+
+
+## Akcje i nawigacja
+| Akcja / kontrolka | Interfejs (propozycja) | Zachowanie |
+|---|---|---|
+| Zapisz | PATCH /settings | Walidacja i wersjonowanie |
+| Odrzuć | LOCAL | Przywróć ostatnio zapisane |
+| Włącz/wyłącz strategię | PATCH /strategies/:id | Nie przerywaj ochrony istniejących pozycji |
+| Zapisz parametry strategii | POST /strategies/:id/versions | Nowa wersja |
+| Zmień model | PATCH /settings/ai | Walidacja dostępności |
+| Konfiguruj źródła | NAV /settings/sources | UI-19 |
+
+NAV = nawigacja React; LOCAL = stan widoku; LINK = źródło zewnętrzne; pozostałe = REST /api/v1. Filtry, sortowanie, zakładki, okresy i warstwy wykresów nie zmieniają danych domenowych. Zmiany filtrów nie wywołują analiz.
+
+## Stany i reguły akcji
+- Loading, empty, error, stale i brak uprawnień; nie pokazuj fikcyjnego sukcesu.
+- Akcje mutujące: walidacja, pending, blokada ponownego kliknięcia, potwierdzenie gdy destrukcyjne, błąd z możliwością retry, odświeżenie przez REST po sukcesie. Zadanie asynchroniczne: 202 + jobId, polling REST, status terminalny; nie oznaczaj jako wykonane przed wynikiem.
+- Akcje zależne od późniejszego etapu są niewidoczne albo wyłączone z opisem. Wspólne reguły w UI_COMMON.md.
+
+## Rozbudowa przyrostowa
+MVP-3 harmonogram; MVP-4 strategie i ryzyko; MVP-5 Paper i alerty; MVP-6 RAG.
+
+## Odbiór
+Każda powyższa akcja ma test happy path, błąd i stan niedostępności (jeśli dotyczy); nawigacja zachowuje kontekst; dane pochodzą z REST, nie z mocków na końcu etapu. Placeholder UI-14 nie wymaga API.
+
+## Do doprecyzowania w warsztacie etapu
+Dokładne payloady, walidacje pól, komunikaty i makiety stanów; nie są jeszcze zatwierdzonym kontraktem.

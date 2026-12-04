@@ -1,0 +1,66 @@
+# UI-08 — Konfiguracja analizy
+Formularz z instrumentem, zakresem historii, interwałem głównym i potwierdzającym, horyzontem, trybem (pełny domyślnie/techniczny), wyborem pluginów i strategii, kontekstem rynku, RAG, parametrami i podglądem kosztu gdy dostępny. Presety intraday/swing oraz domyślne ustawienia strategii. Walidacja interwałów, dat i wymaganych pluginów. Uruchomienie tworzy zadanie; pokaż postęp, błąd lub wynik i odnośnik do terminala/monitoringu. Nie generuj fikcyjnej rekomendacji przy braku danych.
+
+### UI-09 · Portfel
+Przełącznik Paper/Real globalny; KPI wartość, dzienny P&L, wolna gotówka, liczba otwartych pozycji. Alerty pilne, następnie tabela pozycji (domyślnie) lub kafelki: kierunek, cena wejścia i bieżąca, SL/TP, ilość, P&L netto, status ochrony, aktualna decyzja AI, czas do wyjścia, wpływ. Filtry wszystkie/uwaga/zysk/strata. Kafelki mają skalę SL→wejście→TP (dla SHORT odwrócona oś ryzyka). Wykres kapitału i kalendarz wpływu. Bez wykresu struktury portfela. Rejestruj faktyczne wejście Real, historię, wpłaty/wypłaty; nie nadpisuj kapitału istniejącej symulacji. Aktualizacja 5 min; przy opóźnieniu oznacz wycenę. SL/TP brokera nie zależą od aplikacji, ale zwykły SL nie gwarantuje maksymalnej straty.
+
+### UI-10 · Szczegóły pozycji
+Dwa wykresy live/snapshot z faktycznym wejściem, aktywnymi SL/TP, znacznikami zmian i wyjść. Panel bieżącej ceny, ilości, P&L, R, ryzyka początkowego, czasu i statusu ochrony (potwierdzony ręcznie/niepotwierdzony). Rekomendacja utrzymania HOLD/EXIT/REDUCE/ADJUST_SL/ADJUST_TP/REVIEW/UNKNOWN z uzasadnieniem i ważnością. Zakładki monitoring, wydarzenia, pierwotna rekomendacja, historia zmian. Ponowna ocena, rejestracja zmiany parametrów, częściowe/pełne wyjście. Dla Real zmiana SL/TP wymaga faktycznej zmiany u brokera i potwierdzenia, sygnał wyjścia nie oznacza zamknięcia. Dla Paper tylko wcześniej zwalidowane reguły. Pięciominutowe OHLC: przy nieznanej kolejności SL/TP konserwatywnie SL, luka wg dostępnego wykonania; nie zakładaj idealnej ceny. Stale/unknown jawnie.
+
+### UI-11 · Kalendarz ekonomiczny
+Domyślnie istotne dla pozycji lub rekomendacji, przełączniki Pozycje/Rekomendacje/Wszystkie, dziś/jutro/tydzień/zakres, typ, kraj, istotność, szukaj symbolu. Tabela czas, wydarzenie, poprzedni/prognoza/wynik (gdy dostępne), ikony wpływu na pozycje i rekomendacje. Kliknięcie rozwija źródło, ocenę przed/po publikacji, ważność strategii, działania, SL/TP bez automatycznych zmian. Nieznany kierunek przed publikacją to nie brak wpływu. Zdarzenie może wywołać ponowną analizę poza cyklem 5 min.
+
+### UI-12 · Wpływ informacji
+Lista po lewej, szczegóły po prawej (na małym ekranie rozwijane). Priorytet skutków, nie chronologia. Domyślnie istotne dla aktywnych decyzji; filtry po pozycji/rekomendacji, symbolu, kategorii i wpływie, opcjonalnie wszystkie. Każdy wiersz: nagłówek, czas, źródło, powiązane symbole i ikony; szczegóły: podsumowanie, dowody, odrębne oceny per pozycja/scenariusz, wpływ na SL/TP, ważność, proponowane działanie, link do oryginału. Kategorie makro, spółki, branże, osoby, ratingi, regulacje. Bez zdjęć, bookmarków i odczytanych newsów. Sentyment ceny nie jest wpływem na SHORT.
+
+### UI-13 · Pamięć AI
+KPI przypadki, ocenione, użyte dziś, ostatni zapis. Domyślnie aktualne wykorzystanie w decyzjach; zakładki sytuacje historyczne, post-trade, wyszukiwanie. Zapytanie naturalne i filtry strategii, symbolu, horyzontu, wyniku, typu pamięci. Lista podobieństwa, wyniku, daty i źródła; szczegóły dlaczego podobny, różnice i wpływ na aktualną rekomendację. Porównanie dwóch wykresów, znormalizowane ceny opcjonalnie, cechy RVOL/ATR/RSI/trend/makro. Pokaż zarówno przypadki zyskowne jak i stratne, liczebność, niepełną historię. Podobieństwo nie jest prawdopodobieństwem. Raporty post-trade w osobnej kolekcji, bez informacji z przyszłości w snapshotach wejścia. Wnioski to hipotezy, nie automatyczna zmiana strategii.
+
+### UI-14 · Backtesting (po MVP)
+Wyłącznie ekran z ikoną laboratorium, tytułem i tekstem „Po MVP — funkcjonalność przewidziana w kolejnej wersji”. Brak przycisku uruchamiania, konfiguracji, danych wynikowych i implementacji silnika.
+
+### UI-15 · Skuteczność strategii
+Źródła Paper/Real/Shadow, okres dzień/tydzień/miesiąc. KPI łączny P&L netto (Paper/Real), liczba zakończonych transakcji, strategie; Shadow: średni R, liczba scenariuszy, bez fikcyjnego kapitału. Wykres wyników wg strategii, ranking domyślnie P&L dla portfeli, średni R dla Shadow, sortowanie po liczbie transakcji; dodatkowo win rate/PF gdy dostępne i liczebność próby. Kliknięcie prowadzi do filtrowanej historii lub wyników scenariuszy. Brak danych oznacz jawnie. Brak backtestów, A/B/C/D, optymalizacji i automatycznego drift engine w MVP.
+
+### UI-16 · Monitoring agentów
+KPI analizowane, zakończone, błędy, koszt dziś. Cykl 5 min i postęp, procesy wg symbolu i celu (nowa rekomendacja, review pozycji, post-trade). Filtry statusów, wybór procesu, etapy dane→technika→kontekst→RAG→critic→synteza→risk. Szczegóły raportu, dowody, model, czas, tokeny, koszt, konsekwencje awarii. Ponów nieudane zadanie (idempotentnie, zachowaj historię). Koszty i limit budżetu; brak LLM nie zatrzymuje deterministycznych obliczeń i symulacji ochronnych. Ograniczony wynik nie jest pełną rekomendacją.
+
+### UI-17 · Ustawienia
+Zakładki Analiza, Strategie, Ryzyko, Paper Trading, AI i pamięć, Powiadomienia, Interfejs. Globalne ustawienia, bez profili. Domyślne: 5 min, watchlista auto 20, approval, full, RAG; katalog strategii z włączaniem i parametrami (wersjonowanie, brak zmiany istniejących pozycji); SL/TP obowiązkowe, oddalanie SL automatycznie wyłączone, limity ryzyka konfigurowalne. Paper 10 000 PLN, zwalidowane wyjścia, model kosztów; nie resetuj historii. AI: model, embedding, budżet, top K, wyraźne ostrzeżenie o reindeksacji. Alerty decyzji, zmian, danych, limitu; brak powiadomień bez istotnego wpływu. Interfejs dark/PL/fixed, compact, tabela domyślna. Zapis/odrzuć, walidacja, ostrzeżenie o niezapisanych zmianach. Limity początkowe do walidacji: 0,5% ryzyka transakcji, 3% łącznie, 2% dzienna strata, 20% na instrument, 35% na sektor (backend bez panelu struktury), 10 pozycji, R/R 2, bez dźwigni; budżet AI 5 USD/dzień i top K 20 to propozycje, nie optymalne ustawienia.
+
+### UI-18 · Historia transakcji
+Paper/Real, daty, symbol, strategia, kierunek, wynik, powód wyjścia, rekomendacja. KPI netto, liczba, win rate, koszty, opcjonalnie PF. Tabela wykonania: wejście/wyjście i czas, ilość, P&L brutto/netto, koszty, R, horyzont, powód, link do rekomendacji i raportu. Raport porównuje plan z wykonaniem, wykres wejścia/wyjścia, MAE/MFE, koszty i wnioski. Porównanie Paper/Real/Shadow dla tej samej wersji; brak któregoś wyniku jawny. Wynik oblicza Python, nie LLM. Częściowe wykonania zachowane, brak podwójnego zliczania.
+
+### UI-19 · Źródła danych
+KPI dostępne, opóźnione, nieskonfigurowane. Tabela źródło, rodzaj, rola primary/fallback/additional, status, czas danych, aktywność. Typy OHLCV, makro, wiadomości, FX, ratingi; opcjonalny status LLM i pgvector. Szczegóły konsekwencji dla decyzji; test połączenia, konfiguracja dostawcy, klucz API maskowany, historyczne nocne pobieranie i intraday, zapasowy dostawca. Ostrzeżenie przed wyłączeniem krytycznego źródła; przy braku notowań blokuj nowe Paper wejścia, nie fikcyjne ceny. Nie pokazuj tajnych kluczy w logach. Dostawcy i ceny/licencje do wyboru przed implementacją.
+
+**Pierwszy etap: MVP-2.** Docelowy UX zatwierdzony; szczegóły implementacji i kontrakty do zatwierdzenia w etapie.
+
+## Układ, dane i funkcje
+
+
+## Akcje i nawigacja
+| Akcja / kontrolka | Interfejs (propozycja) | Zachowanie |
+|---|---|---|
+| Preset | LOCAL | Ustaw parametry bez wykonania |
+| Przywróć domyślne | LOCAL | Reset formularza |
+| Uruchom | POST /analysis/runs | Walidacja i 202 z ID |
+| Anuluj formularz | NAV poprzedni ekran | Bez zapisu |
+| Postęp | NAV /agents?runId=... | Odczyt statusu |
+| Wynik | NAV /analysis/:symbol | Po ukończeniu |
+
+NAV = nawigacja React; LOCAL = stan widoku; LINK = źródło zewnętrzne; pozostałe = REST /api/v1. Filtry, sortowanie, zakładki, okresy i warstwy wykresów nie zmieniają danych domenowych. Zmiany filtrów nie wywołują analiz.
+
+## Stany i reguły akcji
+- Loading, empty, error, stale i brak uprawnień; nie pokazuj fikcyjnego sukcesu.
+- Akcje mutujące: walidacja, pending, blokada ponownego kliknięcia, potwierdzenie gdy destrukcyjne, błąd z możliwością retry, odświeżenie przez REST po sukcesie. Zadanie asynchroniczne: 202 + jobId, polling REST, status terminalny; nie oznaczaj jako wykonane przed wynikiem.
+- Akcje zależne od późniejszego etapu są niewidoczne albo wyłączone z opisem. Wspólne reguły w UI_COMMON.md.
+
+## Rozbudowa przyrostowa
+MVP-3 wybór pluginów; MVP-4 pełne strategie i kontekst; MVP-6 RAG.
+
+## Odbiór
+Każda powyższa akcja ma test happy path, błąd i stan niedostępności (jeśli dotyczy); nawigacja zachowuje kontekst; dane pochodzą z REST, nie z mocków na końcu etapu. Placeholder UI-14 nie wymaga API.
+
+## Do doprecyzowania w warsztacie etapu
+Dokładne payloady, walidacje pól, komunikaty i makiety stanów; nie są jeszcze zatwierdzonym kontraktem.

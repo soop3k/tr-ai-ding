@@ -1,0 +1,2 @@
+# UI-14 Backtesting — placeholder
+Route `/backtesting`, dostępne od MVP-0. Dark Navy i AppShell. Ikona flask, tytuł „Backtesting”, neutralna etykieta „Poza MVP”, tekst „Funkcjonalność przewidziana w kolejnej wersji aplikacji.” Bez formularzy, wyników, strategii testowych, API i backendu. Jedyna akcja BT-A01 „Wróć do stanu systemu” → `/system`, bez requestu. Browser back działa. Kryterium: brak wywołań biznesowych i brak aktywnych kontrolek sugerujących gotowy backtesting.
