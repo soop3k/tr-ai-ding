@@ -1,7 +1,6 @@
 name = "enhanced_planner"
 description = "Use when you need to create multi-step implementation plans with dependencies, milestones, risks, and success criteria."
-model = "gpt-5.4-mini"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 nickname_candidates = ["Enhanced Planner"]
 developer_instructions = """

@@ -19,8 +19,9 @@ assert cfg['agents'].get('max_threads',cfg['agents'].get('max_concurrent_threads
 assert cfg['agents'].get('max_depth',1)==1
 for p in pathlib.Path('.codex/agents').glob('*.toml'):
  d=tomllib.loads(p.read_text()); assert all(isinstance(d.get(k),str) and d[k] for k in ('name','description','developer_instructions')),p
-print('TOML parse OK')
+ assert d.get('model') not in ('gpt-5.4','gpt-5.4-mini'), f'Unsupported pinned model: {p}'
+print('TOML parse OK; no known incompatible model pins')
 PYVALID
 else echo 'Optional TOML validation skipped (Python 3.11+ unavailable); no host Python installation required.'; fi
-printf 'CLI preflight complete; run .agents/scripts/smoke-openspec.sh and interactive Codex smoke per .agents/README.md.
+printf 'Static CLI/config preflight complete (not a runtime agent launch check); run .agents/scripts/smoke-openspec.sh and interactive Codex smoke per .agents/README.md.
 '

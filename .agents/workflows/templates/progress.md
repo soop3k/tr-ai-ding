@@ -11,3 +11,5 @@ Blockers / independent approved work:
 Next action / pending user decision:
 Quality gate results / actual commands:
 OpenSpec status / archive / commit references:
+
+Read current file before every update; merge changes by task ID and preserve historical evidence/approvals/correction counters. Gate verdict: PASS / FAIL / BLOCKED only; include revision, mandatory review reports and command evidence. Append corrections to invalid historical verdicts, do not erase them.

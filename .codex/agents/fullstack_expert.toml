@@ -1,6 +1,5 @@
 name = "fullstack_expert"
 description = "Use when you need to implement complete features across frontend, backend, database, tests, and integration boundaries."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Full-Stack Expert"]

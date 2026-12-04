@@ -1,6 +1,5 @@
 name = "terraform_expert"
 description = "Use when you need to build Terraform modules, state management, cloud resources, variables, outputs, and environment patterns."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Terraform Expert"]

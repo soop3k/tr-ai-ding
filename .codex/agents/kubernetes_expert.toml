@@ -1,6 +1,5 @@
 name = "kubernetes_expert"
 description = "Use when you need to create and troubleshoot Kubernetes manifests, Helm charts, scaling, networking, and RBAC."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Kubernetes Expert"]

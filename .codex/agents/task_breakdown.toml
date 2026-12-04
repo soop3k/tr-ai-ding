@@ -1,6 +1,5 @@
 name = "task_breakdown"
 description = "Use when you need to break epics and large asks into stories, tasks, estimates, dependencies, and acceptance criteria."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 nickname_candidates = ["Task Breakdown"]

@@ -1,6 +1,5 @@
 name = "test_generator"
 description = "Use when you need to create unit, integration, contract, and regression tests with appropriate mocks and coverage focus."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Test Generator"]
