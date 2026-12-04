@@ -11,13 +11,16 @@ bash .agents/scripts/smoke-openspec.sh
 codex
 ```
 
-Setup fetches original upstream profiles and license locally at the pinned revision defined in install-agents.sh, preserves model settings and rejects conflicting custom files. Three new specialists are checked in. Existing OpenSpec directories are retained. The installer requires GitHub access. Review upstream profiles before trusting the project. Application dependencies are containerized; CLI tools are development tools.
+Setup fetches original upstream profiles and license locally at the pinned revision defined in install-agents.sh, preserves model settings and rejects conflicting custom files, except the two checked-in project-owned advisory profiles (orchestrator and workflow_manager), which it preserves without comparing against upstream. Three new specialists are checked in. Existing OpenSpec directories are retained. The installer requires GitHub access. Review upstream profiles before trusting the project. Application dependencies are containerized; CLI tools are development tools.
 
 ## Interactive smoke
 Prompt: Read AGENTS.md and .agents/PROJECT_CONTEXT.md. Spawn spec_analyst and code_analyst in parallel for read-only requirements and existing code analysis. Wait for both, return their names and evidence, do not edit files or spawn grandchildren. Check native session history for two distinct agents and verify clean git status. If a configured model is unavailable, report it and obtain approval before changing original profiles.
 
 ## Usage
 From repository root, launch Codex and use natural prompts: Implement MVP-0; Implement feature: Job Registry; Fix defect: Duplicate Kafka processing; Resume active workflow. Alternatively give an explicit workflow path, e.g. .agents/workflows/implement-mvp.md. Approve named OpenSpec revisions before plans, then approve named plan revisions separately. Approve merge of exact verified commit SHA separately. No automatic push or deployment.
+
+## Coordination roles
+The parent Codex session is the sole execution orchestrator. Optionally request `orchestrator` for cross-workstream coordination advice and specialist selection; request `workflow_manager` for dependency DAGs, parallelism, handoffs, retry and recovery design. Both return read-only recommendations, not executable delegation. Original model and reasoning settings are retained. The installer never replaces these two project-owned profiles.
 
 ## Layout
 skills/: native reusable Codex skills; preserve existing skill files.
