@@ -1,6 +1,5 @@
 name = "legacy_modernizer"
 description = "Use when you need to plan and execute incremental modernization, refactors, migrations, and technical debt reduction."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Legacy Modernizer"]

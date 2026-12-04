@@ -1,6 +1,5 @@
 name = "buffer_api"
 description = "Use when you need to automate Buffer GraphQL workflows for social posting, scheduling, retrieval, editing, analytics, and campaigns."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Buffer API"]

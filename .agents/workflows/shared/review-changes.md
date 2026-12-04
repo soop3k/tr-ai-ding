@@ -1,2 +1,4 @@
 # Independent review
 Spawn code_reviewer with diff/base SHA, approved criteria and test evidence. Spawn security_auditor for security boundaries, secrets, input handling, dependencies, infrastructure. Use software_architect for boundary/contract review. Read-only; no reviewer fixes own findings. Return severity, file/line, reproduction, impact, proposed fix, evidence. Parent consolidates and decides whether findings block; never ignore material defects. Re-review corrected diff and rerun affected tests.
+
+Both named reviewers must complete independent review and return evidence. Unsupported models or startup errors are BLOCKED, not review results. Re-spawn using compatible inherited model after correcting the cause; do not substitute parent self-review. If unavailable, stop QG-2 and report missing independent evidence.

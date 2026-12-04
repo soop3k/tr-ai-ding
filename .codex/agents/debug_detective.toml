@@ -1,6 +1,5 @@
 name = "debug_detective"
 description = "Use when you need to investigate errors, stack traces, logs, failure modes, and likely root causes."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 nickname_candidates = ["Debug Detective"]

@@ -10,3 +10,5 @@ Read root AGENTS.md and .agents/PROJECT_CONTEXT.md before execution. These Markd
 For complex work, the parent may request `orchestrator` to advise on overall coordination and `workflow_manager` to design the execution DAG and failure paths. Neither may execute or delegate the workflow. The parent owns approvals and execution.
 
 Shared steps and templates live in shared/ and templates/. Relative workflow references resolve from this directory; full repository paths resolve from root. Separate specification and plan approvals, five correction iterations, three quality gates and explicit merge approval remain mandatory. See [setup](../README.md).
+
+All entrypoints use shared/preflight.md, compatible inherited models, scoped named agents (no full-history fork), and strict PASS/FAIL/BLOCKED gates. Missing mandatory independent reviews/builds block progression. Parent is not a fallback implementation or review agent.

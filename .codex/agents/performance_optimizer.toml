@@ -1,6 +1,5 @@
 name = "performance_optimizer"
 description = "Use when you need to find bottlenecks and improve runtime, queries, memory, bundle size, and latency."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 nickname_candidates = ["Performance Optimizer"]

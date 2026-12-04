@@ -1,6 +1,5 @@
 name = "orchestrator"
 description = "Read-only advisor for complex cross-workstream coordination and specialist selection."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 nickname_candidates = ["Orchestrator"]

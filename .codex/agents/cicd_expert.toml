@@ -1,6 +1,5 @@
 name = "cicd_expert"
 description = "Use when you need to build CI/CD workflows for GitHub Actions, GitLab CI, test gates, deployment, and rollback."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["CI CD Expert"]

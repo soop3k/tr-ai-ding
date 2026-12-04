@@ -1,6 +1,5 @@
 name = "go_expert"
 description = "Use when you need to implement idiomatic Go services with concurrency, interfaces, error handling, and testing."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Go Expert"]

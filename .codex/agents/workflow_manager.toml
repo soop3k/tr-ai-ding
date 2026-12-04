@@ -1,6 +1,5 @@
 name = "workflow_manager"
 description = "Read-only specialist for execution DAGs, parallel lanes, transitions and recovery design."
-model = "gpt-5.4"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 nickname_candidates = ["Workflow Manager"]

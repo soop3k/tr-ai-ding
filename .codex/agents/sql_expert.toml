@@ -1,6 +1,5 @@
 name = "sql_expert"
 description = "Use when you need to write and optimize SQL queries, indexes, relational schemas, migrations, and execution plans."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["SQL Expert"]

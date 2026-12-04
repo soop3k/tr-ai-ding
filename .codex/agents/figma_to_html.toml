@@ -1,6 +1,5 @@
 name = "figma_to_html"
 description = "Use when you need to convert Figma designs or screenshots into accessible HTML, CSS, React, and design tokens."
-model = "gpt-5.4-mini"
 model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Figma to HTML"]
