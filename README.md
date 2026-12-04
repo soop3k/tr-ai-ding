@@ -45,11 +45,14 @@ traiding/
 ├── specification/
 ├── openspec/
 ├── execution/
-├── workflows/
-├── scripts/
+├── agents/
+│   ├── PROJECT_CONTEXT.md
+│   ├── workflows/
+│   └── scripts/
 ├── .codex/
+│   ├── config.toml
+│   └── agents/
 ├── AGENTS.md
-├── PROJECT.md
 ├── README.md
 ├── compose.yml
 └── .env.example
@@ -79,13 +82,14 @@ The structure represents the target repository organization. Individual componen
 
 | Path | Description |
 |---|---|
-| `.codex/` | Codex configuration and reusable specialized development agents. |
-| `workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
-| `workflows/shared/` | Reusable subprocesses shared between development workflows. |
-| `workflows/templates/` | Standard templates for task context, implementation plans, results, reviews and progress reports. |
-| `scripts/` | Installation, validation and development utility scripts. |
+| `.codex/` | Native Codex configuration and custom agent definitions. |
+| `agents/` | Tool-independent development framework: documentation, project execution context, workflows and setup scripts. |
+| `agents/workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
+| `agents/workflows/shared/` | Reusable subprocesses shared between development workflows. |
+| `agents/workflows/templates/` | Standard templates for task context, implementation plans, results, reviews and progress reports. |
+| `agents/scripts/` | Agent installation, validation and development utility scripts. |
 | `AGENTS.md` | General engineering instructions and development agent orchestration rules. |
-| `PROJECT.md` | Project-specific technologies, engineering constraints, quality requirements and development configuration. |
+| `agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
 
 ## Architecture Principles
 
@@ -113,9 +117,9 @@ Each documentation area has a clearly defined responsibility.
 | `README.md` | Project overview and repository navigation. |
 | `specification/` | Approved product requirements and architecture. |
 | `openspec/` | Approved implementation change specifications. |
-| `PROJECT.md` | Project-specific engineering rules and configuration. |
+| `agents/PROJECT_CONTEXT.md` | Project-specific execution configuration; see specification/ for product rules. |
 | `AGENTS.md` | General development and orchestration rules. |
-| `workflows/` | Development processes and quality gates. |
+| `agents/workflows/` | Development processes and quality gates. |
 | `execution/` | Actual implementation progress and verification evidence. |
 
 Implementation must follow approved specifications. Conflicts between specifications, implementation plans and existing code must be identified and resolved explicitly.
@@ -134,9 +138,9 @@ Implementation must follow approved specifications. Conflicts between specificat
 | Testing and acceptance criteria | `specification/` |
 | Implementation changes | `openspec/` |
 | Implementation progress | `execution/` |
-| Engineering configuration | `PROJECT.md` |
-| Development tooling | `.codex/README.md` |
-| Development workflows | `workflows/README.md` |
+| Engineering configuration | `agents/PROJECT_CONTEXT.md` |
+| Development tooling | `agents/README.md` |
+| Development workflows | `agents/workflows/README.md` |
 
 ## Running the Application
 
@@ -154,6 +158,6 @@ Detailed environment configuration, deployment and operational instructions are 
 
 Development follows approved product specifications and implementation change documents.
 
-Development tooling installation and configuration are documented separately in `.codex/README.md`.
+Development tooling installation and configuration are documented separately in `agents/README.md`.
 
-Reusable engineering processes are documented in `workflows/README.md`.
+Reusable engineering processes are documented in `agents/workflows/README.md`.
