@@ -13,6 +13,8 @@ flowchart TD
   O[Outbox publisher] -->|read and confirm| P
   O --> K[Kafka KRaft]
   K --> W[FastStream system worker AsyncIO]
+  W --> Flow[CrewAI Flow - target]
+  Flow -->|Diagnostic Python step| P
   W -->|Unit of Work / Inbox / Jobs| P
   M[Technical maintenance loop] --> P
   A -. OTLP .-> T[OTel Collector]
@@ -29,7 +31,7 @@ flowchart TD
   N --> U
 ```
 
-React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przekazuje żądania oraz obsługuje routing, TLS i Basic Auth; statyczny frontend nie wykonuje wywołań biznesowych. Zobacz [diagram sekwencji](../ARCHITECTURE.md#browser-communication-sequence). CrewAI Flows dotyczą docelowych wieloetapowych procesów biznesowych, nie zmieniają zakresu technicznego fundamentu.
+React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przekazuje żądania oraz obsługuje routing, TLS i Basic Auth; statyczny frontend nie wykonuje wywołań biznesowych. Zobacz [diagram sekwencji](../ARCHITECTURE.md#browser-communication-sequence). Docelowo każde zadanie aplikacyjne, w tym jednoetapowa diagnostyka techniczna, przechodzi przez CrewAI Flow bez wywołania LLM. Szczegóły wprowadzenia tego wymagania do fundamentu wymagają aktualizacji planu i PoC przed implementacją.
 
 ## Procesy i odpowiedzialności
 | Compose service | Odpowiedzialność | Dostęp |
