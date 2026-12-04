@@ -1,0 +1,32 @@
+version: '3'
+tasks:
+  lint:
+    desc: Backend and frontend lint
+    cmds:
+      - task: :backend:lint
+      - task: :frontend:lint
+  format:
+    desc: Backend and frontend formatting checks
+    cmds:
+      - task: :backend:format-check
+      - task: :frontend:format-check
+  types:
+    desc: Python and TypeScript checks
+    cmds:
+      - task: :backend:types
+      - task: :frontend:types
+  security:
+    desc: Dependency audits
+    cmds:
+      - task: :backend:security
+      - task: :frontend:security
+  check:
+    desc: Full static and framework checks
+    cmds:
+      - task: :quality:lint
+      - task: :quality:format
+      - task: :quality:types
+      - task: :quality:security
+      - task: :backend:django-check
+      - task: :backend:migration-check
+      - task: :frontend:build

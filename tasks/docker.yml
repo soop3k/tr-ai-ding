@@ -1,0 +1,35 @@
+version: '3'
+tasks:
+  config:
+    desc: Validate Compose without exposing interpolated secrets
+    cmds:
+      - "docker compose config --quiet"
+  build:
+    desc: Build runtime images
+    cmds:
+      - "docker compose build"
+  build-checks:
+    desc: Build development check images
+    cmds:
+      - "docker compose --profile checks build backend-check frontend-check e2e-check"
+  up:
+    desc: Start development application explicitly
+    cmds:
+      - "docker compose up -d --build"
+  down:
+    desc: Stop development stack without deleting volumes
+    cmds:
+      - "docker compose down"
+  ps:
+    desc: Show stack status
+    cmds:
+      - "docker compose ps"
+  logs:
+    desc: Follow stack logs
+    cmds:
+      - "docker compose logs -f --tail=100"
+  preflight:
+    desc: Verify Docker daemon and Compose
+    cmds:
+      - "docker info >/dev/null"
+      - "docker compose version"
