@@ -7,7 +7,7 @@ This file configures development execution only. The product specification is au
 - Product scope, architecture, approved decisions, technology choices, quality thresholds, package dependencies and acceptance: specification/README.md and applicable stage documents (README, DECISIONS, REQUIREMENTS, ARCHITECTURE, DATABASE, REST_API, KAFKA_EVENTS, POC, TESTING, ACCEPTANCE_CRITERIA, IMPLEMENTATION_PLAN, UI and machine-readable contracts where present).
 - Change specifications: openspec/.
 - Execution records: execution/<change-id>/; overall progress: execution/<requested-stage>/progress.md.
-- Framework: agents/workflows/ and agents/scripts/.
+- Framework: .agents/workflows/ and .agents/scripts/.
 - Native configuration: .codex/config.toml and .codex/agents/.
 - Application: backend/, frontend/, infrastructure/, one compose.yml; all application dependencies in Docker. Application scripts may be introduced separately under scripts/ as required by the product specification.
 - Polish UI; English code and engineering docs.

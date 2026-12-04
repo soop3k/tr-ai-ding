@@ -1,6 +1,6 @@
 # Development workflows
 
-Read root AGENTS.md and agents/PROJECT_CONTEXT.md before execution. These Markdown instructions are executed by the parent Codex session, not a standalone engine.
+Read root AGENTS.md and .agents/PROJECT_CONTEXT.md before execution. These Markdown instructions are executed by the parent Codex session, not a standalone engine.
 
 - [Implement MVP](implement-mvp.md): rolling planning and dependency-aware feature execution.
 - [Implement feature](implement-feature.md): requirements, OpenSpec, plan, implementation and verification.

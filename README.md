@@ -45,7 +45,8 @@ traiding/
 ├── specification/
 ├── openspec/
 ├── execution/
-├── agents/
+├── .agents/
+│   ├── skills/
 │   ├── PROJECT_CONTEXT.md
 │   ├── workflows/
 │   └── scripts/
@@ -83,13 +84,18 @@ The structure represents the target repository organization. Individual componen
 | Path | Description |
 |---|---|
 | `.codex/` | Native Codex configuration and custom agent definitions. |
-| `agents/` | Tool-independent development framework: documentation, project execution context, workflows and setup scripts. |
-| `agents/workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
-| `agents/workflows/shared/` | Reusable subprocesses shared between development workflows. |
-| `agents/workflows/templates/` | Standard templates for task context, implementation plans, results, reviews and progress reports. |
-| `agents/scripts/` | Agent installation, validation and development utility scripts. |
+| `.agents/` | Tool-independent development framework: documentation, project execution context, workflows and setup scripts. |
+| `.agents/skills/` | Native reusable agent skills. |
+| `.agents/workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
+| `.agents/workflows/shared/` | Reusable subprocesses shared between development workflows. |
+| `.agents/workflows/templates/` | Standard templates for task context, implementation plans, results, reviews and progress reports. |
+| `.agents/scripts/` | Agent installation, validation and development utility scripts. |
 | `AGENTS.md` | General engineering instructions and development agent orchestration rules. |
-| `agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
+| `.agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
+
+## System Architecture
+
+See the [target architecture overview](specification/ARCHITECTURE.md) for the component diagram, responsibility boundaries, communication patterns, data flow and decision status. The [approved product specification](specification/README.md) governs implementation scope and takes precedence over this overview.
 
 ## Architecture Principles
 
@@ -117,9 +123,9 @@ Each documentation area has a clearly defined responsibility.
 | `README.md` | Project overview and repository navigation. |
 | `specification/` | Approved product requirements and architecture. |
 | `openspec/` | Approved implementation change specifications. |
-| `agents/PROJECT_CONTEXT.md` | Project-specific execution configuration; see specification/ for product rules. |
+| `.agents/PROJECT_CONTEXT.md` | Project-specific execution configuration; see specification/ for product rules. |
 | `AGENTS.md` | General development and orchestration rules. |
-| `agents/workflows/` | Development processes and quality gates. |
+| `.agents/workflows/` | Development processes and quality gates. |
 | `execution/` | Actual implementation progress and verification evidence. |
 
 Implementation must follow approved specifications. Conflicts between specifications, implementation plans and existing code must be identified and resolved explicitly.
@@ -130,7 +136,7 @@ Implementation must follow approved specifications. Conflicts between specificat
 |---|---|
 | Product requirements | `specification/` |
 | Product roadmap | `specification/` |
-| System architecture | `specification/` |
+| System architecture | [Architecture overview](specification/ARCHITECTURE.md) |
 | Database models | `specification/` |
 | REST API contracts | `specification/` |
 | Kafka message contracts | `specification/` |
@@ -138,9 +144,9 @@ Implementation must follow approved specifications. Conflicts between specificat
 | Testing and acceptance criteria | `specification/` |
 | Implementation changes | `openspec/` |
 | Implementation progress | `execution/` |
-| Engineering configuration | `agents/PROJECT_CONTEXT.md` |
-| Development tooling | `agents/README.md` |
-| Development workflows | `agents/workflows/README.md` |
+| Engineering configuration | `.agents/PROJECT_CONTEXT.md` |
+| Development tooling | `.agents/README.md` |
+| Development workflows | `.agents/workflows/README.md` |
 
 ## Running the Application
 
@@ -158,6 +164,6 @@ Detailed environment configuration, deployment and operational instructions are 
 
 Development follows approved product specifications and implementation change documents.
 
-Development tooling installation and configuration are documented separately in `agents/README.md`.
+Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 
-Reusable engineering processes are documented in `agents/workflows/README.md`.
+Reusable engineering processes are documented in [.agents/workflows/README.md](.agents/workflows/README.md).

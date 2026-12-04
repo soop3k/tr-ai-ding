@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-for f in AGENTS.md agents/PROJECT_CONTEXT.md .codex/config.toml agents/workflows/implement-mvp.md agents/workflows/implement-feature.md agents/workflows/fix-defect.md; do test -s "$f"; done
+for f in AGENTS.md .agents/PROJECT_CONTEXT.md .codex/config.toml .agents/workflows/implement-mvp.md .agents/workflows/implement-feature.md .agents/workflows/fix-defect.md; do test -s "$f"; done
 for cmd in codex openspec git; do command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }; done
 codex --version
 openspec --version
@@ -22,5 +22,5 @@ for p in pathlib.Path('.codex/agents').glob('*.toml'):
 print('TOML parse OK')
 PYVALID
 else echo 'Optional TOML validation skipped (Python 3.11+ unavailable); no host Python installation required.'; fi
-printf 'CLI preflight complete; run agents/scripts/smoke-openspec.sh and interactive Codex smoke per agents/README.md.
+printf 'CLI preflight complete; run .agents/scripts/smoke-openspec.sh and interactive Codex smoke per .agents/README.md.
 '

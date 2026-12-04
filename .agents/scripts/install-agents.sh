@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-repo=$(sed -n 's/^repository=//p' agents/upstream.lock)
-revision=$(sed -n 's/^commit=//p' agents/upstream.lock)
+repo=$(sed -n 's/^repository=//p' .agents/upstream.lock)
+revision=$(sed -n 's/^commit=//p' .agents/upstream.lock)
 [[ "$repo" == https://github.com/proflead/codex-agents-library.git && "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid upstream lock" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
