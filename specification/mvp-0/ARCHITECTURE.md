@@ -2,9 +2,13 @@
 ## Diagram
 ```mermaid
 flowchart TD
-  B[Browser React] -->|HTTPS REST| N[Nginx Basic Auth]
-  N --> F[Frontend static]
-  N --> A[Django DRF]
+  subgraph Browser[User browser]
+    B[React runtime - REST client]
+  end
+  B -->|HTTPS static asset requests| N[Nginx Basic Auth]
+  N -->|Static asset routing| F[Frontend static HTML JS CSS]
+  B -->|Initiates HTTPS REST requests| N
+  N -->|Forwards API requests| A[Django DRF]
   A -->|Unit of Work| P[(PostgreSQL)]
   O[Outbox publisher] -->|read and confirm| P
   O --> K[Kafka KRaft]
@@ -24,6 +28,8 @@ flowchart TD
   N --> J
   N --> U
 ```
+
+React działa w przeglądarce i inicjuje żądania REST. Nginx wyłącznie przekazuje żądania oraz obsługuje routing, TLS i Basic Auth; statyczny frontend nie wykonuje wywołań biznesowych. Zobacz [diagram sekwencji](../ARCHITECTURE.md#browser-communication-sequence). CrewAI Flows dotyczą docelowych wieloetapowych procesów biznesowych, nie zmieniają zakresu technicznego fundamentu.
 
 ## Procesy i odpowiedzialności
 | Compose service | Odpowiedzialność | Dostęp |
