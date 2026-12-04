@@ -5,13 +5,16 @@ Wykonuj kolejno, małe PR/commity, nie zaczynaj kolejnego MVP. Wszystkie prace n
 |---|---|---|---|
 | P0 | repo, AGENTS.md, struktura, lockfiles, Docker skeleton, env example, lint/test runners | brak | build + minimalne checks |
 | P1 | PostgreSQL, Kafka KRaft, Django DRF, health, migration readiness, reverse proxy skeleton | P0 | isolated startup |
-| P2 | POC01 i POC02; adapter Outbox, FastStream, DB, retry/ack; POC03 tracing propagation | P1 | raport PASS albo stop/approval |
+| P2 | POC01 i POC02; adapter Outbox, FastStream, DB, retry/ack; POC03 tracing propagation; POC04 CrewAI Flow | P1 | raport PASS albo stop/approval |
 | P3 | Domain/application jobs, UoW, repositories, migrations, Inbox, HTTP idempotency | P2 | unit+integration T01–T07 |
-| P4 | system commands/events, worker policies, heartbeat/lease/fencing, maintenance/retention | P3 | T08–T10,T13,T19 |
+| P4 | system commands/events, CrewAI Flow, worker policies, heartbeat/lease/fencing, maintenance/retention | P3 | T08–T10,T13,T19 |
 | P5 | REST contracts, CSRF/Origin, Swagger, generated TS, health/links | P3/P4 | T11,T12,T21 |
 | P6 | AppShell, UI-00, placeholder, polling, error states, E2E | P5 | T16–T18 |
 | P7 | pełny observability, dashboards, log pipeline, retention, TLS i subdomeny | P2/P5 | T14,T23, AC04/12 |
 | P8 | testy całości, zasoby VPS, restart, dokumentacja, manual deployment | P4–P7 | T20,T22, wszystkie AC |
+
+## Kolejność przyrostów
+Pakiety P0–P8 pozostają identyfikatorami obszarów, nie są niepodzielnymi jednostkami. [Plan 0A](stage-a/IMPLEMENTATION_PLAN.md) realizuje podzbiór P0–P7 w kolejności zależności; [plan 0B](stage-b/IMPLEMENTATION_PLAN.md) uzupełnia ich pozostały zakres i P8. POC04 CrewAI Flow obowiązkowy przed zależną implementacją. Nie uznawaj całego P3/P4/P5/P6/P7 za zakończony na podstawie minimalnego przyrostu. Przed 0B wymagany odbiór 0A oraz zatwierdzenie [Agent Framework Review](stage-a/AGENT_FRAMEWORK_REVIEW.md). Szczegółowe OpenSpec i plany nadal wymagają odrębnych akceptacji.
 
 ## Praca równoległa
 Po kontraktach P5 frontend może być implementowany na mockach zgodnych ze schema, a backend i observability niezależnie; odbiór wyłącznie z rzeczywistym połączeniem. Nie zastępować backendu danymi demo. Agent architekt kontroluje dependency rules; agent backend domain/use case, infra adapter; agent UI klient i akcje; agent QA kontrakty/BDD/E2E; reviewer niezależnie sprawdza. Feedback loop: błąd → test reprodukujący → poprawka → ponowny test i review. Agent nie zmienia zatwierdzonych technologii bez approval.

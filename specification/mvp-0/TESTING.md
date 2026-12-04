@@ -26,6 +26,10 @@ Lokalnie na VPS, wszystko w Dockerze, brak GitHub Actions. pytest, pytest-django
 | T21 | contract | JSON Schema/Pydantic roundtrip; OpenAPI zgodne z runtime; regenerated TS bez diff; strict compilation |
 | T22 | system | 20 jobów, kontrola limitów, RAM/CPU/dysk, brak utraty; pomiar nie SLA |
 | T23 | integration | Retencja telemetry 7d configured, sprawdzony cleanup i storage Jaeger/Loki/Prometheus |
+| T24 | integration | CrewAI Flow Python-only: rzeczywisty krok SHA256, brak LLM/kluczy, ślad kroku, timeout/błąd, wynik przez UoW; handler nie omija Flow |
+| T25 | integration | Flow retry/recovery, trwałe wykonania kroków, brak stale writes i podwójnego efektu; korelacja z job execution |
+
+Zakres testów 0A: [kryteria etapu](stage-a/ACCEPTANCE_CRITERIA.md). 0B: pełne T01–T25 oraz regresja 0A. Coverage 90/80 obowiązuje dla zaimplementowanego zakresu już w 0A; nie oznacza odbioru brakujących funkcji. Ewaluacja Codexa jest osobna od testów aplikacji: [Agent Framework Review](stage-a/AGENT_FRAMEWORK_REVIEW.md).
 
 ## Gates
 90% line coverage w domain + application/use_cases (raport osobno dla obu), 80% backend ogółem; wyłączenia wyłącznie generowane migracje/artefakty, udokumentowane. Ruff lint/format check, mypy + django-stubs, ESLint, Prettier, TS strict, pip-audit/npm audit, pre-commit. Krytyczne nieusunięte podatności blokują odbiór lub wymagają jawnej zgody. Nie obniżać coverage przez wyłączenia. BDD w `tests/features/system.feature` — scenariusze do zaimplementowania, nie testy już wykonane. P: Makefile targets `quality`, `test-unit`, `test-integration`, `test-bdd`, `test-e2e`, `contracts`, `check`; runnerzy w Dockerze. Brak płatnych LLM i prawdziwych danych w testach MVP-0.

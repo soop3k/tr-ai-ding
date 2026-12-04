@@ -12,6 +12,10 @@
 | F09 | Retencja telemetrii 7 dni, technicznych terminalnych jobs 30 dni | AC13 |
 | F10 | Clean Architecture, ścisłe granice, konfiguracja hybrydowa i manual DI | AC14 |
 | F11 | Testcontainers, BDD, coverage, typowanie, audyt | AC15 |
+| F12 | Wszystkie zadania aplikacyjne przez CrewAI Flows, w MVP-0 wyłącznie deterministyczne kroki Python; wspólny monitoring wykonania | AC17 |
+| F13 | Przyrost 0A, obowiązkowy Agent Framework Review, następnie 0B po akceptacji | AC18 |
+
+Wymagania F01–F13 dotyczą pełnego MVP-0; przyrosty zakresu opisują stage-a/ i stage-b/.
 
 ## Niefunkcjonalne
 - Brak obietnicy HA: pojedynczy VPS, pojedynczy broker i baza; restart może spowodować niedostępność. Backup odłożony świadomie. Nie używać do danych finansowych, których utrata jest nieakceptowalna.
