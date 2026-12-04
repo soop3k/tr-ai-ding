@@ -1,6 +1,6 @@
 name = "workflow_manager"
 description = "Read-only specialist for execution DAGs, parallel lanes, transitions and recovery design."
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 nickname_candidates = ["Workflow Manager"]
 developer_instructions = """

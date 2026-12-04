@@ -1,6 +1,6 @@
 name = "doc_generator"
 description = "Use when you need to write README files, API docs, architecture notes, migration guides, and user-facing documentation."
-model_reasoning_effort = "medium"
+model_reasoning_effort = "low"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Doc Generator"]
 developer_instructions = """
