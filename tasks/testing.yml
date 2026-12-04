@@ -1,0 +1,34 @@
+version: '3'
+tasks:
+  unit:
+    desc: Backend and frontend unit tests
+    cmds:
+      - task: :backend:unit
+      - task: :frontend:unit
+  integration:
+    desc: Backend integration tests
+    cmds:
+      - task: :backend:integration
+  bdd:
+    desc: Backend BDD scenarios
+    cmds:
+      - task: :backend:bdd
+  e2e:
+    desc: Browser end-to-end tests
+    cmds:
+      - task: :frontend:e2e
+  contracts:
+    desc: API and generated client checks
+    cmds:
+      - task: :backend:contracts
+      - task: :frontend:contracts
+  all:
+    desc: Full test suite sequentially
+    cmds:
+      - task: :test:unit
+      - task: :test:integration
+      - task: :test:bdd
+      - task: :test:contracts
+      - task: :backend:architecture
+      - task: :test:e2e
+      - task: :backend:coverage

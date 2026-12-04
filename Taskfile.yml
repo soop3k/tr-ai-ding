@@ -1,0 +1,24 @@
+version: '3'
+includes:
+  backend: ./tasks/backend.yml
+  frontend: ./tasks/frontend.yml
+  docker: ./tasks/docker.yml
+  test: ./tasks/testing.yml
+  quality: ./tasks/quality.yml
+  agents: ./tasks/agents.yml
+tasks:
+  default:
+    desc: List development commands
+    cmds:
+      - task --list-all
+  check:
+    desc: Full application checks (requires all runners to be implemented)
+    cmds:
+      - task: docker:config
+      - task: quality:check
+      - task: test:all
+      - task: docker:build
+  build:
+    desc: Build application images
+    cmds:
+      - task: docker:build

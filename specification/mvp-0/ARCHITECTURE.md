@@ -73,7 +73,8 @@ openspec/
 scripts/
 compose.yml
 .env.example
-Makefile
+Taskfile.yml
+tasks/
 AGENTS.md
 README.md
 ```

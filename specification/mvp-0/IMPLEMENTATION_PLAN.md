@@ -3,7 +3,7 @@ Wykonuj kolejno, małe PR/commity, nie zaczynaj kolejnego MVP. Wszystkie prace n
 
 | Pakiet | Zadania | Zależność | Odbiór |
 |---|---|---|---|
-| P0 | repo, AGENTS.md, struktura, lockfiles, Docker skeleton, env example, lint/test runners | brak | build + minimalne checks |
+| P0 | repo, AGENTS.md, struktura, lockfiles, Docker skeleton, env example, Taskfile, lint/test runners | brak | build + minimalne checks |
 | P1 | PostgreSQL, Kafka KRaft, Django DRF, health, migration readiness, reverse proxy skeleton | P0 | isolated startup |
 | P2 | POC01 i POC02; adapter Outbox, FastStream, DB, retry/ack; POC03 tracing propagation; POC04 CrewAI Flow | P1 | raport PASS albo stop/approval |
 | P3 | Domain/application jobs, UoW, repositories, migrations, Inbox, HTTP idempotency | P2 | unit+integration T01–T07 |

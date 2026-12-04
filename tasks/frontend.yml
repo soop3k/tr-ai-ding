@@ -1,0 +1,34 @@
+version: '3'
+tasks:
+  lint:
+    desc: React ESLint
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run lint"
+  format-check:
+    desc: Prettier formatting check
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run format:check"
+  types:
+    desc: TypeScript strict type checking
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run typecheck"
+  unit:
+    desc: Vitest unit and component tests
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run test:unit"
+  build:
+    desc: Vite production build
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run build"
+  security:
+    desc: NPM dependency audit
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm audit --audit-level=high"
+  contracts:
+    desc: Generated TypeScript API client consistency
+    cmds:
+      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run contracts:check"
+  e2e:
+    desc: Playwright against an isolated test stack
+    cmds:
+      - "docker compose --profile checks run --rm -T e2e-check npm run test:e2e"

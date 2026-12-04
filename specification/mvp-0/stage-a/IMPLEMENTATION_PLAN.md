@@ -2,7 +2,7 @@
 
 | ID | Zakres wspólnych pakietów | Zależności | Wynik |
 |---|---|---|---|
-| A0 | P0: skeleton, lockfiles, Compose, konfiguracja testów | — | Build/checks |
+| A0 | P0: skeleton, lockfiles, Compose, Taskfile i konfiguracja testów | — | Build/checks |
 | A1 | P1: PostgreSQL, Kafka, DRF, health, proxy | A0 | Izolowany startup |
 | A2 | P2: podstawowe POC01–04 | A1 | Dowody atomicity, dedup, ack, Flow i trace |
 | A3 | P3/P4: minimalne jobs, outbox/inbox, worker i Flow | A2 | Trwały wynik, podstawowy retry/timeout i bezpieczeństwo prób |
@@ -13,3 +13,5 @@
 | AFR | Agent Framework Review | A7 | Jawna akceptacja przed 0B |
 
 A2 może dzielić PoC na odrębne zmiany w zależności od kontraktów; każde konieczne PoC musi przejść przed zależnym kodem. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów. Każda zmiana ma OpenSpec i odrębny plan z G1/G2, niezależne testy/review oraz QG-1/QG-2. Zachowuj istniejącą implementację. Przed pierwszym wykonaniem zapisz identyfikator sesji Codexa i bazową rewizję; nie wymagaj nowego systemu logowania.
+
+A0: zintegrować istniejący scaffold z Go Task v3 wg [kontraktu runnerów](../../../tasks/README.md). Zweryfikować i zastąpić istniejące targety Makefile bez utraty funkcji, wykonać rzeczywiste build/checks dla zakresu A0, nie uruchamiać niezaimplementowanych testów jako PASS.
