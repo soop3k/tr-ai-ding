@@ -97,6 +97,7 @@ while IFS='|' read -r scenario diagnostic; do
     host_check "${fixture}"
 done <<'POLICIES'
 extra-service|expected exactly the approved A1 services
+mutable-external-image|external runtime images must use an immutable digest
 published-port|ports is forbidden
 socket-mount|volumes is forbidden
 writable-root|read_only must be enabled

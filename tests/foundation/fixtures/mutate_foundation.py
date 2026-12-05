@@ -24,13 +24,15 @@ def compose_fixture(root, mutation):
     }
     services = {
         "foundation-check": service,
-        "postgres": {"image": "scratch"},
-        "kafka": {"image": "scratch"},
-        "backend": {"image": "scratch"},
-        "ingress": {"image": "scratch"},
+        "postgres": {"image": "scratch@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+        "kafka": {"image": "scratch@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+        "backend": {"image": "scratch@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+        "ingress": {"image": "scratch@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
     }
     if mutation == "extra-service":
         services["outside-scope"] = {"image": "scratch", "profiles": ["future"]}
+    elif mutation == "mutable-external-image":
+        services["postgres"]["image"] = "postgres:16.6-alpine"
     elif mutation == "missing-no-new-privileges":
         del service["security_opt"]
     else:

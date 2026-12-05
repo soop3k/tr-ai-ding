@@ -95,6 +95,7 @@ NPM_TARGET_DEPENDENCIES = {
 }
 NPM_GROUPS = ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies")
 SRI_LENGTHS = {"sha1": 20, "sha256": 32, "sha384": 48, "sha512": 64}
+IMMUTABLE_IMAGE = re.compile(r"^.+@sha256:[0-9a-f]{64}$", re.IGNORECASE)
 
 NpmVersion = tuple[tuple[int, ...], bool, tuple[tuple[int, int | str], ...]]
 NpmComparator = tuple[str, NpmVersion]
@@ -637,6 +638,14 @@ def check_compose(root: Path, source: str) -> None:
         user = service["user"]
         if not isinstance(user, str) or re.fullmatch(r"0*[1-9][0-9]*(?::[0-9]+)?", user) is None:
             fail(artifact, "user override must specify a numeric non-root UID")
+
+    for name, definition in services.items():
+        if not isinstance(definition, dict):
+            fail(artifact, f"expected a definition for service {name}")
+        if definition.get("build") is None:
+            image = definition.get("image")
+            if not isinstance(image, str) or IMMUTABLE_IMAGE.fullmatch(image) is None:
+                fail(artifact, f"external runtime images must use an immutable digest ({name})")
 
 
 def main():

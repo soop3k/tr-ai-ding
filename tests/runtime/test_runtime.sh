@@ -16,6 +16,7 @@ passed=0
 cleanup() {
   local status=$?
   if (( status != 0 )); then
+    print_failure_context
     for log in "$work"/*.log; do
       [[ -f "$log" ]] || continue
       printf '\n--- %s ---\n' "${log##*/}" >&2
@@ -32,6 +33,20 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+print_failure_context() {
+  printf '\n--- runtime service failure context ---\n' >&2
+  "${compose[@]}" ps >&2 || true
+  for service in postgres kafka backend ingress; do
+    local container="${project}-${service}-1"
+    printf '\n--- %s inspect ---\n' "$service" >&2
+    docker inspect --format \
+      'status={{.State.Status}} exit={{.State.ExitCode}} started={{.State.StartedAt}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+      "$container" >&2 || true
+    printf '\n--- %s logs (last 80 lines) ---\n' "$service" >&2
+    "${compose[@]}" logs --no-color --tail=80 "$service" >&2 || true
+  done
+}
+
 pass() {
   passed=$((passed + 1))
   printf 'PASS %s\n' "$1"
@@ -47,7 +62,7 @@ sed -i "s/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=${project}/; s/^INGRESS_
 cat > "$failure_override" <<'YAML'
 services:
   backend:
-    command: ["/bin/sh", "-c", "echo T4 deliberate migration failure >&2; exit 42"]
+    command: ["/bin/sh", "-c", "echo T4 deliberate migration failure >&2; python manage.py migrate --noinput definitely_missing_app"]
 YAML
 
 run_compose() {
@@ -64,9 +79,52 @@ wait_for_health() {
   return 1
 }
 
+container_started_at() {
+  docker inspect --format '{{.State.StartedAt}}' "${project}-$1-1" 2>/dev/null || true
+}
+
+wait_for_post_restart_health() {
+  local service="$1" previous_started_at="$2"
+  local deadline=$((SECONDS + 180)) started_at health
+  while (( SECONDS < deadline )); do
+    started_at="$(container_started_at "$service")"
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
+      "${project}-${service}-1" 2>/dev/null || true)"
+    if [[ -n "$started_at" && "$started_at" != "$previous_started_at" && "$health" == healthy \
+    ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
 http_status() {
   curl --silent --show-error --output "$work/response" --write-out '%{http_code}' \
     --max-time 5 "http://127.0.0.1:${port}$1"
+}
+
+wait_for_kafka_topic() {
+  local create_topic="${1:-false}" deadline=$((SECONDS + 60)) consecutive=0
+  while (( SECONDS < deadline )); do
+    if [[ "$create_topic" == true ]]; then
+      run_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+        --bootstrap-server localhost:9092 --create --if-not-exists \
+        --topic t4-runtime-marker --partitions 1 --replication-factor 1 \
+        >/dev/null 2>&1 || true
+    fi
+    if run_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+      --bootstrap-server localhost:9092 --list 2>/dev/null | grep -Fx t4-runtime-marker >/dev/null; then
+      consecutive=$((consecutive + 1))
+      if (( consecutive >= 3 )); then
+        return 0
+      fi
+    else
+      consecutive=0
+    fi
+    sleep 2
+  done
+  return 1
 }
 
 echo 'A1-BDD-01 starting isolated runtime'
@@ -86,14 +144,29 @@ run_compose exec -T postgres sh -ec \
 run_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \
   --create --if-not-exists --topic t4-runtime-marker --partitions 1 --replication-factor 1 \
   >"$work/topic-before.log"
+wait_for_kafka_topic true || { echo 'Kafka marker topic was not observable before restart' >&2; exit 1; }
+# Kafka can expose newly created metadata before its KRaft log is flushed to
+# the named volume. Keep the restart persistence assertion about durable state.
+sleep 10
+declare -A started_before_restart=()
+for service in postgres kafka backend ingress; do
+  started_before_restart[$service]="$(container_started_at "$service")"
+  [[ -n "${started_before_restart[$service]}" ]] || {
+    echo "could not capture pre-restart start time for $service" >&2
+    exit 1
+  }
+done
 run_compose restart postgres kafka backend ingress >"$work/restart.log" 2>&1
 for service in postgres kafka backend ingress; do
-  wait_for_health "$service" || { cat "$work/restart.log" >&2; exit 1; }
+  wait_for_post_restart_health "$service" "${started_before_restart[$service]}" || {
+    cat "$work/restart.log" >&2
+    echo "service $service did not report post-restart health" >&2
+    exit 1
+  }
 done
 marker_count="$(run_compose exec -T postgres sh -ec 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM t4_runtime_marker"')"
 [[ "$marker_count" == 1 ]] || { echo "database marker count: $marker_count" >&2; exit 1; }
-run_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list \
-  | grep -Fxq t4-runtime-marker
+wait_for_kafka_topic || { echo 'Kafka marker topic was not preserved after restart' >&2; exit 1; }
 [[ "$(http_status /health/ready)" == 200 ]] || exit 1
 pass A1-BDD-04
 
@@ -120,10 +193,10 @@ pass A1-BDD-05
 run_compose down --remove-orphans >"$work/down.log" 2>&1
 failure_project="${project}-migration"
 failure_compose=(docker compose --project-directory "$root" --env-file "$env_file" -p "$failure_project" -f "$root/compose.yml" -f "$failure_override")
-"${failure_compose[@]}" up -d postgres kafka backend >"$work/migration-failure.log" 2>&1
+"${failure_compose[@]}" up -d postgres kafka backend ingress >"$work/migration-failure.log" 2>&1 || true
 sleep 8
 backend_state="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "${failure_project}-backend-1")"
-[[ "$backend_state" == exited\ 42 ]] || { cat "$work/migration-failure.log" >&2; echo "$backend_state" >&2; exit 1; }
+[[ "$backend_state" =~ ^exited\ [1-9][0-9]*$ ]] || { cat "$work/migration-failure.log" >&2; echo "$backend_state" >&2; exit 1; }
 if "${failure_compose[@]}" ps --status running --services | grep -Fxq ingress; then
   echo 'migration failure unexpectedly allowed ingress to run' >&2
   exit 1
@@ -135,7 +208,7 @@ pass A1-BDD-03
 # for missing dependency locks and mutable runtime bases. Run it as the BDD glue
 # so A1-BDD-06 exercises the repository's actual validator, not a copied policy.
 if bash "$root/tests/foundation/test_foundation_integration.sh" >"$work/contract.log" 2>&1; then
-  grep -Fq '40 foundation integration scenarios passed, 0 failed' "$work/contract.log" \
+  grep -Fq '41 foundation integration scenarios passed, 0 failed' "$work/contract.log" \
     || { cat "$work/contract.log" >&2; exit 1; }
 else
   cat "$work/contract.log" >&2

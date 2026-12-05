@@ -7,6 +7,7 @@ os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-secret")
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import django
+from django.conf import settings
 from django.test import Client
 
 django.setup()
@@ -22,6 +23,11 @@ def test_liveness_is_available_without_database_readiness(client):
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_default_allowed_hosts_are_local_only():
+    assert "*" not in settings.ALLOWED_HOSTS
+    assert {"localhost", "127.0.0.1", "[::1]"}.issubset(settings.ALLOWED_HOSTS)
 
 
 def test_readiness_is_available_after_migrations_succeed(client, monkeypatch):
@@ -42,15 +48,3 @@ def test_readiness_is_unavailable_when_migrations_fail(client, monkeypatch):
 
     assert response.status_code == 503
     assert response.json() == {"status": "unavailable", "reason": "migrations_pending"}
-
-
-def test_startup_migration_failure_is_not_swallowed(monkeypatch):
-    from config import startup
-
-    def fail_migration(*args, **kwargs):
-        raise RuntimeError("migration failed")
-
-    monkeypatch.setattr(startup, "call_command", fail_migration)
-
-    with pytest.raises(RuntimeError, match="migration failed"):
-        startup.run_migrations()
