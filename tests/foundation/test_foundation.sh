@@ -25,6 +25,14 @@ cat > "${baseline}/compose.yml" <<'YAML'
 # ports: ['9000:9000']
 name: traiding-foundation
 services:
+  postgres:
+    image: postgres:16.6-alpine
+  kafka:
+    image: apache/kafka:3.9.0
+  backend:
+    image: traiding-backend:0.1.0
+  ingress:
+    image: nginx:1.27.3-alpine
   foundation-check:
     build:
       context: .
@@ -378,7 +386,7 @@ expect "invalid npm JSON" 1 "frontend/package-lock.json" offline_check "${fixtur
 
 fresh_fixture
 printf '%s\n' '  unexpected:' '    image: busybox:1' >> "${fixture}/compose.yml"
-expect "extra Compose service" 1 "compose.yml: expected exactly the foundation-check service" \
+expect "extra Compose service" 1 "compose.yml: expected exactly the approved A1 services" \
   host_check "${fixture}"
 
 for policy in \

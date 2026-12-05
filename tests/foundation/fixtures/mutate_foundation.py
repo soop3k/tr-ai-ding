@@ -22,7 +22,13 @@ def compose_fixture(root, mutation):
         "cap_drop": ["ALL"],
         "network_mode": "none",
     }
-    services = {"foundation-check": service}
+    services = {
+        "foundation-check": service,
+        "postgres": {"image": "scratch"},
+        "kafka": {"image": "scratch"},
+        "backend": {"image": "scratch"},
+        "ingress": {"image": "scratch"},
+    }
     if mutation == "extra-service":
         services["outside-scope"] = {"image": "scratch", "profiles": ["future"]}
     elif mutation == "missing-no-new-privileges":
