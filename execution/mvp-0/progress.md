@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Phase: planning / first dependency-ready package.
+- Phase: A1 runtime substrate correction and QG-2 re-verification.
 - Baseline: `a6465c0` (`mvp-0a-foundation-hardening`).
 - A0/P0 foundation: present; full 0A: not implemented.
 - 0B: blocked by 0A acceptance and explicit Agent Framework Review acceptance.
@@ -27,8 +27,8 @@ Reports are preserved in native session history; consolidated findings are in `r
 
 ## Gate status
 
-- Current package `mvp-0a-a1-runtime`: G1 approved; detailed G2 plan prepared and awaiting approval.
-- No production implementation authorized yet.
+- Current package `mvp-0a-a1-runtime`: G1 and detailed G2 plan approved; implementation candidate is under post-review correction.
+- QG-2 is blocked pending final architecture/runtime re-review after the database fail-closed correction.
 - No merge, archive, deployment, or MVP completion claim is authorized.
 
 ## G1 package awaiting approval
@@ -38,16 +38,16 @@ Reports are preserved in native session history; consolidated findings are in `r
 - Strict OpenSpec validation: PASS (`openspec validate mvp-0a-a1-runtime --type change --strict --no-interactive`).
 - Artifact SHA256:
   - `proposal.md`: `26d0d6be707bcbb7a72d57ae3e25635733dd20c99d78940158eb890aa55a0624`
-  - `specs/runtime-substrate/spec.md`: `e874a068544fa3f3f90e9a6324fbffdb8c77ed9aa77ef777fa447b5b3864ea52`
+  - `specs/runtime-substrate/spec.md`: `568bed5411f5fec06bed4dd016bc6239b2645a0a5176898a62ec691eb73893ff`
   - `design.md`: `caf6fb51515b64a17646db27e3dc92af842a9801b7b879b2b5ffebe13d4d7edc`
-  - `tasks.md`: `ca68de14994789d3967c4b829401b5af8bb157f009bd74961fff6ce122732c94`
+  - `tasks.md`: `00d6660f0598d29f81afb3aad519d678ea8d24110f713612145cac05ec825c95`
 - Approval: APPROVED — user text `approve`, 2026-12-05.
 
-## G2 plan awaiting approval
+## G2 plan approval
 
 - Plan: `execution/mvp-0a-a1-runtime/implementation-plan.md`
 - Superseded plan SHA256: `c660258d6dcb452f0ab9e05d89592aa469fc06de333e396cd3119bb823d7c4b7`
-- Current plan SHA256: `2968b044311da46b4a391329be4f0cf201de7fb20134f6e86d27317efe1c5df2`
+- Current plan SHA256: `e7ea1cd4ad930db21342b037eb6f8b454e895cde36da2657d6544552d89425d9`
 - Task context hashes:
   - T1 `8aec3945538e779b598538e62562c20fd562367ee1bd49c0b4a17de0253baad1`
   - T2 `887bad6155f533123b7d971db15cc5650ef07db27789ca3fac396e5013c00cdf`
@@ -55,7 +55,7 @@ Reports are preserved in native session history; consolidated findings are in `r
   - T4 `6da7b36497122df98c372377862e575ad433236d7417764e2b9dd833d59b8839`
 - Strict OpenSpec validation: PASS.
 - Native G2 advisor launches: unavailable because the agent thread limit was reached; existing completed architect/planner analyses were reused and the limitation is recorded here.
-- Approval: PENDING explicit user approval of this exact plan, task contexts, ownership, commands, and acceptance mapping.
+- Approval: APPROVED — user text `approve g2`, 2026-12-05.
 
 ## T1/T2 QG-1
 

@@ -76,4 +76,4 @@ Integration order / risks:
 4. Integrate T4 tests/evidence and run QG-1 checks at the exact candidate revision.
 5. Parent records QG-2 only after independent reviews; archive only after QG-2 PASS.
 
-G2 approval: pending
+G2 approval: APPROVED — user text `approve g2`, 2026-12-05
