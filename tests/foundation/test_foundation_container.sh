@@ -70,6 +70,8 @@ docker_step "${clean_compose[@]}" run --no-deps -T --name "$clean_container" "$s
     > "$work/clean.log" 2>&1 || clean_status=$?
 cat "$work/clean.log"
 docker_step container inspect "$clean_container" > "$work/clean-container.json"
+docker_step "${clean_compose[@]}" run --rm --no-deps -T --entrypoint python3 "$service" --version \
+    > "$work/python-version.log"
 
 python3 - "$work" "$root/$dockerfile" "$clean_status" <<'PY'
 import json
@@ -95,6 +97,8 @@ entrypoint = ["/bin/sh", "/contract/infrastructure/foundation/scripts/check-foun
 require(sys.argv[3] == "0" and container["State"]["ExitCode"] == 0, "clean run exit status")
 require("foundation contract passed" in (work / "clean.log").read_text().splitlines(),
         "validator success diagnostic")
+require(re.search(r"^Python 3\.12(?:\.|$)", (work / "python-version.log").read_text().strip()) is not None,
+        "Python 3.12 runtime version")
 require(set(services) == {"foundation-check"}, "rendered Compose services")
 require(container["Image"] == image["Id"], "container uses the freshly built image")
 require(image["Config"]["Entrypoint"] == entrypoint, "image entrypoint")
@@ -106,9 +110,9 @@ require(container["Config"]["User"] == image_user, "container uses the image use
 
 base = re.findall(r"^FROM\s+(\S+)", Path(sys.argv[2]).read_text(), re.MULTILINE)[-1]
 name, _, digest = base.partition("@")
-require(name == "cgr.dev/chainguard/python:latest-dev", "Chainguard Python runtime base")
-require(digest == "sha256:60aaea7ad0d9aaf267599cc22b2b0bcca84daa39f3c61e451ec38d42e2148afc",
-        "approved runtime base digest")
+require(name == "python:3.12-alpine", "approved Python runtime base")
+require(digest == "sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
+        "approved Python runtime base digest")
 labels = image["Config"]["Labels"]
 require(labels.get("org.opencontainers.image.base.name") == name, "image base name label")
 require(labels.get("org.opencontainers.image.base.digest") == digest, "image base digest label")

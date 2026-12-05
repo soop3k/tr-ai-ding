@@ -16,7 +16,7 @@ The host runner validates the checkout and applies host-only policy checks to re
 
 ## Security boundaries
 
-- The Dockerfile uses a digest-pinned Chainguard Python 3.12 base and sets the numeric user and group to `10001:10001`.
+- The Dockerfile uses the approved digest-pinned Python 3.12 Alpine base and sets the numeric user and group to `10001:10001`.
 - Compose defines only `foundation-check` with a read-only root filesystem, `no-new-privileges`, all capabilities dropped, and `network_mode: none`. It publishes no ports and configures no mounts, including the Docker socket.
 - The root `.dockerignore` allows only the foundation inputs. Local `.env` files, private keys, Git metadata, `codex-debug/` and unrelated files stay outside the build context. `codex-debug/` is preserved local user state and is excluded from both Git and the Docker candidate context; do not delete or rewrite it as part of foundation changes. Keep the allowed `.env.example` free of secrets.
 

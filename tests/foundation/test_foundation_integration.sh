@@ -23,7 +23,7 @@ dockerfile=infrastructure/foundation/Dockerfile
 required_inputs=(
   .env.example .dockerignore compose.yml Makefile infrastructure/README.md
   "${dockerfile}" infrastructure/foundation/scripts/check-foundation.sh
-  backend/pyproject.toml backend/requirements/{base,dev}.{in,txt}
+  backend/pyproject.toml backend/requirements/{base,dev,build}.{in,txt}
   frontend/{package.json,package-lock.json} scripts/{check-foundation.sh,foundation-contract.py}
 )
 baseline="${workspace}/baseline"
@@ -71,12 +71,16 @@ expect "FH-01 complete checkout passes the host entrypoint" 0 \
 for path in "${required_inputs[@]}"; do
   fresh_fixture
   rm -- "${fixture}/${path}"
+  diagnostic="foundation contract failed: ${path}:"
+  if [[ "${path}" == backend/requirements/build.in || "${path}" == backend/requirements/build.txt ]]; then
+    diagnostic="foundation contract failed: backend/requirements/build.txt: expected the build backend lock pair"
+  fi
   if [[ "${path}" == scripts/check-foundation.sh ]]; then
     # Invoke the public validator directly when the launcher itself is absent.
-    expect "FH-02 missing ${path}" 1 "foundation contract failed: ${path}:" \
+    expect "FH-02 missing ${path}" 1 "${diagnostic}" \
       python3 "${baseline}/scripts/foundation-contract.py" --root "${fixture}"
   else
-    expect "FH-02 missing ${path}" 1 "foundation contract failed: ${path}:" \
+    expect "FH-02 missing ${path}" 1 "${diagnostic}" \
       host_check "${fixture}"
   fi
 done
@@ -113,6 +117,13 @@ python-include|backend/requirements/dev.txt|expected exactly one include of base
 npm-root|frontend/package-lock.json|root dependencies disagree
 npm-integrity|frontend/package-lock.json|node_modules/*requires valid npm integrity
 LOCKS
+
+fresh_fixture
+sed -i 's#^FROM python:3.12-alpine@sha256:[^ ]*$#FROM python:3.12-alpine#' \
+  "${fixture}/${dockerfile}"
+expect "FH-06 unapproved Python runtime base" 1 \
+  "foundation contract failed: ${dockerfile}: expected the final runtime stage to use python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89" \
+  host_check "${fixture}"
 
 export_build_context() {
   local image="traiding-foundation-context-probe:${workspace##*.}"

@@ -14,7 +14,8 @@ cp "${repo_root}/.dockerignore" "${baseline}/.dockerignore"
 printf '%s\n' 'check:' > "${baseline}/Makefile"
 printf '%s\n' '# Infrastructure' > "${baseline}/infrastructure/README.md"
 dockerfile="infrastructure/foundation/Dockerfile"
-printf '%s\n' 'FROM scratch AS snapshot' 'FROM scratch AS runtime' \
+printf '%s\n' 'FROM scratch AS snapshot' \
+  'FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS runtime' \
   'ENTRYPOINT ["/bin/sh", "/contract/infrastructure/foundation/scripts/check-foundation.sh"]' \
   > "${baseline}/${dockerfile}"
 entrypoint="infrastructure/foundation/scripts/check-foundation.sh"
@@ -138,6 +139,13 @@ expect "empty Dockerfile" 1 "${dockerfile}: expected the final runtime stage to 
   host_check "${fixture}"
 
 fresh_fixture
+sed -i 's#^FROM python:3.12-alpine@sha256:[^ ]* AS runtime$#FROM python:3.12-alpine AS runtime#' \
+  "${fixture}/${dockerfile}"
+expect "unapproved Python runtime base" 1 \
+  "${dockerfile}: expected the final runtime stage to use python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89" \
+  host_check "${fixture}"
+
+fresh_fixture
 printf '%s\n' 'ENTRYPOINT ["/bin/sh", "-c", "exit 0"]' >> "${fixture}/${dockerfile}"
 expect "Dockerfile overrides the runtime entrypoint with a no-op" 1 \
   "${dockerfile}: expected the final runtime stage to run" host_check "${fixture}"
@@ -203,6 +211,11 @@ expect "inconsistent Python build backend implementation" 1 \
 fresh_fixture
 rm -- "${fixture}/backend/requirements/build.txt"
 expect "missing Python build backend lock" 1 \
+  "backend/requirements/build.txt: expected the build backend lock pair" offline_check "${fixture}"
+
+fresh_fixture
+rm -- "${fixture}/backend/requirements/build.in"
+expect "missing Python build backend input lock" 1 \
   "backend/requirements/build.txt: expected the build backend lock pair" offline_check "${fixture}"
 
 fresh_fixture

@@ -1,13 +1,13 @@
 # Progress — mvp-0a-foundation-hardening
 
-Current phase / active branch / base SHA: final integrated verification / `mvp-0a-foundation-hardening` / `8b31ff6`
+Current phase / active branch / base SHA: remediation after exact-revision review / `mvp-0a-foundation-hardening` / `8b31ff6`
 G1 spec approval reference: APPROVED by user text `approve`, 2026-12-04
 G2 plan approval reference: APPROVED by user text `approve`, 2026-12-04
 Merge approval reference: NOT_STARTED
 
 | Task/package | Owner | Dependencies | State | Revision | Corrections (0–5) | Evidence |
 |---|---|---|---|---|---|---|
-| Foundation hardening | named specialists, parent integration | G1 + G2 approved | BLOCKED at QG-2 | working tree | 4 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, correction evidence below |
+| Foundation hardening | named specialists, parent integration | G1 + reconciled G2 approved | BLOCKED at QG-2 | `4970f48` plus uncommitted remediation | 5 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, correction evidence below |
 
 Blockers / independent approved work:
 
@@ -15,7 +15,7 @@ Blockers / independent approved work:
 - Docker access is restored: build and run both pass for the current readiness-only image.
 - Previous QG-2 verdict is invalid under updated rules; fresh code/security reviews remain CHANGES_REQUIRED until remediation.
 
-Next action / pending user decision: Complete independent code/security reviews at the integrated working-tree revision, record QG-2, then archive only after PASS.
+Next action / pending user decision: Complete remediation verification and fresh independent reviews at the next exact candidate revision, record QG-2, then archive only after PASS.
 
 Quality gate results / actual commands:
 
@@ -68,6 +68,21 @@ OpenSpec status / archive / commit references: new change active, not archived; 
 - Documentation specialist corrected the Chainguard description and added `/codex-debug/` ignore protection; debug artifacts remain preserved local state and outside the candidate/Docker context.
 - E2E specialist updated the broken-image fixture for the new build locks; `bash tests/foundation/test_foundation_container.sh` passed `5/5` scenarios.
 - Parent integrated verification: Python/shell syntax, host contract, host integration, container suite, host Compose checks, Docker build/run, strict OpenSpec validation, and candidate-scoped diff checks all passed. Candidate revision is pending exact staging/commit and independent reviews.
+
+## Append-only exact-revision review evidence — 2026-12-05
+
+- Candidate revision reviewed: `4970f48ae450e04c8a935f0582105c0474c538c4`; reviewers excluded unrelated `.codex/config.toml` and `execution/mvp-0/stage-a/**`.
+- `code_reviewer`: **CHANGES_REQUIRED**. Found build-lock pair optional in the validator; approval hashes and exact-revision execution evidence stale.
+- `security_auditor`: **BLOCKED**. Found the pinned Chainguard image reports Python `3.15.2`, incompatible with the declared Python `>=3.12,<3.13` target; also confirmed the optional build-lock and stale evidence blockers.
+- `software_architect`: **CHANGES_REQUIRED**. Confirmed canonical validator reuse and host/container boundary coherence, but reproduced acceptance of a snapshot with both build locks removed and found stale exact-revision/hash evidence.
+- QG-2 remains **BLOCKED**. Recovery: require build locks unconditionally, select and verify a Python 3.12 image digest, reconcile replacement artifact hashes and exact-SHA evidence, then rerun the full independent review cycle.
+
+## Append-only correction evidence — 2026-12-05
+
+- User selected the first recovery option: digest-pinned `python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89`, with no package installation or mutable upgrade.
+- Docker specialist verified Python `3.12.16`, numeric user `10001:10001`, approved base digest, Docker build/run, host checks, and isolation.
+- Validator specialist enforced the exact base digest and Python 3.12 runtime, and made both build locks mandatory. Parent verification: `84 foundation tests passed, 0 failed`, `40 foundation integration scenarios passed, 0 failed`, and container suite `5/5`.
+- Parent reran Python/shell syntax, host/integration/container tests, Compose config, no-cache Docker build/run, runtime version, strict OpenSpec validation, and candidate-scoped diff checks; all passed. A new exact candidate commit is pending before fresh independent reviews.
 
 ## Append-only resume evidence — 2026-12-05
 

@@ -2,7 +2,7 @@
 
 Approved spec revision / G1 record: `openspec/changes/mvp-0a-foundation-hardening/`, G1 approved by user text `approve` on 2026-12-04; base SHA `8b31ff6` (`8b31ff67dda48bab01e56380ed1e65447bca6660`).
 
-Existing implementation / reuse: Preserve the archived `2026-12-04-mvp-0a-p0-skeleton` change, `openspec/specs/runtime-foundation/spec.md`, all existing A0 implementation files, historical reports, approvals, and untracked `codex-debug/`. Reuse the current host runner, Compose service name, manifests, and npm lock structure. The current digest-pinned Chainguard image is approved as the reconciled base; do not revert it to Alpine. Exclude unrelated dirty `.codex/config.toml` from the candidate revision, and ignore/preserve `codex-debug/`. Do not start A1+.
+Existing implementation / reuse: Preserve the archived `2026-12-04-mvp-0a-p0-skeleton` change, `openspec/specs/runtime-foundation/spec.md`, all existing A0 implementation files, historical reports, approvals, and untracked `codex-debug/`. Reuse the current host runner, Compose service name, manifests, and npm lock structure. The approved base is the digest-pinned Python 3.12 Alpine image `python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89`; no package installation or mutable package upgrade is permitted. Exclude unrelated dirty `.codex/config.toml` from the candidate revision, and ignore/preserve `codex-debug/`. Do not start A1+.
 
 Architecture and contracts:
 
@@ -18,7 +18,7 @@ Global constraints:
 - No changes to the archived prior change in place.
 - Host target is Python 3.12 and Node 22 as declared by the existing manifests; current host Python 3.14 is not a substitute for Python 3.12 lock verification.
 - The Compose file contains exactly `foundation-check`, no published ports, no mounts, and no Docker socket.
-- The image uses the approved digest-pinned Chainguard Python base, numeric non-root user, read-only root filesystem, `no-new-privileges`, `cap_drop: [ALL]`, and `network_mode: none` or an equivalent explicitly evidenced restriction.
+- The image uses the approved digest-pinned Python 3.12 Alpine base, numeric non-root user, read-only root filesystem, `no-new-privileges`, `cap_drop: [ALL]`, and `network_mode: none` or an equivalent explicitly evidenced restriction.
 - Secrets, VCS metadata, debug artifacts, and unrelated files must not enter the build context.
 - Mandatory unavailable Docker, registry, Python, Node, audit, or reviewer evidence yields BLOCKED; no waiver or “PASS WITH LIMITATIONS”.
 
@@ -72,4 +72,4 @@ QG-1/QG-2:
 - QG-1 requires named owner, base/candidate revision, exact owned-path diff, acceptance mapping, actual command outputs, and no ownership violation for each task.
 - QG-2 requires all QG-1 PASS, independent integration/BDD and Docker tests, security/code/architecture reviews on the exact SHA, clean lock/audit evidence, Docker build/run, strict OpenSpec validation, and archived-change preservation. Any mandatory missing evidence is BLOCKED; any executed failure/material finding is FAIL.
 
-G2 approval: PENDING
+G2 approval: APPROVED by user reconciliation (`approve` / `easiest` / `first`), 2026-12-05; final artifact hashes recorded in approvals.md.

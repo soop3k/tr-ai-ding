@@ -27,7 +27,7 @@ User approval: `approve`, followed by `easiest`.
 
 The least-disruptive reconciliation selected by the parent and approved by the user is:
 
-- retain the current digest-pinned Chainguard implementation rather than reverting to Alpine;
+- retain the current A0 implementation while correcting the base to digest-pinned Python 3.12 Alpine (`sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89`), with no package installation or mutable package upgrade;
 - accept complementary host Compose-policy validation and container snapshot validation boundaries, with both invoking the canonical validator;
 - add explicit audit/lock verification for the `setuptools` build backend;
 - exclude unrelated dirty `.codex/config.toml` from the candidate revision;
@@ -35,3 +35,13 @@ The least-disruptive reconciliation selected by the parent and approved by the u
 - create one exact candidate revision and repeat independent code, security, architecture, integration, and container review before QG-2.
 
 This approval revises the affected implementation-plan/design/task-context decisions while preserving the original G1/G2 approval records and archived change.
+
+## Final reconciliation approval — 2026-12-05
+
+User selected `first` after the security review found that the public Chainguard digest resolved to Python 3.15.2, outside the declared Python 3.12 contract. The final approved base is the digest-pinned Python 3.12 Alpine image recorded above. The validator and container tests must enforce this exact digest and Python 3.12 runtime.
+
+Replacement artifact hashes for the reconciled plan:
+
+- `openspec/changes/mvp-0a-foundation-hardening/design.md`: `f96ed565c64300a684cec6c33a9c3b8fccab98f15a38d1a2341f9ce2c1e68ccb`
+- `openspec/changes/mvp-0a-foundation-hardening/tasks.md`: `6381194a28578375cf763e86a22fdd94986b53ed74d3f02a5384962869578d95`
+- `execution/mvp-0a-foundation-hardening/implementation-plan.md`: `232ca1b5e8480084a37f967b942f4801f6ca29f20a7e0cb61daf616fff4d2371`

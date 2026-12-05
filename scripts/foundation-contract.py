@@ -14,6 +14,7 @@ from typing import NoReturn
 
 FOUNDATION_DOCKERFILE = "infrastructure/foundation/Dockerfile"
 CONTAINER_ENTRYPOINT = "infrastructure/foundation/scripts/check-foundation.sh"
+APPROVED_PYTHON_BASE = "python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89"
 PYTHON_BUILD_BACKEND = "setuptools==84.2.1"
 PYTHON_BUILD_BACKEND_IMPL = "setuptools.build_meta"
 DOCKERFILE_STAGE = re.compile(
@@ -34,15 +35,14 @@ REQUIRED_FILES = (
     "backend/requirements/dev.in",
     "backend/requirements/base.txt",
     "backend/requirements/dev.txt",
+    "backend/requirements/build.in",
+    "backend/requirements/build.txt",
     "frontend/package.json",
     "frontend/package-lock.json",
     "scripts/check-foundation.sh",
     "scripts/foundation-contract.py",
 )
-CONTEXT_REQUIRED_FILES = REQUIRED_FILES + (
-    "backend/requirements/build.in",
-    "backend/requirements/build.txt",
-)
+CONTEXT_REQUIRED_FILES = REQUIRED_FILES
 
 # The foundation uses exact Python pins and pip-compile hash continuations.
 PYTHON_NAME = r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?"
@@ -192,16 +192,15 @@ def check_python(root):
         fail(artifact, f"expected {PYTHON_BUILD_BACKEND} build backend")
     build_in = root / "backend/requirements/build.in"
     build_txt = root / "backend/requirements/build.txt"
-    if build_in.exists() or build_txt.exists():
-        if not build_in.is_file() or not build_txt.is_file():
-            fail("backend/requirements/build.txt", "expected the build backend lock pair")
-        build_pins = python_requirements(root, "build.in")
-        build_lock = python_requirements(root, "build.txt")
-        expected_build_pin = {"setuptools": "84.2.1"}
-        if build_pins != expected_build_pin:
-            fail("backend/requirements/build.in", "expected exactly setuptools==84.2.1")
-        if build_lock != expected_build_pin:
-            fail("backend/requirements/build.txt", "expected exactly locked setuptools==84.2.1")
+    if not build_in.is_file() or not build_txt.is_file():
+        fail("backend/requirements/build.txt", "expected the build backend lock pair")
+    build_pins = python_requirements(root, "build.in")
+    build_lock = python_requirements(root, "build.txt")
+    expected_build_pin = {"setuptools": "84.2.1"}
+    if build_pins != expected_build_pin:
+        fail("backend/requirements/build.in", "expected exactly setuptools==84.2.1")
+    if build_lock != expected_build_pin:
+        fail("backend/requirements/build.txt", "expected exactly locked setuptools==84.2.1")
 
     project = pyproject.get("project")
     deps = project.get("dependencies") if isinstance(project, dict) else None
@@ -494,7 +493,7 @@ def dockerfile_instructions(root: Path) -> str:
 
 
 def check_dockerfile(root: Path) -> None:
-    """Require the final runtime stage to select the copied shell entrypoint."""
+    """Require the approved Python runtime and copied shell entrypoint."""
     instructions = dockerfile_instructions(root)
     stages = list(DOCKERFILE_STAGE.finditer(instructions))
     entrypoints = re.findall(
@@ -510,6 +509,17 @@ def check_dockerfile(root: Path) -> None:
         fail(
             FOUNDATION_DOCKERFILE,
             f"expected the final runtime stage to run /contract/{CONTAINER_ENTRYPOINT}",
+        )
+    final_stage = instructions[stages[-1].start():stages[-1].end()] if stages else ""
+    base_match = re.search(
+        r"^[ \t]*FROM[ \t]+(?:--platform=\S+[ \t]+)?(\S+)",
+        final_stage,
+        re.IGNORECASE | re.MULTILINE,
+    )
+    if base_match is None or base_match[1] != APPROVED_PYTHON_BASE:
+        fail(
+            FOUNDATION_DOCKERFILE,
+            f"expected the final runtime stage to use {APPROVED_PYTHON_BASE}",
         )
 
 
@@ -532,6 +542,10 @@ def check_container_entrypoint(root: Path) -> None:
 
 
 def check_snapshot(root):
+    build_in = root / "backend/requirements/build.in"
+    build_txt = root / "backend/requirements/build.txt"
+    if not build_in.is_file() or not build_txt.is_file():
+        fail("backend/requirements/build.txt", "expected the build backend lock pair")
     for artifact in REQUIRED_FILES:
         path = root / artifact
         if not path.is_file() or not path.resolve().is_relative_to(root):

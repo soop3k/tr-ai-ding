@@ -49,8 +49,8 @@ existing manifests and lockfiles.
 
 Python and frontend tooling will be updated to supported versions based on
 available package metadata, with lockfiles regenerated and integrity/audit
-checks added where the repository can run them. The image retains the current
-supported digest-pinned Chainguard Python base, runs as a non-root user, and
+checks added where the repository can run them. The image uses the approved
+digest-pinned Python 3.12 Alpine base without package installation, runs as a non-root user, and
 Compose applies read-only/no-new-privilege defaults without adding ports or
 socket mounts. Host Compose-policy rendering and container snapshot validation
 are complementary boundaries because the container has no Docker CLI or
@@ -105,8 +105,8 @@ revision.
 
 ## Open builder decisions
 
-- Keep the selected Chainguard image digest and explicit `setuptools` build
-  lock aligned with the implementation and validator.
+- Keep the selected Python 3.12 Alpine image digest and explicit `setuptools`
+  build lock aligned with the implementation and validator.
 - Keep any audit that cannot run because of external network or tool access as
   BLOCKED evidence rather than claiming success.
 - If a requested security update changes approved product compatibility, stop
