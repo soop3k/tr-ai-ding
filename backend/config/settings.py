@@ -13,13 +13,22 @@ def _required_secret_key() -> str:
 
 
 def _database_config() -> dict:
-    database_url = os.environ.get("DATABASE_URL", "sqlite:///db.sqlite3")
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if not database_url:
+        raise RuntimeError("DATABASE_URL must be configured")
+
     parsed = urlparse(database_url)
     if parsed.scheme == "sqlite":
+        if os.environ.get("DJANGO_TESTING", "").lower() != "true":
+            raise RuntimeError("SQLite is only supported for tests")
         database_name = parsed.path[1:] if parsed.path.startswith("//") else parsed.path.lstrip("/")
         if not database_name:
             raise RuntimeError("DATABASE_URL must include a SQLite database path")
-        name = database_name if database_name.startswith("/") else str(BASE_DIR / database_name)
+        name = (
+            database_name
+            if database_name == ":memory:" or database_name.startswith("/")
+            else str(BASE_DIR / database_name)
+        )
         return {"ENGINE": "django.db.backends.sqlite3", "NAME": name}
     if parsed.scheme in {"postgres", "postgresql"}:
         if not parsed.hostname or not parsed.path.lstrip("/"):
@@ -32,7 +41,7 @@ def _database_config() -> dict:
             "HOST": parsed.hostname,
             "PORT": str(parsed.port or 5432),
         }
-    raise RuntimeError("DATABASE_URL must use sqlite or postgresql")
+    raise RuntimeError("DATABASE_URL must use PostgreSQL")
 
 
 SECRET_KEY = _required_secret_key()
