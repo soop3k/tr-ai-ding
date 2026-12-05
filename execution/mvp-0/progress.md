@@ -28,7 +28,7 @@ Reports are preserved in native session history; consolidated findings are in `r
 ## Gate status
 
 - Current package `mvp-0a-a1-runtime`: G1 and detailed G2 plan approved; implementation candidate is under post-review correction.
-- QG-2 is blocked pending final architecture/runtime re-review after the database fail-closed correction.
+- QG-2: FAIL at final review. Architecture, security, and runtime reviews passed; code review found a migration-failure cleanup leak and one stale evidence claim. Further correction requires a new approved correction cycle because the five-iteration limit was reached.
 - No merge, archive, deployment, or MVP completion claim is authorized.
 
 ## G1 package awaiting approval

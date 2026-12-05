@@ -1,6 +1,6 @@
 # T5 parent QG-2 evidence
 
-Status: assembled; final independent review aggregation pending.
+Status: QG-2 FAIL.
 
 Exact integrated revision: `a5668b457ce99906812382ffc6dab9b00fe24434`  
 Base revision: `a6465c0`
@@ -33,7 +33,13 @@ Base revision: `a6465c0`
 
 ## Review status
 
-Final exact-revision code, security, architecture, and runtime reviews are the
-remaining QG-2 aggregation step. Auth/TLS and public secret management remain
-explicitly deferred by approved A1 scope; this package is not a public
-deployment claim.
+- Architecture: PASS.
+- Security: PASS.
+- Runtime/E2E: PASS.
+- Code review: FAIL. The migration-failure Compose project is not guaranteed to
+  be cleaned up on assertion failure, so containers/networks/volumes can leak;
+  the report also overstates removed startup-helper unit coverage.
+
+Auth/TLS and public secret management remain explicitly deferred by approved
+A1 scope; this package is not a public deployment claim. No archive, merge, or
+MVP completion claim is authorized after this FAIL.
