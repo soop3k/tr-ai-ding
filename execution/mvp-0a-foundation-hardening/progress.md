@@ -1,13 +1,13 @@
 # Progress — mvp-0a-foundation-hardening
 
-Current phase / active branch / base SHA: final QG-2 evidence reconciliation / `mvp-0a-foundation-hardening` / `8b31ff6`
+Current phase / active branch / base SHA: QG-2 PASS / `mvp-0a-foundation-hardening` / `8b31ff6`
 G1 spec approval reference: APPROVED by user text `approve`, 2026-12-04
 G2 plan approval reference: APPROVED by user text `approve`, 2026-12-04
 Merge approval reference: NOT_STARTED
 
 | Task/package | Owner | Dependencies | State | Revision | Corrections (0–5) | Evidence |
 |---|---|---|---|---|---|---|
-| Foundation hardening | named specialists, parent integration | G1 + reconciled G2 approved | BLOCKED pending final review | `66ef6df` plus evidence reconciliation | 5 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, correction evidence below |
+| Foundation hardening | named specialists, parent integration | G1 + reconciled G2 approved | PASS at QG-2 | `c69669c` | 5 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, results/ |
 
 Blockers / independent approved work:
 
@@ -15,7 +15,7 @@ Blockers / independent approved work:
 - Docker access is restored: build and run both pass for the current readiness-only image.
 - Previous QG-2 verdict is invalid under updated rules; fresh code/security reviews remain CHANGES_REQUIRED until remediation.
 
-Next action / pending user decision: Commit final evidence reconciliation, obtain fresh independent PASS reviews at that exact SHA, record QG-2, then archive only after PASS.
+Next action / pending user decision: Archive the completed OpenSpec change; merge approval remains separate and has not been requested.
 
 Quality gate results / actual commands:
 
@@ -90,6 +90,13 @@ OpenSpec status / archive / commit references: new change active, not archived; 
 - Exact candidate checks: Python compile and shell syntax PASS; host contract `84/84`; host integration `40/40`; container suite `5/5`; Compose config PASS; no-cache Docker build/run PASS; runtime `Python 3.12.16`; strict OpenSpec validation PASS; candidate-scoped `git diff --check` PASS.
 - Exact dependency checks: temporary Python 3.12 environments installed `build.txt`, `base.txt`, and `dev.txt` with `--require-hashes`; `pip check` PASS for all three; `pip-tools 7.4.1`; `pip-audit 2.10.1` strict audits PASS with no known vulnerabilities for all three environments. Frontend npm CI/ls/audit evidence remains PASS from exact-candidate review.
 - Exact-candidate independent reviews: `code_reviewer`, `security_auditor`, and `software_architect` all inspected `66ef6df` and found no implementation defect; their BLOCKED verdicts were solely due to the evidence records being stale at review time. Reports are preserved under `execution/mvp-0a-foundation-hardening/results/` and require a final confirmation pass after this evidence commit.
+
+## QG-2 final verdict — 2026-12-05
+
+- Verified implementation revision: `c69669ccb0587302b3e32687e696abbbc38de114` (base `8b31ff67dda48bab01e56380ed1e65447bca6660`). The evidence-only commit contains no production implementation changes; QG-2 evaluates the exact integrated candidate revision above.
+- Final independent reviewers: `code_reviewer` PASS, `security_auditor` PASS, `software_architect` PASS. Reports: `results/final-reviews-c69669c.md`.
+- Mandatory checks: host 84/84, integration 40/40, container 5/5, Docker build/run and isolation PASS, Python 3.12.16 and exact digest PASS, hash-enforced Python locks/pip check/pip-audit PASS, npm CI/tree/audit PASS, strict OpenSpec validation PASS, candidate-scoped diff check PASS.
+- QG-2 verdict: **PASS**. No mandatory check is NOT_RUN or BLOCKED. Archived change and main specs remain unchanged pending archive action.
 
 ## Append-only resume evidence — 2026-12-05
 

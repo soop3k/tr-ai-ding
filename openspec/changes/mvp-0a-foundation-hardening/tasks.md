@@ -13,7 +13,7 @@
 ## 3. Evidence and integration
 
 - [x] 3.1 Update only append-only execution evidence with exact revision, Docker build/run output, audit results, and bounded limitations; verify historical reports and `codex-debug/` remain unchanged.
-- [ ] 3.2 Run integrated host/container checks, independent code review, independent security review, strict OpenSpec validation, and QG-2; verify no mandatory check is NOT_RUN or BLOCKED before archive.
+- [x] 3.2 Run integrated host/container checks, independent code review, independent security review, strict OpenSpec validation, and QG-2; verify no mandatory check is NOT_RUN or BLOCKED before archive.
 
 ## Workflow follow-up
 
