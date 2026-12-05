@@ -26,13 +26,13 @@ cat > "${baseline}/compose.yml" <<'YAML'
 name: traiding-foundation
 services:
   postgres:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   kafka:
-    image: apache/kafka:3.9.0
+    image: apache/kafka:3.9.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   backend:
-    image: traiding-backend:0.1.0
+    image: traiding-backend:0.1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   ingress:
-    image: nginx:1.27.3-alpine
+    image: nginx:1.27.3-alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   foundation-check:
     build:
       context: .
