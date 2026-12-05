@@ -1,13 +1,13 @@
 # Progress — mvp-0a-foundation-hardening
 
-Current phase / active branch / base SHA: remediation after exact-revision review / `mvp-0a-foundation-hardening` / `8b31ff6`
+Current phase / active branch / base SHA: final QG-2 evidence reconciliation / `mvp-0a-foundation-hardening` / `8b31ff6`
 G1 spec approval reference: APPROVED by user text `approve`, 2026-12-04
 G2 plan approval reference: APPROVED by user text `approve`, 2026-12-04
 Merge approval reference: NOT_STARTED
 
 | Task/package | Owner | Dependencies | State | Revision | Corrections (0–5) | Evidence |
 |---|---|---|---|---|---|---|
-| Foundation hardening | named specialists, parent integration | G1 + reconciled G2 approved | BLOCKED at QG-2 | `4970f48` plus uncommitted remediation | 5 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, correction evidence below |
+| Foundation hardening | named specialists, parent integration | G1 + reconciled G2 approved | BLOCKED pending final review | `66ef6df` plus evidence reconciliation | 5 | `openspec/changes/mvp-0a-foundation-hardening/`, `implementation-plan.md`, correction evidence below |
 
 Blockers / independent approved work:
 
@@ -15,7 +15,7 @@ Blockers / independent approved work:
 - Docker access is restored: build and run both pass for the current readiness-only image.
 - Previous QG-2 verdict is invalid under updated rules; fresh code/security reviews remain CHANGES_REQUIRED until remediation.
 
-Next action / pending user decision: Complete remediation verification and fresh independent reviews at the next exact candidate revision, record QG-2, then archive only after PASS.
+Next action / pending user decision: Commit final evidence reconciliation, obtain fresh independent PASS reviews at that exact SHA, record QG-2, then archive only after PASS.
 
 Quality gate results / actual commands:
 
@@ -83,6 +83,13 @@ OpenSpec status / archive / commit references: new change active, not archived; 
 - Docker specialist verified Python `3.12.16`, numeric user `10001:10001`, approved base digest, Docker build/run, host checks, and isolation.
 - Validator specialist enforced the exact base digest and Python 3.12 runtime, and made both build locks mandatory. Parent verification: `84 foundation tests passed, 0 failed`, `40 foundation integration scenarios passed, 0 failed`, and container suite `5/5`.
 - Parent reran Python/shell syntax, host/integration/container tests, Compose config, no-cache Docker build/run, runtime version, strict OpenSpec validation, and candidate-scoped diff checks; all passed. A new exact candidate commit is pending before fresh independent reviews.
+
+## Append-only final evidence reconciliation — 2026-12-05
+
+- Exact candidate implementation revision: `66ef6df83850f0038f19ac4583aa4d228a194a4c`.
+- Exact candidate checks: Python compile and shell syntax PASS; host contract `84/84`; host integration `40/40`; container suite `5/5`; Compose config PASS; no-cache Docker build/run PASS; runtime `Python 3.12.16`; strict OpenSpec validation PASS; candidate-scoped `git diff --check` PASS.
+- Exact dependency checks: temporary Python 3.12 environments installed `build.txt`, `base.txt`, and `dev.txt` with `--require-hashes`; `pip check` PASS for all three; `pip-tools 7.4.1`; `pip-audit 2.10.1` strict audits PASS with no known vulnerabilities for all three environments. Frontend npm CI/ls/audit evidence remains PASS from exact-candidate review.
+- Exact-candidate independent reviews: `code_reviewer`, `security_auditor`, and `software_architect` all inspected `66ef6df` and found no implementation defect; their BLOCKED verdicts were solely due to the evidence records being stale at review time. Reports are preserved under `execution/mvp-0a-foundation-hardening/results/` and require a final confirmation pass after this evidence commit.
 
 ## Append-only resume evidence — 2026-12-05
 

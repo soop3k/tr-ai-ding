@@ -15,11 +15,11 @@ Artifact paths + SHA256 / exact scope / user approval text and time:
   - design.md: `2a19bf9dc1539d3dbf8b29c713acb025d0954229140265f919e2cdea618132ae`
   - tasks.md: `06bf50872becee2d2b50220ecf07a21dd7d186b21dea420d12e2a90383133461`
 
-G2 detailed plan: APPROVED — user text: `approve`, 2026-12-04
-Plan SHA256 / user approval text and time: `7fe5664c09758d22d1d7dceb62ec40ec38a17f83d17f91b648fe6f84495748fa`; user approved 2026-12-04.
+G2 detailed plan: APPROVED — original user text: `approve`, 2026-12-04; reconciled plan approved by user text `approve` / `easiest` / `first`, 2026-12-05.
+Plan SHA256 / approval trace: superseded original `7fe5664c09758d22d1d7dceb62ec40ec38a17f83d17f91b648fe6f84495748fa`; reconciled `232ca1b5e8480084a37f967b942f4801f6ca29f20a7e0cb61daf616fff4d2371`.
 
 Merge: NOT_STARTED
-Feature commit SHA / base SHA / gate evidence / user approval text and time: Pending implementation and QG-2.
+Feature candidate SHA / base SHA / gate evidence / user approval text and time: implementation `66ef6df83850f0038f19ac4583aa4d228a194a4c` / base `8b31ff67dda48bab01e56380ed1e65447bca6660`; final evidence reconciliation pending confirmation review; merge approval not requested.
 
 ## Reconciliation approval — 2026-12-05
 
@@ -43,5 +43,5 @@ User selected `first` after the security review found that the public Chainguard
 Replacement artifact hashes for the reconciled plan:
 
 - `openspec/changes/mvp-0a-foundation-hardening/design.md`: `f96ed565c64300a684cec6c33a9c3b8fccab98f15a38d1a2341f9ce2c1e68ccb`
-- `openspec/changes/mvp-0a-foundation-hardening/tasks.md`: `6381194a28578375cf763e86a22fdd94986b53ed74d3f02a5384962869578d95`
+- `openspec/changes/mvp-0a-foundation-hardening/tasks.md`: `492e0663e0dc3f612cf01834f71736fd4c58eb1ecd4339cc7fb0c19afae176b3`
 - `execution/mvp-0a-foundation-hardening/implementation-plan.md`: `232ca1b5e8480084a37f967b942f4801f6ca29f20a7e0cb61daf616fff4d2371`
