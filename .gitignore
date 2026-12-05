@@ -230,3 +230,6 @@ __pycache__/
 .ruff_cache/
 frontend/node_modules/
 frontend/dist/
+
+# Local Codex debug artifacts are preserved user state, not repository inputs.
+/codex-debug/

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75.0,<76"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "tr[A]d[I]ng backend foundation"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "Django==5.1.4",
-  "djangorestframework==3.15.2",
+  "Django==5.2.20",
+  "djangorestframework==3.18.3",
 ]
 
 [tool.ruff]

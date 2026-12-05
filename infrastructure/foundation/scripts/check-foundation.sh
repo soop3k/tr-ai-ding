@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 
-printf '%s\n' 'MVP-0A foundation container is ready; runtime services are intentionally deferred to A1.'
+exec python3 /contract/scripts/foundation-contract.py --root /contract

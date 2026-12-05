@@ -162,9 +162,37 @@ docker compose up -d --build
 
 Detailed environment configuration, deployment and operational instructions are maintained in the project specifications.
 
-### A0 foundation check
+### A0 foundation checks
 
-The initial MVP-0A package intentionally provides only the safe scaffold and check container. Run `make check` from the repository root. PostgreSQL, Kafka, Django/DRF, workers, CrewAI Flow, the diagnostic UI, and observability are added in later approved packages; the A0 Compose file does not expose unfinished services.
+From the repository root, use Bash, Python 3.12 and Docker Compose v2 to validate the checkout. The host runner calls `python3`, so put Python 3.12 on your `PATH` as `python3`.
+
+```bash
+./scripts/check-foundation.sh
+./tests/foundation/test_foundation.sh
+```
+
+The host runner checks scaffold files and lock consistency, then validates the rendered Compose configuration using `.env.example`. The test script exercises the contract with isolated fixtures. If Make is installed, `make check` and `make test-foundation` run the same scripts.
+
+To validate the baked snapshot, use Docker with a running daemon.
+
+```bash
+docker compose build foundation-check
+docker compose run --rm -T foundation-check
+```
+
+The A0 scope excludes A1 and later packages, including the PostgreSQL, Kafka, Django/DRF, worker, CrewAI, UI, reverse proxy and telemetry runtimes. See the [foundation security boundaries and troubleshooting guide](infrastructure/README.md).
+
+### Dependency locks
+
+- **Python 3.12 on Linux.** Keep `backend/pyproject.toml` and `backend/requirements/base.in` aligned. Regenerate the hashed base and development locks with `pip-compile`. Verify each lock in a fresh virtual environment with `pip install --require-hashes` and `pip check`, then audit the locked dependencies. See the [Python lock generation and audit commands](backend/README.md).
+- **Node.js 22.** After editing `frontend/package.json`, run the commands below from `frontend/`. Commit manifest and lock updates together. See the [frontend lock notes](frontend/README.md).
+
+```bash
+npm install --package-lock-only --engine-strict --ignore-scripts --include=dev --include=optional --no-audit --no-fund
+npm ci --engine-strict --ignore-scripts --include=dev --include=optional
+npm ls --all --include=dev --include=optional
+npm audit --include=dev --include=optional
+```
 
 ## Development
 
