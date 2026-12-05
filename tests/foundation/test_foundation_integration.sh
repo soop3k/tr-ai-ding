@@ -96,7 +96,7 @@ while IFS='|' read -r scenario diagnostic; do
   expect "FH-03 ${scenario}" 1 "foundation contract failed: compose.yml: ${diagnostic}" \
     host_check "${fixture}"
 done <<'POLICIES'
-extra-service|expected exactly the foundation-check service
+extra-service|expected exactly the approved A1 services
 published-port|ports is forbidden
 socket-mount|volumes is forbidden
 writable-root|read_only must be enabled
