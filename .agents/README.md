@@ -32,3 +32,6 @@ PROJECT_CONTEXT.md: execution-only project settings. workflows/: entrypoints, re
 The native configuration retains upstream max_threads=6 and max_depth=1. Verify installed CLI support; max_threads may be a legacy alias. Markdown instructions do not enforce sandbox isolation or approval gates independently. Dynamic escalation after repeated failed verification depends on actual supported capabilities; the five-correction limit is unchanged. See workflows/shared/feedback-loop.md. No separate invocation log. Runtime smoke tests must be run on your VPS.
 
 Sources: https://developers.openai.com/codex/subagents ; https://developers.openai.com/codex/guides/agents-md ; https://github.com/Fission-AI/OpenSpec/blob/main/docs/cli.md ; https://github.com/proflead/codex-agents-library/commit/ab1fbbbf45a578b736b83bcd45dbb82bf6b06aaf
+
+## Risk-based reviews
+See workflows/shared/review-policy.md. Independent reviewers distinguish severity from gate disposition, route findings by specialty and use targeted re-review with valid baseline evidence. Mandatory checks and five-correction limit remain unchanged. No non-blocking suggestion automatically creates a correction round.
