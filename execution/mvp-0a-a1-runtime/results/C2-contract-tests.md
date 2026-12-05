@@ -1,7 +1,7 @@
 # C2 contract and runtime-test correction result
 
 Status: PASS
-Base: `5c5bbab`; final verification: `1b0ca29`.
+Base: `5c5bbab`; final verification: `a5668b4`.
 
 - Validator rejects mutable external runtime images while allowing local build
   images; negative fixture added.
