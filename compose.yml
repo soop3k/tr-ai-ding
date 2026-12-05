@@ -1,0 +1,15 @@
+name: traiding-foundation
+
+services:
+  foundation-check:
+    build:
+      context: .
+      dockerfile: infrastructure/foundation/Dockerfile
+    image: traiding-foundation:0.1.0
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    network_mode: none
+    restart: "no"

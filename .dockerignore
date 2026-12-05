@@ -1,0 +1,20 @@
+# Only the foundation contract inputs belong in the repository-root context.
+*
+!.dockerignore
+!.env.example
+!Makefile
+!compose.yml
+!backend/pyproject.toml
+!backend/requirements/base.in
+!backend/requirements/base.txt
+!backend/requirements/build.in
+!backend/requirements/build.txt
+!backend/requirements/dev.in
+!backend/requirements/dev.txt
+!frontend/package.json
+!frontend/package-lock.json
+!infrastructure/README.md
+!infrastructure/foundation/Dockerfile
+!infrastructure/foundation/scripts/check-foundation.sh
+!scripts/check-foundation.sh
+!scripts/foundation-contract.py
