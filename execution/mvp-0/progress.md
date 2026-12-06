@@ -12,7 +12,7 @@
 ## Next approved planning package
 
 - Change: `mvp-0a-a2-poc01-outbox-compatibility`.
-- Scope: POC01 only — Django/PostgreSQL transaction atomicity, approved Outbox compatibility, acknowledgement ordering, crash-after-ack duplicate safety, metadata preservation, and delayed retry capability.
+- Scope: POC01 only — Django/PostgreSQL transaction atomicity, approved Outbox compatibility, acknowledgement ordering, crash-after-ack duplicate safety, metadata preservation, and immediate bounded retry without delayed scheduling.
 - OpenSpec status: all four planning artifacts complete; strict validation PASS.
 - Artifact SHA256:
   - `proposal.md`: `d39ef4f29aea30dcd84c93aa538dc706bcbd75854d3c80bf674f4b8a3885339e`
@@ -44,7 +44,7 @@
 - P01.1 harness is complete; its environment and contract tests run against the temporary PostgreSQL container.
 - POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
 - P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
-- POC01 candidate implementation/evidence commit: `cb27a3f`; task progress is `8/9` pending independent code/security review.
+- POC01 correction candidate: `d2f7a5370b887635d0e9e311c137af676f49c7a7`; task progress is `8/9` pending targeted independent code/security re-review.
 
 ## Current state
 
