@@ -2,8 +2,8 @@
 
 ## 1. Harness and dependency contract
 
-- [ ] 1.1 Create an isolated POC02 harness that starts or verifies real Kafka and PostgreSQL, records Python/FastStream/Django/driver/Kafka versions, and fails safely when prerequisites are unavailable.
-- [ ] 1.2 Inspect and test the installed FastStream subscriber, ACK, message metadata, and AsyncIO APIs; record exact dependency provenance and compatibility findings in the result report.
+- [x] 1.1 Create an isolated POC02 harness that starts or verifies real Kafka and PostgreSQL, records Python/FastStream/Django/driver/Kafka versions, and fails safely when prerequisites are unavailable.
+- [x] 1.2 Inspect and test the installed FastStream subscriber, ACK, message metadata, and AsyncIO APIs; record exact dependency provenance and compatibility findings in the result report.
 
 ## 2. Inbox and processing probes
 
