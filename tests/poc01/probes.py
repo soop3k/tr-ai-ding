@@ -150,7 +150,7 @@ class ProbeRepository(IOutboxRepository):
                        source, occurred_at, timestamp, message_key, payload, headers
                 FROM {self.outbox_table}
                 WHERE published_at IS NULL
-                ORDER BY created_at ASC, event_id ASC
+                ORDER BY occurred_at ASC, event_id ASC
                 LIMIT %s OFFSET %s
                 """,
                 [limit, offset],
