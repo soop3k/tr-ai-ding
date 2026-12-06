@@ -44,6 +44,7 @@ Tasks are serialized because they share the test adapter and contract evidence. 
 ## Gate status
 
 - G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
-- G2 detailed plan approval: PENDING.
-- QG-1/QG-2: NOT_STARTED.
+- G2 detailed plan approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- QG-1: PASS pending final exact-revision evidence reconciliation.
+- QG-2: NOT_STARTED; final independent code/security re-review is required at the integrated revision.
 - QG-3: NOT_APPLICABLE to this PoC package.
