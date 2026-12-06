@@ -9,8 +9,8 @@
 
 - [x] 2.1 Implement a project-owned PostgreSQL Inbox/effect adapter with unique `(message_id, consumer_name)`, immutable terminal outcomes, sanitized disposition fields, and tests for first delivery, duplicate delivery, and rollback.
 - [x] 2.2 Implement a real FastStream/Kafka consumer probe that performs validation and database work without holding a transaction across broker awaits; verify ACK-after-commit and no ACK after rollback.
-- [ ] 2.3 Add restart/rebalance and stale-generation probes; verify redelivery yields one committed effect and old/terminal generations are no-ops.
-- [ ] 2.4 Add bounded timeout/transient retry and invalid-envelope probes; verify immediate later eligibility without `available_at`, delayed scheduling, DLQ, or replacement queue.
+- [x] 2.3 Add restart/rebalance and stale-generation probes; verify redelivery yields one committed effect and old/terminal generations are no-ops.
+- [x] 2.4 Add bounded timeout/transient retry and invalid-envelope probes; verify immediate later eligibility without `available_at`, delayed scheduling, DLQ, or replacement queue.
 
 ## 3. Evidence and gate readiness
 
