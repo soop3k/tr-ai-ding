@@ -3,3 +3,5 @@ Read shared/review-policy.md. For each failed gate record failure, reproduction,
 
 ## Reasoning budget
 For a medium-effort task, use the configured medium default and first correction at medium. After a second failed verification, consider high effort for the next correction if supported; escalate earlier only when evidence warrants it. High-effort specialist defaults remain high. If a runtime effort override is unavailable, use a suitable configured high-effort specialist with the same bounded context, or report the limitation. Never invent an override parameter or reset the correction count. Preserve all mandatory tests and independent reviews.
+
+Before each corrective dispatch apply shared/repository-readiness.md. After resolving a finding, recompute the remaining approved plan rather than ending the enclosing workflow. Do not reset correction counts or repeat unrelated work.

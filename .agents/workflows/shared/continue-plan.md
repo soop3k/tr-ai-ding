@@ -1,0 +1,21 @@
+# Plan execution loop — parent only
+
+A request to implement an MVP or feature is a request to execute its complete approved scope, not only its first task or package. Keep the requested scope active across nested workflows and session resumption. Markdown instructions guide the active session; they do not create an unattended scheduler or bypass explicit approvals.
+
+## Initialize and reconcile
+- Read the authoritative implementation plan and acceptance criteria for the requested scope. Enumerate every stable package ID (including PoCs, regression and review/approval milestones) in the existing overall progress record. Feature plans likewise enumerate every task ID and map to OpenSpec tasks. Record dependencies, owner, state, approval/evidence references, revision and next action. For a full MVP with substages track all substages, marking later ones pending until their required boundary approval. Do not collapse the plan into the first ready batch.
+- Reconcile against current Git, actual implementation, archives, approval records and mandatory evidence. Historical records are preserved; append corrections, do not erase them. Mark COMPLETED only with verified appropriate integration and acceptance. A task may be completed while its enclosing feature or MVP is not. Reuse valid evidence; do not redo verified work merely because a new session starts.
+
+## Dispatch and repeat
+1. Read current progress, reconcile completed/blocked/in-flight work, select dependency-ready items. Run repository-readiness.md before dispatch. Plan only the next useful batch, reuse existing approved artifacts, and prepare required approvals for ready work. Separate G1/G2 and exact merge approval remain mandatory.
+2. Execute ready approved work with existing feature/task workflow and bounded parallelism. Wait for in-flight results as needed; persist results, corrections, integration and gate evidence. A task report, QG-1/QG-2 PASS, archive, merge or batch completion is a transition, not a terminal response for the enclosing scope.
+3. Immediately recompute readiness across the whole requested plan. If any independent approved work remains actionable, continue within the same invocation; do not ask "shall I continue?" or stop just to summarize a milestone. If an approval is needed, prepare its concrete request; when possible group ready approvals of the same kind with exact IDs and revisions. Never infer approval or proceed through an unapproved boundary. If a lane is blocked, continue independent approved lanes; do not spin retrying a known failure. Preserve correction counts and dependencies.
+4. Repeat until an allowed stop condition applies. Check remaining tasks against the authoritative plan, not only the current feature or displayed checkboxes. A future stage cannot start before its defined acceptance/review approval. At a stage boundary execute the required acceptance/review and request its actual approval; do not claim the full MVP complete.
+
+## Allowed stop conditions
+- COMPLETE: all items of the requested scope verified and integrated, required acceptance and gates passed.
+- AWAITING_USER: explicit required G1, G2, merge, stage/AFR approval or materially ambiguous decision prevents further independent approved execution. Name the exact decision, artifact revisions and remaining work. On approval resume this loop automatically in the active conversation when possible; no new "implement MVP" instruction required.
+- BLOCKED: no independent approved executable work remains and concrete mandatory blocker(s) or exhausted correction limit prevent progression. Report blocked IDs, evidence, dependency impact and minimal recovery. Do not stop just because one lane is blocked.
+- INTERRUPTED: actual external/session/context/tool limitation prevents continuation. Persist the resume point and actionable next step; do not present incomplete work as finished.
+
+Before final response reconcile every plan ID, report completed/total, pending, blocked, waiting approvals and in-flight work, state the stop reason and exact next action. If ready approved work remains and no actual external limitation prevents execution, return to dispatch instead of finalizing. Preserve all mandatory tests, approvals, independent reviews and quality rules. No unattended work, automatic push/deployment or unapproved merge.
