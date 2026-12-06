@@ -28,7 +28,7 @@ Reports are preserved in native session history; consolidated findings are in `r
 ## Gate status
 
 - Current package `mvp-0a-a1-runtime`: G1 and detailed G2 plan approved; implementation candidate is under post-review correction.
-- QG-2: PASS at evidence revision `9db69e8`; code, architecture, security, and serial E2E reviews all PASS. A1 archive is authorized; merge remains pending explicit approval.
+- QG-2: PASS at evidence revision `9db69e8`; code, architecture, security, and serial E2E reviews all PASS. A1 archived as `2026-12-06-mvp-0a-a1-runtime`; merge remains pending explicit approval.
 - No merge, archive, deployment, or MVP completion claim is authorized.
 
 ## G1 package awaiting approval
