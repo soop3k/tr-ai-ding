@@ -55,3 +55,11 @@ No production migration is introduced by this PoC. On PASS, carry the verified a
 ## Open Questions
 
 - None that can be deferred without changing the contract or selected approach. Delayed retry is explicitly excluded from this package.
+
+## Deferred release control
+
+`REL-001` is deferred to A3: the production outbox publisher must define and
+test bounded sweep, attempt, claim/lease, concurrency, and rate-limit behavior
+for immediate retry. POC01 proves compatibility and durability boundaries only;
+it does not authorize a production publisher or a replacement delayed-retry
+scheduler.
