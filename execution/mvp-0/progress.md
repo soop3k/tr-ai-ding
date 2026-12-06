@@ -17,7 +17,7 @@
 - Artifact SHA256:
   - `proposal.md`: `219aa6af74e44b562b7242e4093ec67de292e4e0d6d6329ab73daa7bcbadb93e`
   - `specs/transactional-outbox/spec.md`: `d0014701eb03c74db1d16348ab65be35fb42ddb3d2b2320808bd50eea3de9ad0`
-  - `design.md`: `86be7d4b48a38944605faeddd5efc7744bbcb0be6ea727a634c827e25cd0bf4b`
+  - `design.md`: `45cd0dba7fcdec53d52849fdb0dcbb74a58e7c9e398d7aafc1b324ebb742cdcf`
   - `tasks.md`: `8fdd6fbc334a99a26c0631f4c089892c37d97306553ad32225ba77b56f349bac`
 - G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
 - No implementation is authorized until this exact artifact set is approved, followed by a separate G2 detailed-plan approval.
