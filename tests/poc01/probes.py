@@ -23,7 +23,7 @@ class ProbeEvent(IOutboxEvent):
     """Event carrying the metadata that publication must preserve."""
 
     message_key: str
-    message_id: str
+    message_id: UUID
     schema_version: int
     message_type: str
     message_kind: str
@@ -43,7 +43,7 @@ class ProbeEvent(IOutboxEvent):
             source="poc01",
             correlation_id=uuid4(),
             message_key=f"job-{uuid4()}",
-            message_id=str(uuid4()),
+            message_id=uuid4(),
             schema_version=1,
             message_type="RunSystemDiagnostic",
             message_kind="COMMAND",
@@ -56,7 +56,7 @@ class ProbeEvent(IOutboxEvent):
     def to_message(self) -> dict[str, Any]:
         return {
             "event_id": str(self.event_id),
-            "message_id": self.message_id,
+            "message_id": str(self.message_id),
             "schema_version": self.schema_version,
             "message_type": self.message_type,
             "message_kind": self.message_kind,
@@ -209,7 +209,7 @@ class ProbeDatabase:
                 );
                 CREATE TABLE {self.outbox_table} (
                     event_id uuid PRIMARY KEY,
-                    message_id text NOT NULL,
+                    message_id uuid NOT NULL UNIQUE,
                     schema_version integer NOT NULL,
                     message_type text NOT NULL,
                     message_kind text NOT NULL,
@@ -288,7 +288,7 @@ class ProbeDatabase:
 @dataclass(frozen=True)
 class Delivery:
     event_id: UUID
-    message_id: str
+    message_id: UUID
     schema_version: int
     message_type: str
     message_kind: str
@@ -337,7 +337,7 @@ class ProbeBroker(IEventPublisher):
     async def publish(self, message: dict[str, Any]) -> None:
         delivery = Delivery(
             event_id=UUID(message["event_id"]),
-            message_id=message["message_id"],
+            message_id=UUID(message["message_id"]),
             schema_version=message["schema_version"],
             message_type=message["message_type"],
             message_kind=message["message_kind"],

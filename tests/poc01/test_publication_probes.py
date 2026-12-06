@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-from django.db import transaction
+import pytest
+from django.db import IntegrityError, transaction
 
 from tests.poc01.probes import (
     BrokerNoAck,
@@ -45,6 +46,21 @@ def test_domain_failure_rolls_back_domain_and_outbox() -> None:
 
     assert not database.domain_exists(event.aggregate_id)
     assert database.outbox_ids() == []
+
+
+def test_duplicate_message_id_is_rejected_by_the_outbox_constraint() -> None:
+    """The outbox rejects a second event with the same message identity."""
+    database = ProbeDatabase()
+    database.reset()
+    first = ProbeEvent.create()
+    duplicate = first.model_copy(update={"event_id": uuid4()})
+
+    database.enqueue(first)
+
+    with pytest.raises(IntegrityError):
+        database.enqueue(duplicate)
+
+    assert database.outbox_ids() == [first.event_id]
 
 
 def test_broker_rejection_retains_unpublished_record() -> None:
@@ -126,7 +142,7 @@ def test_crash_after_ack_preserves_identity_for_duplicate_delivery() -> None:
     assert restarted_broker.deliveries[0].message_type == event.message_type
     assert restarted_broker.deliveries[0].message_kind == event.message_kind
     assert restarted_broker.deliveries[0].causation_id == event.causation_id
-    assert UUID(event.message_id)
+    assert isinstance(event.message_id, UUID)
     assert event.schema_version == 1
     assert event.message_type == "RunSystemDiagnostic"
     assert event.message_kind == "COMMAND"
