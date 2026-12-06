@@ -44,6 +44,7 @@
 - P01.1 harness is complete; its environment and contract tests run against the temporary PostgreSQL container.
 - POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
 - P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
+- POC01 candidate implementation/evidence commit: `cb27a3f`; task progress is `8/9` pending independent code/security review.
 
 ## Current state
 
