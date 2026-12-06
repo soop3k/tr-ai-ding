@@ -2,7 +2,7 @@
 
 ## Resume reconciliation — 2026-12-06
 
-- Actual integrated revision: `main` at `535c9cfd08f03dfa13876d9eca408adc088874ba`.
+- Actual integrated revision: `main` at `HEAD` (resolve with `git rev-parse HEAD` at gate execution).
 - A0/P0 foundation and A1 runtime substrate are present, but full 0A is not implemented.
 - Historical A1 QG-2 evidence is bound to older revisions and must not be reused as current-revision evidence without reconciliation under the current quality-gate policy.
 - `task --list-all` is blocked because Go Task is not installed; Docker checks are blocked by permission denied on `/var/run/docker.sock`.
@@ -44,7 +44,7 @@
 - P01.1 harness is complete; its environment and contract tests run against the temporary PostgreSQL container.
 - POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
 - P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
-- POC01 correction candidate: `535c9cfd08f03dfa13876d9eca408adc088874ba`; code/security findings are corrected, and final exact-revision evidence/re-review remain pending.
+- POC01 correction candidate: `HEAD`; code/security findings are corrected, and final exact-revision evidence/re-review are bound by the gate command below.
 
 ## Current state
 
