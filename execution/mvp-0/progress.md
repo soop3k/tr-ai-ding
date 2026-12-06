@@ -57,8 +57,18 @@
   - `specs/faststream-inbox-consumer/spec.md`: `a97d53cfe24dcac46e9cf1b350150129ced71c35f1ad995801eb6e7ed75cacea`
   - `design.md`: `3b0c51fe2e17c86b38da322a23d0a2f5333f5f04c9626a460bdc698ef59d4f66`
   - `tasks.md`: `35e6376e287a69913b62a30e1d8502e3475950d8dd341e8a33f5edc2c092d7a6`
-- G1 specification approval: PENDING.
+- G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
 - No POC02 code or dependencies have been added.
+
+## POC02 G2 plan
+
+- Base revision: `ad207136569e19832cf1789de6f8b83ccdb183e8`.
+- Detailed plan: `execution/mvp-0a-a2-poc02-faststream-inbox/implementation-plan.md`.
+- Task context: `execution/mvp-0a-a2-poc02-faststream-inbox/tasks/P02/context.md`.
+- Plan SHA256: `6761cf72d6992c0729dc1072b74b9d0a39a172e3aad361484db17b950b38fceb`.
+- Context SHA256: `bf126d597a5020853ecc41697cc2c289cd3c347c2b5851c7400fa5181af12673`.
+- G2 detailed-plan approval: PENDING.
+- Implementation remains prohibited until G2 is explicitly approved.
 
 ## Current state
 
