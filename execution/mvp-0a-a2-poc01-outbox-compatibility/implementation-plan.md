@@ -45,6 +45,6 @@ Tasks are serialized because they share the test adapter and contract evidence. 
 
 - G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
 - G2 detailed plan approval: APPROVED — user text `potwierdzam`, 2026-12-06.
-- QG-1: PASS pending final exact-revision evidence reconciliation.
-- QG-2: NOT_STARTED; final independent code/security re-review is required at the integrated revision.
+- QG-1: PASS — 19-test PostgreSQL POC01 suite, strict OpenSpec validation, compile check, and diff check recorded in the result report.
+- QG-2: PASS — independent code review and security review PASS at exact `HEAD`, with evidence bound by `git rev-parse HEAD`; REL-001 is explicitly deferred to A3.
 - QG-3: NOT_APPLICABLE to this PoC package.

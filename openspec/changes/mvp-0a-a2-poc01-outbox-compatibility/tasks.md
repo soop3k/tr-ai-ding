@@ -16,7 +16,7 @@
 
 - [x] 3.1 Add focused tests for every `transactional-outbox` requirement and verify the test command reports each scenario with no hidden mocks for database transaction behavior.
 - [x] 3.2 Write the POC01 result report with exact revision, commands, outputs, versions, evidence paths, PASS/FAIL/BLOCKED verdict, limitations, and dependent-package recommendation; verify `openspec validate mvp-0a-a2-poc01-outbox-compatibility --type change --strict --no-interactive` passes.
-- [ ] 3.3 Run independent code and security review of the exact integrated PoC revision and record QG-1/QG-2 evidence; verify no dependent production package starts unless POC01 is PASS.
+- [x] 3.3 Run independent code and security review of the exact integrated PoC revision and record QG-1/QG-2 evidence; verify no dependent production package starts unless POC01 is PASS.
 
 ## Workflow follow-up
 
