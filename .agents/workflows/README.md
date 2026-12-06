@@ -12,3 +12,5 @@ For complex work, the parent may request `orchestrator` to advise on overall coo
 Shared steps and templates live in shared/ and templates/. Relative workflow references resolve from this directory; full repository paths resolve from root. Separate specification and plan approvals, five correction iterations, three quality gates and explicit merge approval remain mandatory. See [setup](../README.md).
 
 All entrypoints use shared/preflight.md, compatible inherited models, scoped named agents (no full-history fork), and strict PASS/FAIL/BLOCKED gates. Missing mandatory independent reviews/builds block progression. Parent is not a fallback implementation or review agent.
+
+Continuous execution: [plan loop](shared/continue-plan.md) accounts for every plan item and resumes after milestones; [repository readiness](shared/repository-readiness.md) is mandatory before every package/task dispatch. Existing approval boundaries and quality gates remain unchanged.

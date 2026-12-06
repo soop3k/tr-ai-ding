@@ -13,3 +13,10 @@ Quality gate results / actual commands:
 OpenSpec status / archive / commit references:
 
 Read current file before every update; merge changes by task ID and preserve historical evidence/approvals/correction counters. Gate verdict: PASS / FAIL / BLOCKED only; include revision, mandatory review reports and command evidence. Append corrections to invalid historical verdicts, do not erase them.
+
+Requested scope / authoritative plan path and revision:
+All plan IDs accounted for (completed/total; pending; in-flight; blocked; awaiting approvals):
+Repository readiness (task, branch/worktree, HEAD, dirty-path ownership summary, READY/BLOCKED, action):
+Stop reason (only when ending invocation): COMPLETE | AWAITING_USER | BLOCKED | INTERRUPTED
+Next ready approved item(s) / exact pending decision / resume point:
+Apply shared/continue-plan.md; completion of one item is not completion of the requested scope.
