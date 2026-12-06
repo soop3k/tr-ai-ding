@@ -18,6 +18,6 @@ Plan scope: T1–T4 implementation/verification; T5 parent evidence and QG aggre
 Plan approval text and time: `approve g2`, 2026-12-05
 
 Merge: PENDING
-Feature implementation SHA: `6b9b8a1` (base `a6465c0`); QG-2 PASS evidence revision: `9db69e8`; code, architecture, security, and serial E2E reviews PASS.
+Feature implementation SHA: `6b9b8a1` (base `a6465c0`); QG-2 PASS evidence revision: `9db69e8`; code, architecture, security, and serial E2E reviews PASS. Archived `2026-12-06-mvp-0a-a1-runtime`.
 
 Batch approval IDs: `mvp-0a-a1-runtime` only.

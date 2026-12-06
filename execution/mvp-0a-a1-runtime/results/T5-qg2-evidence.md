@@ -2,7 +2,7 @@
 
 Status: QG-2 PASS.
 
-Exact integrated implementation revision: `6b9b8a16c8e057bf8663c7982d7f29c0cc9b63ae`  
+Exact integrated implementation revision: `6b9b8a16c8e057bf8663c7982d7f29c0cc9b63ae`
 Evidence/review revision: `9db69e8`
 Base revision: `a6465c0`
 
