@@ -67,8 +67,8 @@
 - Task context: `execution/mvp-0a-a2-poc02-faststream-inbox/tasks/P02/context.md`.
 - Plan SHA256: `6761cf72d6992c0729dc1072b74b9d0a39a172e3aad361484db17b950b38fceb`.
 - Context SHA256: `bf126d597a5020853ecc41697cc2c289cd3c347c2b5851c7400fa5181af12673`.
-- G2 detailed-plan approval: PENDING.
-- Implementation remains prohibited until G2 is explicitly approved.
+- G2 detailed-plan approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- Implementation may proceed under the approved owned-path plan.
 
 ## Current state
 

@@ -13,7 +13,9 @@
 
 ## G2 detailed-plan approval
 
-- Decision: PENDING
+- Decision: APPROVED
+- User confirmation: `potwierdzam`
+- Approval date: 2026-12-06
 - Plan: `implementation-plan.md`
 - Task context: `tasks/P02/context.md`
 - Plan SHA256: `6761cf72d6992c0729dc1072b74b9d0a39a172e3aad361484db17b950b38fceb`
