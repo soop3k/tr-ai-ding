@@ -1,0 +1,12 @@
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.git/
+.gitignore
+__pycache__/
+*.py[cod]

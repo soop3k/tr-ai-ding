@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-04
+goal: Recover A0/P0 to a valid QG-2 state with real container checks, security
+  hardening, and fresh evidence
