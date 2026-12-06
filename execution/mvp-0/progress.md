@@ -28,7 +28,7 @@ Reports are preserved in native session history; consolidated findings are in `r
 ## Gate status
 
 - Current package `mvp-0a-a1-runtime`: G1 and detailed G2 plan approved; implementation candidate is under post-review correction.
-- QG-2 is pending final review after the resumed cleanup/evidence correction cycle. The prior cleanup leak and stale T1 claim were corrected.
+- QG-2 is pending one serial E2E cleanup recheck after the resumed cleanup/evidence correction cycle. The prior cleanup leak and stale T1 claim were corrected.
 - No merge, archive, deployment, or MVP completion claim is authorized.
 
 ## G1 package awaiting approval
