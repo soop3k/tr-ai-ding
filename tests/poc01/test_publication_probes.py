@@ -82,11 +82,13 @@ def test_published_mark_is_written_only_after_broker_ack() -> None:
     database = ProbeDatabase()
     database.reset()
     event = database.seed_event()
-    broker = ProbeBroker()
+    broker = ProbeBroker(database=database)
 
     publish_one(database, broker)
 
     assert broker.acknowledged_ids == [event.event_id]
+    assert broker.published_at_during_ack == [None]
+    assert broker.atomic_during_await == [False]
     assert database.published_at(event.event_id) is not None
     assert database.pending_ids() == []
 
@@ -95,7 +97,9 @@ def test_crash_after_ack_preserves_identity_for_duplicate_delivery() -> None:
     database = ProbeDatabase()
     database.reset()
     event = database.seed_event()
-    broker = ProbeBroker(failure=CrashAfterAck("crashed before mark"))
+    broker = ProbeBroker(
+        failure=CrashAfterAck("crashed before mark"), database=database
+    )
 
     try:
         publish_one(database, broker)
@@ -103,6 +107,8 @@ def test_crash_after_ack_preserves_identity_for_duplicate_delivery() -> None:
         pass
 
     assert broker.acknowledged_ids == [event.event_id]
+    assert broker.published_at_during_ack == [None]
+    assert broker.atomic_during_await == [False]
     assert database.published_at(event.event_id) is None
 
     restarted_broker = ProbeBroker()
@@ -115,4 +121,22 @@ def test_crash_after_ack_preserves_identity_for_duplicate_delivery() -> None:
     assert restarted_broker.deliveries[0].message_key == event.message_key
     assert restarted_broker.deliveries[0].payload == event.payload
     assert restarted_broker.deliveries[0].headers == event.headers
+    assert restarted_broker.deliveries[0].message_id == event.message_id
+    assert restarted_broker.deliveries[0].correlation_id == event.correlation_id
+    assert restarted_broker.deliveries[0].event_type == event.event_type
+    assert restarted_broker.deliveries[0].source == event.source
+    assert restarted_broker.deliveries[0].occurred_at == event.occurred_at
+    assert restarted_broker.deliveries[0].timestamp == event.timestamp
     assert database.published_at(event.event_id) is not None
+
+
+def test_each_probe_uses_an_isolated_schema() -> None:
+    first = ProbeDatabase()
+    second = ProbeDatabase()
+
+    assert first.schema != second.schema
+    first_event = first.seed_event()
+    second_event = second.seed_event()
+
+    assert first.outbox_ids() == [first_event.event_id]
+    assert second.outbox_ids() == [second_event.event_id]

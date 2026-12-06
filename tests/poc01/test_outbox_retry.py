@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 from tests.poc01.probes import ProbeDatabase, ProbeEvent
+from tests.poc01.probes import BrokerNoAck, ProbeBroker, publish_one
 
 
 def test_unpublished_record_is_selectable_on_a_later_bounded_sweep() -> None:
@@ -12,9 +13,12 @@ def test_unpublished_record_is_selectable_on_a_later_bounded_sweep() -> None:
     database = ProbeDatabase()
     database.reset()
     event = database.seed_event()
+    broker = ProbeBroker(failure=BrokerNoAck("no acknowledgement"))
 
-    first_sweep = asyncio.run(database.repository.get_unpublished(limit=1))
-    assert [selected.event_id for selected in first_sweep] == [event.event_id]
+    try:
+        publish_one(database, broker)
+    except BrokerNoAck:
+        pass
 
     later_sweep = bounded_retry_sweep(database)
 

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
+import weakref
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
+from asgiref.sync import async_to_sync, sync_to_async
 from django.db import connection
 from pydantic import Field
 from python_outbox_core import IEventPublisher, IOutboxEvent, IOutboxRepository
@@ -22,8 +23,10 @@ class ProbeEvent(IOutboxEvent):
     """Event carrying the metadata that publication must preserve."""
 
     message_key: str
+    message_id: str
     payload: dict[str, Any] = Field(default_factory=dict)
     headers: dict[str, str] = Field(default_factory=dict)
+    timestamp: datetime
 
     @classmethod
     def create(cls) -> "ProbeEvent":
@@ -36,15 +39,22 @@ class ProbeEvent(IOutboxEvent):
             source="poc01",
             correlation_id=uuid4(),
             message_key=f"job-{uuid4()}",
+            message_id=f"message-{uuid4()}",
             payload={"message_id": str(event_id), "mode": "SUCCESS"},
             headers={"traceparent": "00-abc-001-01", "x-correlation-id": "corr-1"},
+            timestamp=datetime.now(timezone.utc),
         )
 
     def to_message(self) -> dict[str, Any]:
         return {
             "event_id": str(self.event_id),
+            "message_id": self.message_id,
             "event_type": self.event_type,
             "aggregate_id": self.aggregate_id,
+            "correlation_id": str(self.correlation_id),
+            "source": self.source,
+            "occurred_at": self.occurred_at.isoformat(),
+            "timestamp": self.timestamp.isoformat(),
             "message_key": self.message_key,
             "payload": self.payload,
             "headers": self.headers,
@@ -57,64 +67,88 @@ class ProbeRepository(IOutboxRepository):
     async def add_event(self, event: IOutboxEvent) -> None:
         assert isinstance(event, ProbeEvent)
         message = event.to_message()
+        await sync_to_async(self._add_event, thread_sensitive=True)(event, message)
+
+    def _add_event(self, event: ProbeEvent, message: dict[str, Any]) -> None:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                INSERT INTO poc01_probe_outbox
-                    (event_id, aggregate_id, message_key, payload, headers, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                f"""
+                INSERT INTO {self.outbox_table}
+                    (event_id, message_id, aggregate_id, correlation_id, event_type,
+                     source, occurred_at, timestamp, message_key, payload, headers,
+                     created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 [
                     event.event_id,
+                    event.message_id,
                     event.aggregate_id,
+                    event.correlation_id,
+                    event.event_type,
+                    event.source,
+                    event.occurred_at,
+                    event.timestamp,
                     event.message_key,
                     Jsonb(message["payload"]),
                     Jsonb(message["headers"]),
-                    event.occurred_at,
+                    event.timestamp,
                 ],
             )
 
     async def get_unpublished(
         self, limit: int = 100, offset: int = 0
     ) -> list[ProbeEvent]:
+        rows = await sync_to_async(self._get_unpublished, thread_sensitive=True)(
+            limit, offset
+        )
+        return [
+            ProbeEvent(
+                event_id=row[0],
+                message_id=row[1],
+                aggregate_id=str(row[2]),
+                correlation_id=row[3],
+                event_type=row[4],
+                source=row[5],
+                occurred_at=row[6],
+                timestamp=row[7],
+                message_key=row[8],
+                payload=json.loads(row[9]) if isinstance(row[9], str) else row[9],
+                headers=json.loads(row[10]) if isinstance(row[10], str) else row[10],
+            )
+            for row in rows
+        ]
+
+    def _get_unpublished(self, limit: int, offset: int) -> list[tuple[Any, ...]]:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT event_id, aggregate_id, message_key, payload, headers, created_at
-                FROM poc01_probe_outbox
+                f"""
+                SELECT event_id, message_id, aggregate_id, correlation_id, event_type,
+                       source, occurred_at, timestamp, message_key, payload, headers
+                FROM {self.outbox_table}
                 WHERE published_at IS NULL
                 ORDER BY created_at ASC, event_id ASC
                 LIMIT %s OFFSET %s
                 """,
                 [limit, offset],
             )
-            rows = cursor.fetchall()
-        return [
-            ProbeEvent(
-                event_id=row[0],
-                event_type="traiding.poc01.probe",
-                aggregate_id=str(row[1]),
-                occurred_at=row[5],
-                source="poc01",
-                message_key=row[2],
-                payload=json.loads(row[3]) if isinstance(row[3], str) else row[3],
-                headers=json.loads(row[4]) if isinstance(row[4], str) else row[4],
-            )
-            for row in rows
-        ]
+            return cursor.fetchall()
 
     async def mark_published(self, event_id: UUID) -> None:
+        await sync_to_async(self._mark_published, thread_sensitive=True)(event_id)
+
+    def _mark_published(self, event_id: UUID) -> None:
         with connection.cursor() as cursor:
             cursor.execute(
-                "UPDATE poc01_probe_outbox SET published_at = %s WHERE event_id = %s",
+                f"UPDATE {self.outbox_table} SET published_at = %s WHERE event_id = %s",
                 [datetime.now(timezone.utc), event_id],
             )
 
     async def count_unpublished(self) -> int:
+        return await sync_to_async(self._count_unpublished, thread_sensitive=True)()
+
+    def _count_unpublished(self) -> int:
         with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT count(*) FROM poc01_probe_outbox WHERE published_at IS NULL"
-            )
+            cursor.execute(f"SELECT count(*) FROM {self.outbox_table} WHERE published_at IS NULL")
             return int(cursor.fetchone()[0])
 
     async def mark_failed(self, event_id: UUID, error_message: str) -> None:
@@ -124,25 +158,40 @@ class ProbeRepository(IOutboxRepository):
 class ProbeDatabase:
     """Owns only the test schema and calls the approved async repository contract."""
 
+    _instances: weakref.WeakSet["ProbeDatabase"] = weakref.WeakSet()
+
     def __init__(self) -> None:
-        # The approved repository contract is async, while this probe must use
-        # Django's same-thread connection inside transaction.atomic().
-        os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
         configure_django()
+        self.schema = f"poc01_{uuid4().hex}"
+        self.domain_table = self._qualified("domain")
+        self.outbox_table = self._qualified("outbox")
         self.repository = ProbeRepository()
+        self.repository.domain_table = self.domain_table
+        self.repository.outbox_table = self.outbox_table
         self._ensure_schema()
+        self._instances.add(self)
+
+    def _qualified(self, table: str) -> str:
+        return f'{connection.ops.quote_name(self.schema)}.{connection.ops.quote_name(table)}'
 
     def _ensure_schema(self) -> None:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS poc01_probe_domain (
+                f"""
+                CREATE SCHEMA {connection.ops.quote_name(self.schema)};
+                CREATE TABLE {self.domain_table} (
                     aggregate_id uuid PRIMARY KEY,
                     created_at timestamptz NOT NULL DEFAULT now()
                 );
-                CREATE TABLE IF NOT EXISTS poc01_probe_outbox (
+                CREATE TABLE {self.outbox_table} (
                     event_id uuid PRIMARY KEY,
+                    message_id text NOT NULL,
                     aggregate_id uuid NOT NULL,
+                    correlation_id uuid NOT NULL,
+                    event_type text NOT NULL,
+                    source text NOT NULL,
+                    occurred_at timestamptz NOT NULL,
+                    timestamp timestamptz NOT NULL,
                     message_key text NOT NULL,
                     payload jsonb NOT NULL,
                     headers jsonb NOT NULL,
@@ -154,26 +203,32 @@ class ProbeDatabase:
 
     def reset(self) -> None:
         with connection.cursor() as cursor:
-            cursor.execute("DELETE FROM poc01_probe_outbox")
-            cursor.execute("DELETE FROM poc01_probe_domain")
+            cursor.execute(f"TRUNCATE TABLE {self.outbox_table}, {self.domain_table}")
+
+    def close(self) -> None:
+        if self.schema is None:
+            return
+        with connection.cursor() as cursor:
+            cursor.execute(f"DROP SCHEMA {connection.ops.quote_name(self.schema)} CASCADE")
+        self.schema = None
 
     def create_domain(self, aggregate_id: str) -> None:
         with connection.cursor() as cursor:
             cursor.execute(
-                "INSERT INTO poc01_probe_domain (aggregate_id) VALUES (%s)",
+                f"INSERT INTO {self.domain_table} (aggregate_id) VALUES (%s)",
                 [aggregate_id],
             )
 
     def domain_exists(self, aggregate_id: str) -> bool:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT 1 FROM poc01_probe_domain WHERE aggregate_id = %s",
+                f"SELECT 1 FROM {self.domain_table} WHERE aggregate_id = %s",
                 [aggregate_id],
             )
             return cursor.fetchone() is not None
 
     def enqueue(self, event: ProbeEvent) -> None:
-        _run_without_suspending(self.repository.add_event(event))
+        async_to_sync(self.repository.add_event)(event)
 
     def seed_event(self) -> ProbeEvent:
         event = ProbeEvent.create()
@@ -182,13 +237,13 @@ class ProbeDatabase:
 
     def outbox_ids(self) -> list[UUID]:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT event_id FROM poc01_probe_outbox ORDER BY created_at")
+            cursor.execute(f"SELECT event_id FROM {self.outbox_table} ORDER BY created_at")
             return [row[0] for row in cursor.fetchall()]
 
     def pending_ids(self) -> list[UUID]:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT event_id FROM poc01_probe_outbox "
+                f"SELECT event_id FROM {self.outbox_table} "
                 "WHERE published_at IS NULL ORDER BY created_at"
             )
             return [row[0] for row in cursor.fetchall()]
@@ -196,25 +251,21 @@ class ProbeDatabase:
     def published_at(self, event_id: UUID) -> datetime | None:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT published_at FROM poc01_probe_outbox WHERE event_id = %s",
+                f"SELECT published_at FROM {self.outbox_table} WHERE event_id = %s",
                 [event_id],
             )
             return cursor.fetchone()[0]
 
 
-def _run_without_suspending(coroutine: Any) -> Any:
-    """Run the async repository call inline while retaining Django's transaction."""
-    try:
-        coroutine.send(None)
-    except StopIteration as completed:
-        return completed.value
-    coroutine.close()
-    raise AssertionError("repository call suspended inside transaction.atomic")
-
-
 @dataclass(frozen=True)
 class Delivery:
     event_id: UUID
+    message_id: str
+    correlation_id: UUID
+    event_type: str
+    source: str
+    occurred_at: datetime
+    timestamp: datetime
     message_key: str
     payload: dict[str, Any]
     headers: dict[str, str]
@@ -239,14 +290,27 @@ class CrashAfterAck(BrokerError):
 class ProbeBroker(IEventPublisher):
     """A deterministic broker probe, not a queue or retry scheduler."""
 
-    def __init__(self, failure: BrokerError | None = None) -> None:
+    def __init__(
+        self,
+        failure: BrokerError | None = None,
+        database: ProbeDatabase | None = None,
+    ) -> None:
         self.failure = failure
+        self.database = database
         self.deliveries: list[Delivery] = []
         self.acknowledged_ids: list[UUID] = []
+        self.published_at_during_ack: list[datetime | None] = []
+        self.atomic_during_await: list[bool] = []
 
     async def publish(self, message: dict[str, Any]) -> None:
         delivery = Delivery(
             event_id=UUID(message["event_id"]),
+            message_id=message["message_id"],
+            correlation_id=UUID(message["correlation_id"]),
+            event_type=message["event_type"],
+            source=message["source"],
+            occurred_at=datetime.fromisoformat(message["occurred_at"]),
+            timestamp=datetime.fromisoformat(message["timestamp"]),
             message_key=message["message_key"],
             payload=message["payload"],
             headers=message["headers"],
@@ -255,6 +319,13 @@ class ProbeBroker(IEventPublisher):
             raise self.failure
 
         self.deliveries.append(delivery)
+        await asyncio.sleep(0)
+        self.atomic_during_await.append(connection.in_atomic_block)
+        if self.database is not None:
+            published_at = await sync_to_async(
+                self.database.published_at, thread_sensitive=True
+            )(delivery.event_id)
+            self.published_at_during_ack.append(published_at)
         if isinstance(self.failure, BrokerNoAck):
             raise self.failure
 

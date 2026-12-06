@@ -1,0 +1,4 @@
+# Direct POC01 compatibility dependency.  The hash binds the test harness to
+# the wheel retrieved from the configured Python Package Index.
+python-outbox-core==0.1.0 \
+    --hash=sha256:a2310d54fab48deb93e3192c0fabe422f362a30dbbf7fba3664578e90fd6bf42
