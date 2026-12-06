@@ -99,7 +99,8 @@ require("foundation contract passed" in (work / "clean.log").read_text().splitli
         "validator success diagnostic")
 require(re.search(r"^Python 3\.12(?:\.|$)", (work / "python-version.log").read_text().strip()) is not None,
         "Python 3.12 runtime version")
-require(set(services) == {"foundation-check"}, "rendered Compose services")
+require(set(services) == {"foundation-check", "postgres", "kafka", "backend", "ingress"},
+        "rendered Compose services")
 require(container["Image"] == image["Id"], "container uses the freshly built image")
 require(image["Config"]["Entrypoint"] == entrypoint, "image entrypoint")
 require([container["Path"], *container["Args"]] == entrypoint, "container invocation")
