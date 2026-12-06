@@ -19,6 +19,25 @@ def _redacted_database_url(database_url: str) -> str:
     return f"postgresql://{user}:***@{host}:{port}/{dbname}"
 
 
+def _connection_failure_message(database_url: str, error: psycopg.Error) -> str:
+    return (
+        "BLOCKED: POC01 requires a reachable real PostgreSQL instance; "
+        f"connection to {_redacted_database_url(database_url)!r} failed with "
+        f"{type(error).__name__}: {error}"
+    )
+
+
+def test_connection_failure_message_redacts_password() -> None:
+    """Connection diagnostics must not expose the database password."""
+    database_url = "postgresql://alice:supersecret@127.0.0.1:15432/traiding"
+    error = psycopg.OperationalError("connection refused")
+
+    message = _connection_failure_message(database_url, error)
+
+    assert "supersecret" not in message
+    assert "postgresql://alice:***@127.0.0.1:15432/traiding" in message
+
+
 def test_postgresql_is_available_for_poc01() -> None:
     """Require a reachable PostgreSQL instance before running compatibility probes."""
     database_url = os.environ.get(
@@ -30,8 +49,4 @@ def test_postgresql_is_available_for_poc01() -> None:
         with psycopg.connect(database_url, connect_timeout=2):
             pass
     except psycopg.Error as error:
-        pytest.fail(
-            "BLOCKED: POC01 requires a reachable real PostgreSQL instance; "
-            f"connection to {_redacted_database_url(database_url)!r} failed with "
-            f"{type(error).__name__}: {error}"
-        )
+        pytest.fail(_connection_failure_message(database_url, error), pytrace=False)
