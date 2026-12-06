@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from django.db import transaction
 
@@ -122,6 +122,15 @@ def test_crash_after_ack_preserves_identity_for_duplicate_delivery() -> None:
     assert restarted_broker.deliveries[0].payload == event.payload
     assert restarted_broker.deliveries[0].headers == event.headers
     assert restarted_broker.deliveries[0].message_id == event.message_id
+    assert restarted_broker.deliveries[0].schema_version == event.schema_version
+    assert restarted_broker.deliveries[0].message_type == event.message_type
+    assert restarted_broker.deliveries[0].message_kind == event.message_kind
+    assert restarted_broker.deliveries[0].causation_id == event.causation_id
+    assert UUID(event.message_id)
+    assert event.schema_version == 1
+    assert event.message_type == "RunSystemDiagnostic"
+    assert event.message_kind == "COMMAND"
+    assert event.causation_id is None
     assert restarted_broker.deliveries[0].correlation_id == event.correlation_id
     assert restarted_broker.deliveries[0].event_type == event.event_type
     assert restarted_broker.deliveries[0].source == event.source

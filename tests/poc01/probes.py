@@ -24,6 +24,10 @@ class ProbeEvent(IOutboxEvent):
 
     message_key: str
     message_id: str
+    schema_version: int
+    message_type: str
+    message_kind: str
+    causation_id: UUID | None
     payload: dict[str, Any] = Field(default_factory=dict)
     headers: dict[str, str] = Field(default_factory=dict)
     timestamp: datetime
@@ -39,7 +43,11 @@ class ProbeEvent(IOutboxEvent):
             source="poc01",
             correlation_id=uuid4(),
             message_key=f"job-{uuid4()}",
-            message_id=f"message-{uuid4()}",
+            message_id=str(uuid4()),
+            schema_version=1,
+            message_type="RunSystemDiagnostic",
+            message_kind="COMMAND",
+            causation_id=None,
             payload={"message_id": str(event_id), "mode": "SUCCESS"},
             headers={"traceparent": "00-abc-001-01", "x-correlation-id": "corr-1"},
             timestamp=datetime.now(timezone.utc),
@@ -49,6 +57,12 @@ class ProbeEvent(IOutboxEvent):
         return {
             "event_id": str(self.event_id),
             "message_id": self.message_id,
+            "schema_version": self.schema_version,
+            "message_type": self.message_type,
+            "message_kind": self.message_kind,
+            "causation_id": (
+                str(self.causation_id) if self.causation_id is not None else None
+            ),
             "event_type": self.event_type,
             "aggregate_id": self.aggregate_id,
             "correlation_id": str(self.correlation_id),
@@ -74,14 +88,19 @@ class ProbeRepository(IOutboxRepository):
             cursor.execute(
                 f"""
                 INSERT INTO {self.outbox_table}
-                    (event_id, message_id, aggregate_id, correlation_id, event_type,
-                     source, occurred_at, timestamp, message_key, payload, headers,
-                     created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (event_id, message_id, schema_version, message_type,
+                     message_kind, causation_id, aggregate_id, correlation_id, event_type,
+                     source,
+                     occurred_at, timestamp, message_key, payload, headers, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 [
                     event.event_id,
                     event.message_id,
+                    event.schema_version,
+                    event.message_type,
+                    event.message_kind,
+                    event.causation_id,
                     event.aggregate_id,
                     event.correlation_id,
                     event.event_type,
@@ -105,15 +124,19 @@ class ProbeRepository(IOutboxRepository):
             ProbeEvent(
                 event_id=row[0],
                 message_id=row[1],
-                aggregate_id=str(row[2]),
-                correlation_id=row[3],
-                event_type=row[4],
-                source=row[5],
-                occurred_at=row[6],
-                timestamp=row[7],
-                message_key=row[8],
-                payload=json.loads(row[9]) if isinstance(row[9], str) else row[9],
-                headers=json.loads(row[10]) if isinstance(row[10], str) else row[10],
+                schema_version=row[2],
+                message_type=row[3],
+                message_kind=row[4],
+                causation_id=row[5],
+                aggregate_id=str(row[6]),
+                correlation_id=row[7],
+                event_type=row[8],
+                source=row[9],
+                occurred_at=row[10],
+                timestamp=row[11],
+                message_key=row[12],
+                payload=json.loads(row[13]) if isinstance(row[13], str) else row[13],
+                headers=json.loads(row[14]) if isinstance(row[14], str) else row[14],
             )
             for row in rows
         ]
@@ -122,7 +145,8 @@ class ProbeRepository(IOutboxRepository):
         with connection.cursor() as cursor:
             cursor.execute(
                 f"""
-                SELECT event_id, message_id, aggregate_id, correlation_id, event_type,
+                    SELECT event_id, message_id, schema_version, message_type,
+                       message_kind, causation_id, aggregate_id, correlation_id, event_type,
                        source, occurred_at, timestamp, message_key, payload, headers
                 FROM {self.outbox_table}
                 WHERE published_at IS NULL
@@ -186,6 +210,10 @@ class ProbeDatabase:
                 CREATE TABLE {self.outbox_table} (
                     event_id uuid PRIMARY KEY,
                     message_id text NOT NULL,
+                    schema_version integer NOT NULL,
+                    message_type text NOT NULL,
+                    message_kind text NOT NULL,
+                    causation_id uuid NULL,
                     aggregate_id uuid NOT NULL,
                     correlation_id uuid NOT NULL,
                     event_type text NOT NULL,
@@ -261,6 +289,10 @@ class ProbeDatabase:
 class Delivery:
     event_id: UUID
     message_id: str
+    schema_version: int
+    message_type: str
+    message_kind: str
+    causation_id: UUID | None
     correlation_id: UUID
     event_type: str
     source: str
@@ -306,6 +338,14 @@ class ProbeBroker(IEventPublisher):
         delivery = Delivery(
             event_id=UUID(message["event_id"]),
             message_id=message["message_id"],
+            schema_version=message["schema_version"],
+            message_type=message["message_type"],
+            message_kind=message["message_kind"],
+            causation_id=(
+                UUID(message["causation_id"])
+                if message["causation_id"] is not None
+                else None
+            ),
             correlation_id=UUID(message["correlation_id"]),
             event_type=message["event_type"],
             source=message["source"],
