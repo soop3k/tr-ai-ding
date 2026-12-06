@@ -20,3 +20,6 @@ Repository readiness (task, branch/worktree, HEAD, dirty-path ownership summary,
 Stop reason (only when ending invocation): COMPLETE | AWAITING_USER | BLOCKED | INTERRUPTED
 Next ready approved item(s) / exact pending decision / resume point:
 Apply shared/continue-plan.md; completion of one item is not completion of the requested scope.
+
+Execution mode / rationale / correction budget / required reviewers and checks:
+Reuse evidence references and record state transitions only; do not repeat unchanged reports.

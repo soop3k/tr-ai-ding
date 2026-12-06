@@ -12,6 +12,6 @@
 | A7 | Regresja 0A, dowody i odbiór | A3–A6 | Kryteria 0A |
 | AFR | Agent Framework Review | A7 | Jawna akceptacja przed 0B |
 
-A2 może dzielić PoC na odrębne zmiany w zależności od kontraktów; każde konieczne PoC musi przejść przed zależnym kodem. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów. Każda zmiana ma OpenSpec i odrębny plan z G1/G2, niezależne testy/review oraz QG-1/QG-2. Zachowuj istniejącą implementację. Przed pierwszym wykonaniem zapisz identyfikator sesji Codexa i bazową rewizję; nie wymagaj nowego systemu logowania.
+A2 może dzielić PoC na odrębne zmiany w zależności od kontraktów; każde konieczne PoC musi przejść przed zależnym kodem. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów. Każda zmiana ma OpenSpec i plan z G1/G2 (łączna akceptacja w FAST/STANDARD, osobna w STRICT wg polityki Lean), niezależne testy/code review i security review wg ryzyka i wymagań oraz QG-1/QG-2. Zachowuj istniejącą implementację. Przed pierwszym wykonaniem zapisz identyfikator sesji Codexa i bazową rewizję; nie wymagaj nowego systemu logowania.
 
 A0: zintegrować istniejący scaffold z Go Task v3 wg [kontraktu runnerów](../../../tasks/README.md). Zweryfikować i zastąpić istniejące targety Makefile bez utraty funkcji, wykonać rzeczywiste build/checks dla zakresu A0, nie uruchamiać niezaimplementowanych testów jako PASS.

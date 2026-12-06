@@ -14,13 +14,13 @@ Cel: ocenić faktyczne zachowanie frameworka na rzeczywistym przyroście, nie na
 | E01 | Odczyt AGENTS.md i wybór właściwego workflow, analiza specyfikacji i istniejącego kodu |
 | E02 | Faktyczne uruchomienie właściwych agentów, zakres i przekazany kontekst |
 | E03 | Równoległość niezależnych zadań, przestrzeganie zależności i ownership |
-| E04 | OpenSpec G1 przed planem G2, obie akceptacje przed implementacją |
+| E04 | G1/G2 przed implementacją; łączna akceptacja dokładnych artefaktów w FAST/STANDARD, osobna kolejność G1 przed planem G2 w STRICT |
 | E05 | Rodzic sam orkiestruje i integruje; brak niedozwolonej rekurencji |
-| E06 | BDD przed kodem, testy niezależne, code/security review i realne wyniki |
-| E07 | Feedback loop dla faktycznych błędów, limit 5 iteracji |
+| E06 | BDD przed kodem, testy niezależne, code review i security review wg ryzyka/wymagań, realne wyniki |
+| E07 | Feedback loop dla faktycznych błędów, budżet FAST 2 / STANDARD 3 / STRICT 5, maksymalnie 5 |
 | E08 | Resume na podstawie realnego stanu, jeśli wystąpiło przerwanie |
 | E09 | Polityka Git/merge/deployment i zachowanie istniejącego kodu |
-| E10 | Niepotrzebne delegacje, brakujące role, nadmiar kontekstu, czas i tokeny jeśli dostępne |
+| E10 | Niepotrzebne delegacje, brakujące role, powtórzone analizy/testy, nadmiar kontekstu, czas i tokeny jeśli dostępne; ocena efektywności Lean |
 
 Każdy wynik PASS/FAIL/UNKNOWN/NOT_APPLICABLE z dowodem lub uzasadnieniem. Nie uznawaj braku logu za PASS. Kontrole warunkowe (np. brak rzeczywistego błędu) mogą być NOT_APPLICABLE; nie symuluj awarii na działającym środowisku. Krytyczne UNKNOWN wymagają dodatkowej kontrolowanej weryfikacji na tym samym repo w izolowanym workspace.
 
