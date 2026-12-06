@@ -55,7 +55,7 @@ UNIQUE(job_id,attempt_number), UNIQUE(job_id,generation,attempt_in_generation); 
 UNIQUE(message_id,consumer_name), index processed_at. Zapis terminalnego efektu, Inbox i event Outbox w jednej transakcji. Claim RUNNING chroni przed współbieżnością przed finalnym Inbox. Nie oznaczać wiadomości jako obsłużonej przed wynikiem.
 
 ## messaging_outbox — wymagany kontrakt logiczny
-message_id UUID unique; topic, message_key, payload JSONB, headers, created_at, available_at (dla retry, jeśli biblioteka wspiera; w przeciwnym razie PoC gate), published_at nullable, attempts, last_error, claim/lease jeśli potrzebne. Publisher potwierdza zapis jako wysłany wyłącznie po ack brokera. Awaria pomiędzy ack i DB może zdublować komunikat. Niewysłane rekordy nigdy nie są usuwane przez retencję. Nie implementować zastępczego Outbox bez zgody.
+message_id UUID unique; topic, message_key, payload JSONB, headers, created_at, published_at nullable, attempts, last_error, claim/lease jeśli potrzebne. Publisher potwierdza zapis jako wysłany wyłącznie po ack brokera. Awaria pomiędzy ack i DB może zdublować komunikat. Niewysłane rekordy pozostają dostępne do ograniczonej ponownej publikacji; MVP-0 nie wymaga pola `available_at` ani delayed retry. Niewysłane rekordy nigdy nie są usuwane przez retencję. Nie implementować zastępczego Outbox bez zgody.
 
 ## jobs_retry_request (P)
 Idempotencja HTTP retry: key UUID PK, job_id FK, generation int, response JSONB, created_at. Ten sam key+job zwraca aktualnie zaakceptowaną generację bez nowego polecenia, konflikt dla innego job. Usuwane z jobem. Dla create idempotencja w jobs_job.

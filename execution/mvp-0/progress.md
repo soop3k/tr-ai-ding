@@ -1,5 +1,50 @@
 # Progress — MVP-0
 
+## Resume reconciliation — 2026-12-06
+
+- Actual integrated revision: `main` at `6f2897f`.
+- A0/P0 foundation and A1 runtime substrate are present, but full 0A is not implemented.
+- Historical A1 QG-2 evidence is bound to older revisions and must not be reused as current-revision evidence without reconciliation under the current quality-gate policy.
+- `task --list-all` is blocked because Go Task is not installed; Docker checks are blocked by permission denied on `/var/run/docker.sock`.
+- Required `execution/mvp-0/stage-a/agent-framework-review.md` is absent; 0B remains blocked until 0A acceptance and explicit framework-review acceptance.
+- Existing untracked execution artifacts are preserved and are not treated as authoritative integrated evidence.
+
+## Next approved planning package
+
+- Change: `mvp-0a-a2-poc01-outbox-compatibility`.
+- Scope: POC01 only — Django/PostgreSQL transaction atomicity, approved Outbox compatibility, acknowledgement ordering, crash-after-ack duplicate safety, metadata preservation, and delayed retry capability.
+- OpenSpec status: all four planning artifacts complete; strict validation PASS.
+- Artifact SHA256:
+  - `proposal.md`: `d39ef4f29aea30dcd84c93aa538dc706bcbd75854d3c80bf674f4b8a3885339e`
+  - `specs/transactional-outbox/spec.md`: `42451010658a6701a97432bd64d95a4aee0eac93af87534c0dd0def050d3251d`
+  - `design.md`: `61f78a951fac525672581ae856450141533c3996b99c42fb7d047acf699785d0`
+  - `tasks.md`: `ecd46daeefcd3ed55ee31afaf0451ba0fe1311fb77e27349945c6f45d9299b4a`
+- G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- No implementation is authorized until this exact artifact set is approved, followed by a separate G2 detailed-plan approval.
+
+## A2-P01 G2 plan
+
+- Detailed plan: `execution/mvp-0a-a2-poc01-outbox-compatibility/implementation-plan.md`.
+- Task context: `execution/mvp-0a-a2-poc01-outbox-compatibility/tasks/P01/context.md`.
+- Superpowers plan: `docs/superpowers/plans/2026-12-06-mvp-0a-a2-poc01-outbox-compatibility.md`.
+- SHA256:
+  - implementation plan: `56b1b5ff420918fb3cc31e3152c9c3b23d5eeb4a09c50bd52898eded7e61deba`
+  - task context: `19cabfc420fd6fb16d5a887a8c3faaedb18c8bdc629dcaa8af7f8f671e5e3b56`
+  - Superpowers plan: `e5eefe3b0cced151bafb1ee937425dbb3a5a344ed95be675100aab16a07b7100`
+- G2 detailed-plan approval: PENDING.
+- Implementation, dependency installation, and specialist execution are paused until exact G2 approval.
+
+## A2-P01 implementation pause — 2026-12-06
+
+- G2 approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- P01.1 started with Python 3.12.16 and temporary venv `/tmp/poc01-venv`.
+- `python-outbox-core==0.1.0`, `psycopg==3.3.9`, and `pytest==9.2.0` installed in the temporary environment.
+- Environment test added at `tests/poc01/test_environment.py` and independently rerun.
+- Result: **BLOCKED** — PostgreSQL `127.0.0.1:5432` connection refused; Docker daemon access denied at `/var/run/docker.sock`.
+- P01.1 harness is complete; its environment and contract tests run against the temporary PostgreSQL container.
+- POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
+- P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
+
 ## Current state
 
 - Phase: A1 runtime substrate correction and QG-2 re-verification.

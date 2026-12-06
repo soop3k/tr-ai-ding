@@ -3,7 +3,7 @@ PoC w docelowym repo jako testy integracyjne, przed zależną implementacją. Ka
 
 | ID | Weryfikacja | PASS |
 |---|---|---|
-| POC01 | python-outbox-core + Django PostgreSQL | ten sam transaction.atomic obejmuje job i wpis biblioteki; rollback obu; Kafka ack przed mark published; crash przed/po ack i restart; headers/key zachowane; delayed retry wspierane lub uzgodniony adapter |
+| POC01 | python-outbox-core + Django PostgreSQL | ten sam transaction.atomic obejmuje job i wpis biblioteki; rollback obu; Kafka ack przed mark published; crash przed/po ack i restart; headers/key zachowane; niewysłany Outbox możliwy do ponownej publikacji bez delayed retry |
 | POC02 | FastStream + AsyncIO + Django | 3 równoległe partycje, brak blokowania loop; bezpieczne transakcje; Inbox atomic; ack po commit; duplicate/rebalance/restart; timeout/retry i manual recovery bez stale writes |
 | POC03 | OpenTelemetry | kontekst REST zapisany w Outbox, propagation Kafka, consumer span i DB; powiązanie w Jaeger; logi Loki po trace ID; awaria telemetry nie psuje job; trwały trace storage z retencją 7 dni |
 | POC04 | CrewAI Flow + FastStream + Django | 0A: jednoetapowy Python-only Flow, zero wywołań LLM, kontrolowany timeout i błąd, nieblokujący handler, wynik przez UoW, trace i dowód wykonania kroku. 0B: recovery, retry, lease/fencing, trwała historia kroków i brak podwójnego efektu DB; brak samoczynnego wznowienia starej próby. |
