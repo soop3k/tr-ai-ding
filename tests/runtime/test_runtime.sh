@@ -11,7 +11,15 @@ port="${T4_INGRESS_PORT:-$((18080 + (BASHPID % 500)))}"
 env_file="${work}/.env"
 failure_override="${work}/migration-failure.yml"
 compose=(docker compose --project-directory "$root" --env-file "$env_file" -p "$project" -f "$root/compose.yml")
+failure_project="${project}-migration"
+failure_compose=(docker compose --project-directory "$root" --env-file "$env_file" -p "$failure_project" -f "$root/compose.yml" -f "$failure_override")
 passed=0
+
+cleanup_migration_project() {
+  "${failure_compose[@]}" down --remove-orphans >/dev/null 2>&1 || true
+  docker volume ls -q --filter "label=com.docker.compose.project=${failure_project}" \
+    | xargs -r docker volume rm >/dev/null 2>&1 || true
+}
 
 cleanup() {
   local status=$?
@@ -26,8 +34,7 @@ cleanup() {
   "${compose[@]}" down --remove-orphans >/dev/null 2>&1 || true
   docker volume ls -q --filter "label=com.docker.compose.project=${project}" \
     | xargs -r docker volume rm >/dev/null 2>&1 || true
-  docker volume ls -q --filter "label=com.docker.compose.project=${project}-migration" \
-    | xargs -r docker volume rm >/dev/null 2>&1 || true
+  cleanup_migration_project
   rm -rf -- "$work"
   exit "$status"
 }
@@ -191,8 +198,6 @@ PY
 pass A1-BDD-05
 
 run_compose down --remove-orphans >"$work/down.log" 2>&1
-failure_project="${project}-migration"
-failure_compose=(docker compose --project-directory "$root" --env-file "$env_file" -p "$failure_project" -f "$root/compose.yml" -f "$failure_override")
 "${failure_compose[@]}" up -d postgres kafka backend ingress >"$work/migration-failure.log" 2>&1 || true
 sleep 8
 backend_state="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "${failure_project}-backend-1")"
@@ -201,7 +206,6 @@ if "${failure_compose[@]}" ps --status running --services | grep -Fxq ingress; t
   echo 'migration failure unexpectedly allowed ingress to run' >&2
   exit 1
 fi
-"${failure_compose[@]}" down --remove-orphans >/dev/null 2>&1 || true
 pass A1-BDD-03
 
 # The existing foundation integration suite includes executable negative fixtures
