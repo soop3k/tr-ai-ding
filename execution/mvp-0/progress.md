@@ -5,8 +5,8 @@
 - Actual integrated revision: `main` at `HEAD` (resolve with `git rev-parse HEAD` at gate execution).
 - A0/P0 foundation and A1 runtime substrate are present, but full 0A is not implemented.
 - Historical A1 QG-2 evidence is bound to older revisions and must not be reused as current-revision evidence without reconciliation under the current quality-gate policy.
-- `task --list-all` is blocked because Go Task is not installed; Docker checks are blocked by permission denied on `/var/run/docker.sock`.
-- Required `execution/mvp-0/stage-a/agent-framework-review.md` is absent; 0B remains blocked until 0A acceptance and explicit framework-review acceptance.
+- `task --list-all` is available; Docker checks require the authorized Docker group path when the shell is not in the active group.
+- The approved Agent Framework Review specification exists at `specification/mvp-0/stage-a/AGENT_FRAMEWORK_REVIEW.md`; its acceptance still follows 0A completion.
 - Existing untracked execution artifacts are preserved and are not treated as authoritative integrated evidence.
 
 ## Next approved planning package
@@ -45,6 +45,20 @@
 - POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
 - P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
 - POC01 QG-1/QG-2: **PASS** at exact `HEAD`; 19 PostgreSQL tests pass, independent code/security reviews pass, and production publisher controls remain deferred to A3.
+
+## Next package — POC02
+
+- Change: `mvp-0a-a2-poc02-faststream-inbox`.
+- Scope: real FastStream/Kafka consumer, PostgreSQL Inbox deduplication, commit-before-ACK, redelivery/restart/rebalance, stale-generation no-op, bounded immediate retry, and safe invalid-envelope disposition.
+- Explicit exclusions: delayed retry, `available_at`, DLQ, Celery, Redis, replacement queues, and production worker implementation.
+- OpenSpec strict validation: PASS.
+- Artifact SHA256:
+  - `proposal.md`: `5a302035a69ae8700b4dc0185ec1e97e81f107f9df76dbe3bbc019961ae30c39`
+  - `specs/faststream-inbox-consumer/spec.md`: `a97d53cfe24dcac46e9cf1b350150129ced71c35f1ad995801eb6e7ed75cacea`
+  - `design.md`: `3b0c51fe2e17c86b38da322a23d0a2f5333f5f04c9626a460bdc698ef59d4f66`
+  - `tasks.md`: `35e6376e287a69913b62a30e1d8502e3475950d8dd341e8a33f5edc2c092d7a6`
+- G1 specification approval: PENDING.
+- No POC02 code or dependencies have been added.
 
 ## Current state
 
