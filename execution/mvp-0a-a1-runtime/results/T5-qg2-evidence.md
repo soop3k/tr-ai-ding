@@ -1,9 +1,9 @@
 # T5 parent QG-2 evidence
 
-Status: assembled; final independent review aggregation pending after resumed correction cycle.
+Status: QG-2 PASS.
 
 Exact integrated implementation revision: `6b9b8a16c8e057bf8663c7982d7f29c0cc9b63ae`  
-Evidence/review revision: `31830c44669a1c22f8fbcada522e2dfc09ce09d1`  
+Evidence/review revision: `9db69e8`
 Base revision: `a6465c0`
 
 ## Mandatory commands and results
@@ -35,11 +35,11 @@ Base revision: `a6465c0`
 ## Review status
 
 - Code: PASS.
-- Architecture: PASS on implementation; evidence binding reconciled here.
+- Architecture: PASS.
 - Security: PASS.
-- Runtime/E2E: pending serial cleanup recheck; the first concurrent review run
-  observed resources belonging to overlapping test activity.
+- Runtime/E2E: PASS; serial run left no `t4-runtime` containers, networks, or
+  volumes.
 
 Auth/TLS and public secret management remain explicitly deferred by approved
-A1 scope; this package is not a public deployment claim. Final QG-2 review is
-required before archive, merge, or any MVP completion claim.
+A1 scope; this package is not a public deployment claim. A1 archive is
+authorized; merge remains pending explicit approval.

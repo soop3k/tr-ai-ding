@@ -9,7 +9,7 @@
 ## 2. Runtime verification
 
 - [x] 2.1 Add isolated startup and restart tests covering database/broker persistence and backend readiness; verify the documented Docker Compose command and migration-failure fixture.
-- [ ] 2.2 Add runtime evidence and update the change result report with exact revision, commands, outputs, limitations, and deferred 0A dependencies; verify strict OpenSpec validation passes.
+- [x] 2.2 Add runtime evidence and update the change result report with exact revision, commands, outputs, limitations, and deferred 0A dependencies; verify strict OpenSpec validation passes.
 
 ## Workflow follow-up
 
