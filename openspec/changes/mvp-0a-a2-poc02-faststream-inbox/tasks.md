@@ -14,9 +14,9 @@
 
 ## 3. Evidence and gate readiness
 
-- [ ] 3.1 Add focused tests covering every `faststream-inbox-consumer` requirement and run them against real Kafka/PostgreSQL.
-- [ ] 3.2 Write the POC02 result report with exact revision, versions, commands, outputs, topic/group isolation, limitations, and dependent-package recommendation; verify strict OpenSpec validation.
-- [ ] 3.3 Run independent code and security review on the exact integrated POC02 revision, record QG-1/QG-2 verdicts, and keep dependent worker implementation blocked until PASS.
+- [x] 3.1 Add focused tests covering every `faststream-inbox-consumer` requirement and run them against real Kafka/PostgreSQL.
+- [x] 3.2 Write the POC02 result report with exact revision, versions, commands, outputs, topic/group isolation, limitations, and dependent-package recommendation; verify strict OpenSpec validation.
+- [x] 3.3 Run independent code and security review on the exact integrated POC02 revision, record QG-1/QG-2 verdicts, and keep dependent worker implementation blocked until PASS.
 
 ## Workflow follow-up
 
