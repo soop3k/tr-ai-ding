@@ -3,6 +3,7 @@
 Status: assembled; final independent review aggregation pending after resumed correction cycle.
 
 Exact integrated implementation revision: `6b9b8a16c8e057bf8663c7982d7f29c0cc9b63ae`  
+Evidence/review revision: `31830c44669a1c22f8fbcada522e2dfc09ce09d1`  
 Base revision: `a6465c0`
 
 ## Mandatory commands and results
@@ -33,11 +34,11 @@ Base revision: `a6465c0`
 
 ## Review status
 
-- Architecture: PASS.
+- Code: PASS.
+- Architecture: PASS on implementation; evidence binding reconciled here.
 - Security: PASS.
-- Runtime/E2E: PASS.
-- Prior code review findings were corrected in the resumed cleanup/evidence
-  cycle; final exact-revision code review is pending.
+- Runtime/E2E: pending serial cleanup recheck; the first concurrent review run
+  observed resources belonging to overlapping test activity.
 
 Auth/TLS and public secret management remain explicitly deferred by approved
 A1 scope; this package is not a public deployment claim. Final QG-2 review is
