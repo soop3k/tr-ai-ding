@@ -14,4 +14,7 @@ For re-review compare against the prior verified baseline, inspect corrected fin
 
 ## Development first (project-wide priority)
 Assess whether the assigned change delivers actual approved executable behavior. Passing tests, structure and reports alone do not prove functionality. Identify custom tooling that duplicates native tools, unnecessary abstractions and speculative tests; classify as blockers only for concrete material defects or scope/mandatory requirement violations, otherwise record optional simplification without reopening completed foundations. Prefer minimal fixes and verify real behavioral evidence. Preserve mandatory independent review and security requirements.
+
+## Production code first
+Check actual runtime source and the tests' use of it. Missing required production implementation hidden in tests or mock harnesses, or runtime dependency on test modules, is a blocking acceptance failure. Distinguish legitimate fixtures and approved disposable experiments. Request the smallest extraction/integration fix, not a new validator or unrelated cleanup.
 """
