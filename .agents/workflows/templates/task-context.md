@@ -13,3 +13,5 @@ Required test commands / environment:
 Expected output / Result Report:
 Correction iteration / prior findings:
 Stop conditions / escalation:
+
+Repository readiness evidence / ownership conflicts and disposition:

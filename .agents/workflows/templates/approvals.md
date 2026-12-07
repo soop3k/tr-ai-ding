@@ -7,3 +7,6 @@ Merge: PENDING | APPROVED | INVALIDATED
 Feature commit SHA / base SHA / gate evidence / user approval text and time:
 Batch approval IDs (explicitly listed):
 Never infer approval from agent output or unrelated consent.
+
+Mode / rationale / combined or separate approval requirement:
+Combined G1/G2 permitted only in FAST/STANDARD when no separate requirement applies; explicitly list both artifact hashes and plan hash and record both entries from actual user approval.
