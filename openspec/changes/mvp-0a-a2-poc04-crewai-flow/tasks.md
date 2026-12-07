@@ -2,7 +2,7 @@
 
 ## 1. Harness and compatibility
 
-- [ ] 1.1 Add a pinned CrewAI/Python check image and verify the Flow API and dependency lock with `pip check`, compile, and Ruff.
+- [x] 1.1 Add a pinned CrewAI/Python check image and verify the Flow API and dependency lock with `pip check`, compile, and Ruff.
 - [ ] 1.2 Add contract tests proving the Flow has no LLM/provider requirement, returns the exact checksum, and emits sanitized step evidence.
 
 ## 2. Real execution proof
