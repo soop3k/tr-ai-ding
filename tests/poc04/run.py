@@ -42,7 +42,14 @@ def main() -> int:
         "python -m ruff check --no-cache tests/poc04 && "
         "python -c 'from crewai.flow.flow import Flow, start; "
         "from poc04_harness import expected_checksum, EXPECTED_CHECKSUM; "
-        "assert Flow and start and expected_checksum() == EXPECTED_CHECKSUM'",
+        "assert Flow and start and expected_checksum() == EXPECTED_CHECKSUM' && "
+        "python -c 'import test_flow_contract as t; "
+        "t.test_valid_diagnostic_returns_deterministic_checksum_and_step_evidence(); "
+        "t.test_flow_is_a_crewai_flow_without_llm_or_provider_configuration(); "
+        "t.test_kickoff_persists_terminal_outcome_in_serializable_flow_state(); "
+        "t.test_outcome_extraction_accepts_object_and_mapping_state(); "
+        "t.test_controlled_failure_is_terminal_and_sanitized(); "
+        "t.test_timeout_is_bounded_terminal_and_has_no_success_fields()'",
     ]
     try:
         with tempfile.TemporaryDirectory(prefix="poc04-build-") as directory:
