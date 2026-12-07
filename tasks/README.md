@@ -16,3 +16,6 @@ This checkout contains the task definitions, not the application scaffold. Wire 
 - No custom lockfile/hash/version parser or foundation contract harness. Use pip-tools, pip, npm, Docker and existing linters/auditors directly; do not make verification of these tools a separate implementation project.
 
 No runtime checks are claimed by the presence of this directory.
+
+## Docker image version policy
+Project policy: explicit versioned Docker image tags are sufficient for all runtime, build and test images (including frontend and Jaeger). Floating `latest` and unversioned references are not accepted. SHA256 image digest pinning, immutable tags and bit-for-bit reproducible image identity are not required. A versioned tag being mutable or lacking a digest is not a blocker or defect by itself. Keep native builds, dependency locks, security checks and evidence for the actual execution; address concrete compatibility/security failures. Do not introduce digest lookup/verification scripts, custom validators, or additional gates. The user decision supersedes stricter derived OpenSpec/task/review requirements (including EC-007); reconcile those artifacts and affected approvals under the normal workflow, then resume implementation.

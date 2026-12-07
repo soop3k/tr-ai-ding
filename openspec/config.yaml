@@ -1,4 +1,9 @@
 schema: spec-driven
+context: |
+  Docker images use explicit versioned tags; latest/unversioned references are not allowed.
+  Image digest pinning, immutable tags and bit-for-bit image identity are not required.
+  Do not introduce stricter derived digest requirements or validators.
+  Keep standard builds, dependency locks and security checks.
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
