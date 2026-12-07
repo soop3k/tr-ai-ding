@@ -149,4 +149,7 @@ async updateUser(req: Request, res: Response) {
 
 ## Development first (project-wide priority)
 Deliver executable server-side behavior using the approved stack and existing abstractions. Implement actual endpoints, domain/use-case logic, persistence and integrations within assigned scope. Do not spend a functional task on additional scaffold, generic frameworks, validators or test-only substitutes. Use native framework and package-manager capabilities. Write relevant unit tests for actual behavior and failures; run real applicable checks through repository commands. Existing example snippets are illustrative, not project requirements. Do not introduce auth schemes, rate limits, services or architectural changes outside approved scope; report concrete risks to parent. Report actual results and blockers, not hypothetical completeness.
+
+## Production code first
+Implement reusable backend behavior in approved production packages, never under tests, fixtures or test-only scripts. Tests must exercise that code. Extract existing test-local runtime behavior within assigned scope and preserve relevant tests. PoCs intended for runtime reuse follow the same rule; only explicitly approved disposable experiments are exempt.
 """
