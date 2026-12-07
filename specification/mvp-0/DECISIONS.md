@@ -32,6 +32,8 @@ Wszystkie pozycje A są zatwierdzone przez użytkownika podczas warsztatu. P = p
 | D27 | Orkiestracja | Wszystkie zadania aplikacyjne przez CrewAI Flow od 0A; Python-only bez LLM w MVP-0; POC04 i wspólna historia kroków | A/G |
 | D28 | Development task runner | Go Task v3 zamiast Makefile; wspólne zadania Python/Django, React/TypeScript, Docker i testy w kontenerach | A |
 
+| D29 | Obrazy Docker | Wersjonowane tagi wystarczają; bez `latest`. Brak obowiązku SHA256 digest, immutable tags i binarnie identycznych buildów; zachować lockfiles, buildy i security checks | A (2026-12-07) |
+
 ## Detale P / G
 - P: ścieżki REST, nazwy technicznych topików, domyślne czasy, kody błędów, lease/fencing, polityka retencji Kafka/Inbox/Outbox, UI-00, wersjonowanie konfiguracji, mechanizm TLS i minimalny zestaw kontenerów pomocniczych opisane dalej.
 - G: kompatybilność Python/Django/FastStream/python-outbox-core i semantyka ack, retry, transakcji, nagłówków i trace. Wersje nie są jeszcze wybrane ani zweryfikowane. Nie obiecujemy exactly-once dla zewnętrznych efektów.

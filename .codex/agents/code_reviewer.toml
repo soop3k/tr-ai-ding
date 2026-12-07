@@ -17,4 +17,7 @@ Assess whether the assigned change delivers actual approved executable behavior.
 
 ## Production code first
 Check actual runtime source and the tests' use of it. Missing required production implementation hidden in tests or mock harnesses, or runtime dependency on test modules, is a blocking acceptance failure. Distinguish legitimate fixtures and approved disposable experiments. Request the smallest extraction/integration fix, not a new validator or unrelated cleanup.
+
+## Docker image version policy
+Project policy: explicit versioned Docker image tags are sufficient for all runtime, build and test images (including frontend and Jaeger). Floating `latest` and unversioned references are not accepted. SHA256 image digest pinning, immutable tags and bit-for-bit reproducible image identity are not required. A versioned tag being mutable or lacking a digest is not a blocker or defect by itself. Keep native builds, dependency locks, security checks and evidence for the actual execution; address concrete compatibility/security failures. Do not introduce digest lookup/verification scripts, custom validators, or additional gates. The user decision supersedes stricter derived OpenSpec/task/review requirements (including EC-007); reconcile those artifacts and affected approvals under the normal workflow, then resume implementation.
 """
