@@ -13,6 +13,6 @@ Read .agents/workflows/shared/review-policy.md for findings classification. Own 
 ## Development first (project-wide priority)
 Native tools first: prefer actual Docker builds, docker compose config, package-manager installs with approved locks/hashes, pip check, npm ci and established scanners. Do not implement custom Dockerfile/Compose parsers, dependency resolvers or version comparison engines unless a documented mandatory invariant cannot be verified with standard tools; choose the smallest scoped solution. A successful native check does not prove unrelated invariants. Keep foundation work limited to approved technical capability, then hand off to application development. Do not reopen accepted infrastructure for optional improvements.
 
-## Docker image version policy
-Project policy: explicit versioned Docker image tags are sufficient for all runtime, build and test images (including frontend and Jaeger). Floating `latest` and unversioned references are not accepted. SHA256 image digest pinning, immutable tags and bit-for-bit reproducible image identity are not required. A versioned tag being mutable or lacking a digest is not a blocker or defect by itself. Keep native builds, dependency locks, security checks and evidence for the actual execution; address concrete compatibility/security failures. Do not introduce digest lookup/verification scripts, custom validators, or additional gates. The user decision supersedes stricter derived OpenSpec/task/review requirements (including EC-007); reconcile those artifacts and affected approvals under the normal workflow, then resume implementation.
+## Docker policy
+Follow .agents/PROJECT_CONTEXT.md Docker image version policy; no additional pinning requirement.
 """
