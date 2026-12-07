@@ -20,6 +20,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from psycopg import connect
 from psycopg import Connection, sql
+from psycopg.pq import TransactionStatus
 
 from poc03_harness import EffectStore, Namespace, Runtime, check_runtime, new_namespace
 from poc03_trace import context_from_headers, extract_context, inject_context
@@ -69,6 +70,8 @@ class AckEvidence:
     schema: str
     events: list[str] = field(default_factory=list)
     visibility: tuple[int, int, int] | None = None
+    ack_elapsed: float | None = None
+    started: float = field(default_factory=time.monotonic)
 
     def snapshot(self) -> tuple[int, int, int]:
         return tuple(
@@ -86,6 +89,7 @@ class AckEvidence:
         self.visibility = self.snapshot()
         self.events.append("outbox-inbox-effect-visible")
         await message.ack()
+        self.ack_elapsed = time.monotonic() - self.started
         self.events.append("ack")
 
 
@@ -171,6 +175,8 @@ async def _run_faststream_probe(
                         effect_message_id
                     )
                     assert outbox_status == "PENDING"
+                    # Do not hold the read transaction across the broker await.
+                    assert ingress_connection.info.transaction_status == TransactionStatus.IDLE
                     await broker.publish(
                         outbox_payload,
                         namespace.topic,
@@ -178,6 +184,7 @@ async def _run_faststream_probe(
                         headers=outbox_headers,
                     )
                     ingress_store.mark_published(effect_message_id)
+                    assert ingress_store.outbox(effect_message_id)[2] == "PUBLISHED"
             delivered_trace_id, delivered_correlation, offset, partition = (
                 await asyncio.wait_for(delivered.get(), timeout=20)
             )
@@ -253,6 +260,7 @@ def test_otlp_outage_does_not_prevent_effect_commit() -> None:
     assert committed == offset + 1
     assert evidence.visibility == (1, 1, 1)
     assert evidence.events == ["outbox-inbox-effect-visible", "ack"]
+    assert evidence.ack_elapsed is not None and evidence.ack_elapsed < 10
     flush_started = time.monotonic()
     provider.force_flush(1_000)
     assert time.monotonic() - flush_started < 2

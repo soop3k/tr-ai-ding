@@ -10,7 +10,6 @@ from uuid import uuid4
 
 from psycopg import Connection, sql
 from psycopg.types.json import Jsonb
-
 DATABASE_URL_PATTERN = re.compile(
     r"postgresql://poc03:([A-Za-z0-9_-]+)@postgres:5432/poc03"
 )
@@ -134,12 +133,15 @@ class EffectStore:
 
     def outbox(self, message_id: str) -> tuple[dict[str, str], dict[str, Any], str]:
         """Read the durable message that the publisher is about to send."""
-        row = self.connection.execute(
-            sql.SQL("SELECT headers, payload, status FROM {}.outbox WHERE message_id = %s").format(
-                self.schema
-            ),
-            (message_id,),
-        ).fetchone()
+        # Exiting this context commits/closes the read transaction before the
+        # caller awaits broker publication.
+        with self.connection.transaction():
+            row = self.connection.execute(
+                sql.SQL(
+                    "SELECT headers, payload, status FROM {}.outbox WHERE message_id = %s"
+                ).format(self.schema),
+                (message_id,),
+            ).fetchone()
         return row
 
     def mark_published(self, message_id: str) -> None:

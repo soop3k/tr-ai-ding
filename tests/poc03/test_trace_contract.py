@@ -14,6 +14,7 @@ from poc03_trace import (
     extract_context,
     inject_context,
 )
+from run import safe_output
 
 
 def test_valid_w3c_context_round_trips_through_outbox_headers() -> None:
@@ -92,3 +93,14 @@ def test_runtime_repr_redacts_database_secret_and_endpoints_are_allowlisted() ->
                 "POC03_JAEGER_QUERY": "http://attacker.invalid:16686",
             }
         )
+
+
+def test_runner_output_redacts_credentials_and_bounds_diagnostics() -> None:
+    secret = "generated-secret"
+    rendered = safe_output(
+        f"postgresql://poc03:{secret}@postgres:5432/poc03 {secret} " + "x" * 5000,
+        secret,
+    )
+    assert secret not in rendered
+    assert "[redacted]" in rendered
+    assert len(rendered) <= 4000

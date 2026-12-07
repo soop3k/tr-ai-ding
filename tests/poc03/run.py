@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -15,23 +16,39 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 JAEGER_IMAGE = "jaegertracing/all-in-one:1.57@sha256:f1f9682412cfca7a2d4c3f612f8eb79216222ca791589b04485d71a0b6bc80b9"
+_DATABASE_URL = re.compile(r"(postgresql://poc03:)[^@\s]+(@postgres:5432/poc03)")
+
+
+def safe_output(output: str, *secrets: str) -> str:
+    """Redact credentials and bound runner diagnostics before printing."""
+    cleaned = _DATABASE_URL.sub(r"\1[redacted]\2", output)
+    for secret in filter(None, secrets):
+        cleaned = cleaned.replace(secret, "[redacted]")
+    if len(cleaned) > 4000:
+        return f"{cleaned[:3980]}\n[output truncated]"
+    return cleaned
 
 
 def _run(args: list[str], env: dict[str, str], timeout: int, *, show: bool = False) -> int:
     try:
         result = subprocess.run(
             args, cwd=ROOT, env=env, timeout=timeout, check=False,
-            stdout=None if show else subprocess.PIPE,
-            stderr=None if show else subprocess.STDOUT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         print(f"command failed: {type(exc).__name__}", file=sys.stderr)
         return 2
-    if result.returncode and not show:
-        output = result.stdout or ""
-        for secret in (env.get("POSTGRES_PASSWORD", ""), env.get("DJANGO_SECRET_KEY", "")):
-            output = output.replace(secret, "[redacted]")
+    output = safe_output(
+        result.stdout or "",
+        env.get("POSTGRES_PASSWORD", ""),
+        env.get("DJANGO_SECRET_KEY", ""),
+        env.get("POC03_DATABASE_URL", ""),
+    )
+    if show:
+        print(output, end="")
+    elif result.returncode:
         print(output[-4000:], file=sys.stderr, end="")
     return result.returncode
 
