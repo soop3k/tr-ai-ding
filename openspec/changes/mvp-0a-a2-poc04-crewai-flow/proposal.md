@@ -34,8 +34,12 @@ or a hidden handler bypass.
 
 ## Impact
 
-- New test-only POC04 harness, pinned dependencies, Docker runner, contract and
-  integration tests, and execution evidence under `tests/poc04/` and
-  `execution/mvp-0a-a2-poc04-crewai-flow/`.
-- No production worker, Django domain, Compose service, or public API changes
-  are authorized by this change.
+- Reusable real CrewAI Flow in `backend/diagnostics/flow.py`; isolated pinned
+  runner and contract/integration tests in `tests/poc04/` exercise that module.
+- Reusable W3C propagation helpers extracted to `backend/telemetry/propagation.py`;
+  POC03 runner and tests use that source and require affected verification.
+- Execution evidence remains in the existing execution records.
+- No production worker, Django domain, Compose service, or public API implementation
+  in this increment. Runtime image dependency integration remains A3/A6.
+
+Revised source placement: approval reconciliation pending; historical approvals retained.

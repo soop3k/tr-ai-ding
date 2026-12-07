@@ -1,4 +1,4 @@
-"""Deterministic, Python-only CrewAI Flow used by the P04.2 proof."""
+"""Reusable Python-only diagnostic Flow; requires the real CrewAI runtime."""
 
 from __future__ import annotations
 
@@ -10,60 +10,8 @@ from collections.abc import Mapping, MutableMapping
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar, Literal
 
-try:
-    from pydantic import BaseModel
-except ImportError:  # pragma: no cover - only used by dependency-free local checks
-    class BaseModel:
-        """Small compatibility seam for importing the contract without Pydantic."""
-
-        def __init__(self, **values: Any) -> None:
-            for name, value in values.items():
-                setattr(self, name, value)
-
-        def model_dump(self) -> dict[str, Any]:
-            """Return the state as a plain serializable mapping."""
-            return self.__dict__.copy()
-
-try:
-    from crewai.flow.flow import Flow, start
-except ImportError:  # pragma: no cover - only used by dependency-free local checks
-    class Flow:
-        """Small compatibility seam for running the contract without CrewAI."""
-
-        def __init__(
-            self,
-            state: Any = None,
-            *,
-            initial_state: Any = None,
-            **_: Any,
-        ) -> None:
-            self._state = state if initial_state is None else initial_state
-
-        @classmethod
-        def __class_getitem__(cls, _state_type: Any) -> type["Flow"]:
-            """Accept the same generic spelling as CrewAI's Flow base."""
-            return cls
-
-        def kickoff(self) -> Any:
-            """Run the method marked with the local ``start`` decorator."""
-            for name in dir(self):
-                candidate = getattr(self, name)
-                if getattr(candidate, "_poc04_start", False):
-                    return candidate()
-            raise RuntimeError("Flow has no start step")
-
-        @property
-        def state(self) -> Any:
-            """Return the state supplied to the compatibility Flow."""
-            return self._state
-
-    def start() -> Any:
-        """Mark a method as the fallback Flow start step."""
-        def decorator(function: Any) -> Any:
-            function._poc04_start = True
-            return function
-
-        return decorator
+from crewai.flow.flow import Flow, start
+from pydantic import BaseModel
 
 
 INPUT_TEXT = "traiding-mvp0"

@@ -24,6 +24,8 @@ def _run(args: list[str], *, timeout: int = 300) -> int:
 
 def _stage(context: Path) -> None:
     """Copy this POC into a temporary context excluded from the repo ignore."""
+    shutil.copytree(ROOT / "backend/diagnostics", context / "backend/diagnostics",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     destination = context / "tests/poc04"
     destination.mkdir(parents=True)
     for source in Path(__file__).resolve().parent.iterdir():
@@ -38,8 +40,8 @@ def main() -> int:
         "sh",
         "-ec",
         "python -m pip check && "
-        "PYTHONPYCACHEPREFIX=/tmp/pycache python -m compileall -q tests/poc04 && "
-        "python -m ruff check --no-cache tests/poc04 && "
+        "PYTHONPYCACHEPREFIX=/tmp/pycache python -m compileall -q backend/diagnostics tests/poc04 && "
+        "python -m ruff check --no-cache backend/diagnostics tests/poc04 && "
         "python -c 'from crewai.flow.flow import Flow, start; "
         "from poc04_harness import expected_checksum, EXPECTED_CHECKSUM; "
         "assert Flow and start and expected_checksum() == EXPECTED_CHECKSUM' && "

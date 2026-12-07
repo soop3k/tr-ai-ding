@@ -54,6 +54,8 @@ def _run(args: list[str], env: dict[str, str], timeout: int, *, show: bool = Fal
 
 
 def _stage(context: Path) -> None:
+    shutil.copytree(ROOT / "backend/telemetry", context / "backend/telemetry",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     destination = context / "tests/poc03"
     destination.mkdir(parents=True)
     for source in Path(__file__).resolve().parent.iterdir():
@@ -100,7 +102,7 @@ def main() -> int:
                  "--user", "65532:65532", "-e", "POC03_DATABASE_URL",
                  "-e", "POC03_KAFKA_BOOTSTRAP_SERVERS", "-e", "POC03_JAEGER_QUERY",
                  "-e", "POC03_OTLP_ENDPOINT", image,
-                 "sh", "-ec", "python -m pip check && PYTHONPYCACHEPREFIX=/tmp/pycache python -m compileall -q tests/poc03 && python -m ruff check --no-cache tests/poc03 && python -m pytest -vv -s -p no:cacheprovider --tb=short tests/poc03"],
+                 "sh", "-ec", "python -m pip check && PYTHONPYCACHEPREFIX=/tmp/pycache python -m compileall -q backend/telemetry tests/poc03 && python -m ruff check --no-cache backend/telemetry tests/poc03 && python -m pytest -vv -s -p no:cacheprovider --tb=short tests/poc03"],
                 {**env, "POC03_DATABASE_URL": f"postgresql://poc03:{password}@postgres:5432/poc03",
                  "POC03_KAFKA_BOOTSTRAP_SERVERS": "kafka:9092", "POC03_JAEGER_QUERY": "http://jaeger:16686",
                  "POC03_OTLP_ENDPOINT": "http://jaeger:4317"}, 180, show=True):

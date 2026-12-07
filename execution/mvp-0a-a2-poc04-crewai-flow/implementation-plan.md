@@ -4,11 +4,14 @@
 
 - Base revision: `323dd6a09fc359c407770afab62fe3a76c08c5f8`
 - Change: `mvp-0a-a2-poc04-crewai-flow`
-- Owned implementation paths: `tests/poc04/**`
+- Revised owned paths: `backend/diagnostics/**`, `backend/telemetry/**`,
+  affected `tests/poc03/**` runner/imports and `tests/poc04/**`.
+- Approval reconciliation: pending for revised source placement and verification inputs;
+  preserve original approved revision and evidence.
 - Evidence paths: `execution/mvp-0a-a2-poc04-crewai-flow/**`
-- Forbidden writes: production `backend/**`, `compose.yml`, dependency locks
-  outside `tests/poc04`, `frontend/**`, existing POC01–03 tests, and all user
-  untracked files.
+- Forbidden writes: unrelated backend packages, `compose.yml`, dependency locks
+  outside `tests/poc04`, `frontend/**`, POC01–02 tests, unrelated POC03 changes,
+  and all user untracked files.
 
 0A proves one isolated Python-only CrewAI Flow step. It does not implement the
 0B retry/recovery policy, lease/fencing, stale-attempt suppression, full step
@@ -20,7 +23,7 @@ harness outcomes with sanitized terminal evidence; no automatic retry is added.
 | ID | Owner | Paths | Depends on | Verification |
 |---|---|---|---|---|
 | P04.1 | python expert | `tests/poc04/requirements.txt`, `Dockerfile`, `run.py`, API contract tests | G2 | pinned install, `pip check`, compile, Ruff, CrewAI Flow API probe |
-| P04.2 | python expert | `tests/poc04/poc04_flow.py`, `poc04_harness.py` | P04.1 | unit/contract tests for checksum, no LLM, timeout, failure, sanitization |
+| P04.2 | python expert | `backend/diagnostics/flow.py`, `tests/poc04/poc04_harness.py` | P04.1 | unit/contract tests for checksum, no LLM, timeout, failure, sanitization |
 | P04.3 | backend developer | `tests/poc04/test_integration.py` | P04.2, POC02/03 seams | real Kafka/PostgreSQL/FastStream, UoW before ACK, trace/step evidence |
 | P04.4 | test generator/QA specialist | `tests/poc04/test_responsiveness.py` | P04.2 | concurrent delivery and event-loop watchdog evidence |
 | P04.5 | parent | execution reports and task checkboxes | P04.1–P04.4 | exact runner, strict OpenSpec, diff/ownership check |
@@ -30,6 +33,8 @@ paths. P04.1 and P04.2 are sequential because the pinned CrewAI API must be
 characterized before the Flow adapter is designed. P04.3 and P04.4 may be
 parallel only if they use disjoint test files and share no mutable services;
 the heavy Docker runner is serialized.
+
+Before completing P04.2, re-run POC03 against the extracted tracing module and POC04 against real CrewAI in the existing isolated runner; do not rely on historical results. Preserve POC01/02 harness evidence; A3 implements the real Django persistence/worker rather than copying test-specific schemas.
 
 ## Required BDD/integration scenarios
 

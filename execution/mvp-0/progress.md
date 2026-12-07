@@ -1,5 +1,34 @@
 # Progress — MVP-0
 
+## Current reconciliation — 2026-12-07
+
+Source snapshot: active PoC branch `72db3831eb2aa79d5314400670d2deaf35b984a0`; main snapshot `5cb2536bb918fe46cdc2b37216e3d7784c039abd`. This reconciliation supersedes the older phase/status summaries below, not their historical approvals or evidence. No new runtime tests were executed in this correction.
+
+| Package | State | Actual delivery / next action |
+|---|---|---|
+| A0 | COMPLETED (historical integrated foundation) | Existing scaffold on main; do not repeat unless affected mandatory evidence requires it. |
+| A1 | COMPLETED (historical integrated runtime substrate) | Django health, PostgreSQL/Kafka/ingress; archived and merged via PR #12. Historical tests not rerun here. |
+| A2 | IN_PROGRESS | POC01–03 historical proof reports; POC04 incomplete. Proofs are not runtime feature delivery. Reverify changed source/runner inputs before gate. |
+| A3 | PENDING | Production jobs, Outbox/Inbox, worker and Flow composition, dependency locks and migrations. |
+| A4 | PENDING | Production create/status/result REST endpoints and contracts. |
+| A5 | PENDING | Actual React application, API integration and observable result. |
+| A6 | PENDING | Runtime telemetry integration and trace evidence. |
+| A7 | PENDING | Integrated regression and acceptance. |
+| AFR | PENDING | Framework review after A7; explicit acceptance before 0B. |
+| B0–B6 | PENDING | Blocked by AFR/stage acceptance; no 0B implementation. |
+
+### A2 correction
+
+- POC01: historical compatibility proof PASS reported; probe repository/database/broker are test harnesses, not delivered runtime Outbox.
+- POC02: historical archived proof; InboxAdapter contains generated test schema/effects/inspection APIs. Keep harness isolated; implement reusable Inbox persistence in A3 using approved Django UoW/migrations and verified atomicity semantics, not by moving test schema creation into production.
+- POC03: extracted reusable W3C propagation and diagnostics to `backend/telemetry/propagation.py`; tests import it. Historical archived proof preserved; current POC03 evidence requires rerun (NOT_RUN).
+- POC04: extracted real Flow to `backend/diagnostics/flow.py`, removed fallback fake Flow/Pydantic, updated test imports and isolated runner. P04.1 historical dependency compatibility evidence preserved; P04.2 current verification NOT_RUN; P04.3–P04.5 incomplete. No QG-2 PASS. Runtime dependencies/image composition and production worker remain A3, not delivered by extraction.
+- Existing POC04 G1/G2 approved test-only paths. User requested production code correction; source placement and runner inputs changed, so the exact revised plan/affected artifact approval must be reconciled before further implementation or archive. Do not silently reuse old hashes.
+- Next: integrate latest main framework without overwriting user config/work, reconcile scope and approvals, rerun affected POC03/P04 checks with real dependencies, finish only required POC04 integration, then move immediately to A3 production code. Do not add more speculative tests or validators.
+
+## Historical records (preserved)
+
+
 ## Resume reconciliation — 2026-12-06
 
 - Actual integrated revision: `main` at `HEAD` (resolve with `git rev-parse HEAD` at gate execution).

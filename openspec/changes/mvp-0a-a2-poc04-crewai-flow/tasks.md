@@ -2,8 +2,8 @@
 
 ## 1. Harness and compatibility
 
-- [x] 1.1 Add a pinned CrewAI/Python check image and verify the Flow API and dependency lock with `pip check`, compile, and Ruff.
-- [x] 1.2 Add contract tests proving the Flow has no LLM/provider requirement, returns the exact checksum, and emits sanitized step evidence.
+- [ ] 1.1 Add a pinned CrewAI/Python check image and verify the Flow API and dependency lock with `pip check`, compile, and Ruff.
+- [ ] 1.2 Exercise the reusable backend Flow with contract tests proving it has no LLM/provider requirement, returns the exact checksum, and emits sanitized step evidence.
 
 ## 2. Real execution proof
 
@@ -21,3 +21,5 @@
 
 - Obtain explicit G1 specification approval and a separate G2 detailed-plan approval before implementation.
 - Archive only after QG-2 PASS at the integrated revision.
+
+Historical 1.1/1.2 proof evidence is preserved; affected runner/source checks require rerun. Reverify POC03 against extracted tracing source before accepting dependent use. Revised source placement and exact plan approval reconciliation pending. No new gate verdict.

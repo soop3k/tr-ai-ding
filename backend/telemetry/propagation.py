@@ -1,4 +1,4 @@
-"""Small, test-owned W3C propagation and diagnostic-sanitization seam."""
+"""Reusable W3C propagation and diagnostic-sanitization helpers."""
 
 from __future__ import annotations
 

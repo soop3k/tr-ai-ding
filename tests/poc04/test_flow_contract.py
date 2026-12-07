@@ -6,7 +6,7 @@ import asyncio
 import hashlib
 import time
 
-from flow import (
+from diagnostics.flow import (
     EXPECTED_CHECKSUM,
     DiagnosticFlow,
     Flow,

@@ -23,7 +23,7 @@ from psycopg import Connection, sql
 from psycopg.pq import TransactionStatus
 
 from poc03_harness import EffectStore, Namespace, Runtime, check_runtime, new_namespace
-from poc03_trace import context_from_headers, extract_context, inject_context
+from telemetry.propagation import context_from_headers, extract_context, inject_context
 
 
 def _trace_provider(
@@ -271,7 +271,7 @@ def test_otlp_outage_does_not_prevent_effect_commit() -> None:
 
 def test_diagnostics_payload_is_not_emitted_by_live_probe() -> None:
     """The live acceptance path has no raw payload or credential in its JSON output."""
-    from poc03_trace import diagnostics
+    from telemetry.propagation import diagnostics
 
     rendered = diagnostics(
         trace_id="4bf92f3577b34da6a3ce929d0e0e4736",

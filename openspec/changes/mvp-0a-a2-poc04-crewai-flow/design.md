@@ -4,7 +4,7 @@
 
 POC01 provides the Outbox compatibility boundary, POC02 provides the real
 FastStream manual-ACK/InBox boundary, and POC03 provides trace propagation and
-Jaeger evidence. This change is a test-only vertical proof for the mandatory
+Jaeger evidence. This change is an isolated vertical proof with reusable Flow source in the backend for the mandatory
 0A CrewAI boundary; production worker and domain implementation remain later
 packages.
 
@@ -27,8 +27,10 @@ packages.
 - Use a minimal CrewAI Flow with a Python method/tool as the only execution
   step. This proves the framework seam while making network calls impossible in
   the acceptance path.
-- Keep the harness test-owned and isolated, reusing the POC02 FastStream and
-  PostgreSQL transaction patterns rather than changing production modules.
+- Keep only the harness and test fixtures test-owned and isolated. Import the real
+  Flow from `backend/diagnostics/flow.py` and use the POC02 transaction patterns.
+  Reusable tracing helpers are in `backend/telemetry/propagation.py`.
+  No fallback fake CrewAI or Pydantic runtime.
 - Use a bounded async timeout around the Flow and fixed sanitized error codes;
   exporter/trace failure must not change database or ACK correctness.
 - Persist step evidence and result in one short transaction, then invoke manual
@@ -47,6 +49,6 @@ packages.
 
 ## Migration Plan
 
-No production migration. Archive the change only after independent code,
+No production migration. Runtime image composition and application worker wiring remain dependent packages. Archive the change only after independent code,
 security, and integration review PASS; then use its capability spec as the
 contract for the A3 worker package.

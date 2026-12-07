@@ -7,7 +7,7 @@ import json
 import pytest
 
 from poc03_harness import check_runtime
-from poc03_trace import (
+from telemetry.propagation import (
     CORRELATION_HEADER,
     TRACEPARENT_HEADER,
     diagnostics,
