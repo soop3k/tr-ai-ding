@@ -1,5 +1,5 @@
 # Bramki PoC
-PoC w docelowym repo jako testy integracyjne, przed zależną implementacją. Każdy raport: wersje lockfile, środowisko, polecenia, wynik PASS/FAIL, dowody log/trace, ograniczenia i rekomendacja. Nie zmieniaj zatwierdzonej architektury bez zgody użytkownika.
+PoC w docelowym repo: minimalny rzeczywisty komponent w module runtime oraz test integracyjny sprawdzający go przed zależną implementacją. Nie implementować docelowego Outbox/Inbox/Flow/tracing w tests ani kopiować ich po PoC; rozszerzać zweryfikowany kod. Test harness zawiera wyłącznie izolację i eksperymenty nieprzeznaczone do runtime. Używać natywnych narzędzi instalacji/locków i rzeczywistych usług, bez własnych walidatorów hashy i parserów wersji. Każdy raport: wersje lockfile, środowisko, polecenia, wynik PASS/FAIL, dowody log/trace, ograniczenia i rekomendacja. Nie zmieniaj zatwierdzonej architektury bez zgody użytkownika.
 
 | ID | Weryfikacja | PASS |
 |---|---|---|

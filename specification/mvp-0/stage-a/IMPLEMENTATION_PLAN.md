@@ -1,17 +1,21 @@
-# Plan 0A — pakiety przyrostowe
+# Plan 0A — działająca aplikacja od pierwszego przyrostu
 
-| ID | Zakres wspólnych pakietów | Zależności | Wynik |
+Restart implementacji: nie odtwarzać poprzedniego scaffold/validatorów. Zachować zatwierdzone technologie, kontrakty, kryteria odbioru i wymagane PoC. P0–P8 pozostają identyfikatorami obszarów; poniższa kolejność dotyczy przyrostów 0A.
+
+| ID | Zakres | Zależności | Obserwowalny wynik |
 |---|---|---|---|
-| A0 | P0: skeleton, lockfiles, Compose, Taskfile i konfiguracja testów | — | Build/checks |
-| A1 | P1: PostgreSQL, Kafka, DRF, health, proxy | A0 | Izolowany startup |
-| A2 | P2: podstawowe POC01–04 | A1 | Dowody atomicity, dedup, ack, Flow i trace |
-| A3 | P3/P4: minimalne jobs, outbox/inbox, worker i Flow | A2 | Trwały wynik, podstawowy retry/timeout i bezpieczeństwo prób |
-| A4 | P5: create/status/result REST i kontrakty dla zakresu | A3 | Rzeczywiste endpointy |
-| A5 | P6: prosty React diagnostic UI | A4 | Polling i wynik |
-| A6 | P7: podstawowa korelacja OTel/Jaeger | A2–A4 | Trace end-to-end |
-| A7 | Regresja 0A, dowody i odbiór | A3–A6 | Kryteria 0A |
+| A0 | Minimalny React/Vite AppShell, Django/DRF health, Compose/proxy, niezbędne lockfiles i Taskfile | — | Uruchomiona strona odczytuje rzeczywisty health z Django przez proxy |
+| A1 | PostgreSQL, migracje/readiness, Kafka, minimalna konfiguracja usług | A0 | Działający stos z DB i brokerem; UI nadal działa |
+| A2 | Przyrostowe POC01–04 w modułach runtime, z izolowanymi testami rzeczywistych granic | A1 | Dowody atomicity, dedup, ack, Flow i trace; kod wielokrotnego użytku w backend |
+| A3 | Minimalne jobs, outbox/inbox, worker i Flow; użyć zweryfikowanych komponentów A2 | A2 | Trwały wynik, podstawowy retry/timeout i bezpieczeństwo prób |
+| A4 | Create/status/result REST i kontrakty | A3 | Rzeczywiste endpointy |
+| A5 | React diagnostic UI, rzeczywiste akcje i polling | A4 | Użytkownik tworzy job i widzi wynik |
+| A6 | Podstawowa korelacja OTel/Jaeger | A2–A4 | Trace end-to-end |
+| A7 | Regresja 0A, dowody i odbiór | A3–A6 | Wszystkie kryteria 0A |
 | AFR | Agent Framework Review | A7 | Jawna akceptacja przed 0B |
 
-A2 może dzielić PoC na odrębne zmiany w zależności od kontraktów; każde konieczne PoC musi przejść przed zależnym kodem. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów. Każda zmiana ma OpenSpec i plan z G1/G2 (łączna akceptacja w FAST/STANDARD, osobna w STRICT wg polityki Lean), niezależne testy/code review i security review wg ryzyka i wymagań oraz QG-1/QG-2. Zachowuj istniejącą implementację. Przed pierwszym wykonaniem zapisz identyfikator sesji Codexa i bazową rewizję; nie wymagaj nowego systemu logowania.
+A0: utworzyć rzeczywisty kod React i Django w pierwszym pakiecie. Nie kończyć go na katalogach, konfiguracji lub testach struktury. Native package managers generują i instalują lockfiles; standardowe build/health/checks potwierdzają działanie. Nie pisać własnych parserów hashy, walidatorów zależności ani testów samych narzędzi. Wymagane kontrole wykonywać w odpowiednim zakresie, nie powtarzać poprawnych wyników bez zmiany wejść.
 
-A0: zintegrować istniejący scaffold z Go Task v3 wg [kontraktu runnerów](../../../tasks/README.md). Zweryfikować i zastąpić istniejące targety Makefile bez utraty funkcji, wykonać rzeczywiste build/checks dla zakresu A0, nie uruchamiać niezaimplementowanych testów jako PASS.
+A2: każda niezbędna część PoC musi przejść przed zależną implementacją; minimalny rzeczywisty komponent będący przedmiotem PoC powstaje w docelowym module aplikacyjnym. Testy importują go lub uruchamiają przez realny interfejs. Wyłącznie izolowane eksperymenty nieprzeznaczone do reuse mogą pozostać w harnessie, nie jako dowód funkcjonalności. Po PASS użyć komponentu w A3/A6 zamiast pisać go drugi raz. A5/A6 mogą być równoległe po ustabilizowaniu kontraktów.
+
+Każda zmiana ma OpenSpec i plan, G1/G2 zgodnie z Lean, niezależne testy/review oraz QG-1/QG-2. Zakres obowiązkowych kryteriów, coverage i security bez zmian. Zapisz identyfikator sesji Codexa i bazową rewizję; nie twórz dodatkowego logowania. Jeden branch implementacyjny dla całego MVP, bez automatycznych branchy per PoC/feature; parent kontroluje Git i zatwierdzone merge.
