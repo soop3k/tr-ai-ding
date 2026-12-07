@@ -1,4 +1,6 @@
 model_reasoning_effort = "medium"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
 
 [agents]
 max_threads = 6
