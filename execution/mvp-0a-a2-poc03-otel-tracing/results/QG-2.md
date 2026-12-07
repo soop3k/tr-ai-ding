@@ -2,8 +2,7 @@
 
 Verdict: PASS
 
-Integrated revision: `b8cbea0` plus the final observer transaction-boundary
-correction, to be recorded in the next commit.
+Integrated revision: `b2261b4`.
 
 Evidence:
 
