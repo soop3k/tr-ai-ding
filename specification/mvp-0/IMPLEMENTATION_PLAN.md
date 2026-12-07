@@ -1,11 +1,11 @@
 # Plan implementacji dla agentów
-Wykonuj kolejno, małe PR/commity, nie zaczynaj kolejnego MVP. Wszystkie prace na zatwierdzonym monorepo. Przed każdą zmianą: przeczytaj DECISIONS i kontrakty, sprawdź istniejący kod, przygotuj plan, testy i kryteria. OpenSpec change per pakiet lub zgodnie z ustalonym workflow. Brak automatycznego push/deploy bez intencji użytkownika.
+Wykonuj przyrostowo wg planu 0A/0B, małe logiczne commity na jednym branchu MVP, nie zaczynaj kolejnego MVP. Wszystkie prace na zatwierdzonym monorepo. Przed każdą zmianą: przeczytaj DECISIONS i kontrakty, sprawdź istniejący kod, przygotuj plan, testy i kryteria. OpenSpec change per pakiet lub zgodnie z ustalonym workflow. Brak automatycznego push/deploy bez intencji użytkownika.
 
 | Pakiet | Zadania | Zależność | Odbiór |
 |---|---|---|---|
-| P0 | repo, AGENTS.md, struktura, lockfiles, Docker skeleton, env example, Taskfile, lint/test runners | brak | build + minimalne checks |
+| P0 | Minimalny działający React + Django health przez proxy, Docker, env, lockfiles i niezbędne runnery | brak | rzeczywista strona i HTTP + native build |
 | P1 | PostgreSQL, Kafka KRaft, Django DRF, health, migration readiness, reverse proxy skeleton | P0 | isolated startup |
-| P2 | POC01 i POC02; adapter Outbox, FastStream, DB, retry/ack; POC03 tracing propagation; POC04 CrewAI Flow | P1 | raport PASS albo stop/approval |
+| P2 | POC01–04: minimalne docelowe moduły runtime Outbox, FastStream, Inbox, tracing, CrewAI; testy integracyjne ich rzeczywistego zachowania | P1 | raport PASS albo stop/approval |
 | P3 | Domain/application jobs, UoW, repositories, migrations, Inbox, HTTP idempotency | P2 | unit+integration T01–T07 |
 | P4 | system commands/events, CrewAI Flow, worker policies, heartbeat/lease/fencing, maintenance/retention | P3 | T08–T10,T13,T19 |
 | P5 | REST contracts, CSRF/Origin, Swagger, generated TS, health/links | P3/P4 | T11,T12,T21 |
