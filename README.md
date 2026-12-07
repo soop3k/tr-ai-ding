@@ -34,8 +34,7 @@ The platform provides decision support, portfolio monitoring, risk management an
 | AI tasks | CrewAI Crews |
 | Deployment | Docker Compose, Nginx |
 | Observability | OpenTelemetry, Jaeger, Prometheus, Grafana, Loki |
-| Testing | pytest, Testcontainers, BDD, Vitest, Playwright |
-| Development task runner | Go Task (Taskfile) |
+| Testing | pytest, Testcontainers, BDD, Playwright |
 
 ## Repository Structure
 
@@ -57,8 +56,6 @@ traiding/
 │   └── agents/
 ├── AGENTS.md
 ├── README.md
-├── Taskfile.yml
-├── tasks/
 ├── compose.yml
 └── .env.example
 ```
@@ -199,7 +196,7 @@ npm audit --include=dev --include=optional
 
 ## Development
 
-Development follows approved product specifications and implementation change documents. Use `task --list-all` to discover backend, frontend, Docker, testing and quality commands. See [task runner integration](tasks/README.md). Application checks require the corresponding container services and package scripts to be implemented.
+Development follows approved product specifications and implementation change documents.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 

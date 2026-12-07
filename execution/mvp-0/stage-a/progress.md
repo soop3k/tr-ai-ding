@@ -1,5 +1,10 @@
 # Progress — MVP-0A
 
+Current authoritative reconciliation: [overall progress](../progress.md), 2026-12-07. The older A0-only status and invalid PASS WITH DOCUMENTED LIMITATIONS below are historical, not current gate evidence. A0/A1 were subsequently integrated; A2 remains incomplete, A3–A7 and AFR pending. No new runtime tests executed in this correction.
+
+## Historical record
+
+
 Current phase / active branch / base SHA: G2 preparation / main / a44394b
 G1 spec approval reference: APPROVED by user text `aprooved`, 2026-12-04
 G2 plan approval reference: PENDING

@@ -1,0 +1,32 @@
+# PyPI wheels for the linux/amd64 CPython 3.12 POC02 check image.
+
+# aiokafka-0.15.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+aiokafka==0.15.0 \
+    --hash=sha256:79a7b0110e377faf1932d91bea1f442d18e769241809a0b25df88552ad82a3b1
+# annotated_types-0.8.0-py3-none-any.whl
+annotated-types==0.8.0 \
+    --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
+# anyio-4.16.0-py3-none-any.whl
+anyio==4.16.0 \
+    --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
+# fast_depends-3.0.11-py3-none-any.whl
+fast-depends==3.0.11 \
+    --hash=sha256:5c6f2f448e013d7f6555ba1cff27d4c913a4954675631183b48f57411b5566a1
+# faststream-0.7.9-py3-none-any.whl
+faststream[kafka]==0.7.9 \
+    --hash=sha256:63f3375c7450f91fc97748996a49c966f7933c74f0814a4657ddf6dee5ec0401
+# idna-3.21-py3-none-any.whl
+idna==3.21 \
+    --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
+# pydantic-2.14.4-py3-none-any.whl
+pydantic==2.14.4 \
+    --hash=sha256:653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc
+# pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+pydantic-core==2.50.5 \
+    --hash=sha256:470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d
+# typing_extensions-4.16.0-py3-none-any.whl
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+# typing_inspection-0.4.5-py3-none-any.whl
+typing-inspection==0.4.5 \
+    --hash=sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39

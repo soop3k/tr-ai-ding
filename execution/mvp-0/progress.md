@@ -1,5 +1,104 @@
 # Progress — MVP-0
 
+## Current reconciliation — 2026-12-07
+
+Source snapshot: active PoC branch `72db3831eb2aa79d5314400670d2deaf35b984a0`; main snapshot `5cb2536bb918fe46cdc2b37216e3d7784c039abd`. This reconciliation supersedes the older phase/status summaries below, not their historical approvals or evidence. No new runtime tests were executed in this correction.
+
+| Package | State | Actual delivery / next action |
+|---|---|---|
+| A0 | COMPLETED (historical integrated foundation) | Existing scaffold on main; do not repeat unless affected mandatory evidence requires it. |
+| A1 | COMPLETED (historical integrated runtime substrate) | Django health, PostgreSQL/Kafka/ingress; archived and merged via PR #12. Historical tests not rerun here. |
+| A2 | IN_PROGRESS | POC01–03 historical proof reports; POC04 incomplete. Proofs are not runtime feature delivery. Reverify changed source/runner inputs before gate. |
+| A3 | PENDING | Production jobs, Outbox/Inbox, worker and Flow composition, dependency locks and migrations. |
+| A4 | PENDING | Production create/status/result REST endpoints and contracts. |
+| A5 | PENDING | Actual React application, API integration and observable result. |
+| A6 | PENDING | Runtime telemetry integration and trace evidence. |
+| A7 | PENDING | Integrated regression and acceptance. |
+| AFR | PENDING | Framework review after A7; explicit acceptance before 0B. |
+| B0–B6 | PENDING | Blocked by AFR/stage acceptance; no 0B implementation. |
+
+### A2 correction
+
+- POC01: historical compatibility proof PASS reported; probe repository/database/broker are test harnesses, not delivered runtime Outbox.
+- POC02: historical archived proof; InboxAdapter contains generated test schema/effects/inspection APIs. Keep harness isolated; implement reusable Inbox persistence in A3 using approved Django UoW/migrations and verified atomicity semantics, not by moving test schema creation into production.
+- POC03: extracted reusable W3C propagation and diagnostics to `backend/telemetry/propagation.py`; tests import it. Historical archived proof preserved; current POC03 evidence requires rerun (NOT_RUN).
+- POC04: extracted real Flow to `backend/diagnostics/flow.py`, removed fallback fake Flow/Pydantic, updated test imports and isolated runner. P04.1 historical dependency compatibility evidence preserved; P04.2 current verification NOT_RUN; P04.3–P04.5 incomplete. No QG-2 PASS. Runtime dependencies/image composition and production worker remain A3, not delivered by extraction.
+- Existing POC04 G1/G2 approved test-only paths. User requested production code correction; source placement and runner inputs changed, so the exact revised plan/affected artifact approval must be reconciled before further implementation or archive. Do not silently reuse old hashes.
+- Next: integrate latest main framework without overwriting user config/work, reconcile scope and approvals, rerun affected POC03/P04 checks with real dependencies, finish only required POC04 integration, then move immediately to A3 production code. Do not add more speculative tests or validators.
+
+## Historical records (preserved)
+
+
+## Resume reconciliation — 2026-12-06
+
+- Actual integrated revision: `main` at `HEAD` (resolve with `git rev-parse HEAD` at gate execution).
+- A0/P0 foundation and A1 runtime substrate are present, but full 0A is not implemented.
+- Historical A1 QG-2 evidence is bound to older revisions and must not be reused as current-revision evidence without reconciliation under the current quality-gate policy.
+- `task --list-all` is available; Docker checks require the authorized Docker group path when the shell is not in the active group.
+- The approved Agent Framework Review specification exists at `specification/mvp-0/stage-a/AGENT_FRAMEWORK_REVIEW.md`; its acceptance still follows 0A completion.
+- Existing untracked execution artifacts are preserved and are not treated as authoritative integrated evidence.
+
+## Next approved planning package
+
+- Change: `mvp-0a-a2-poc01-outbox-compatibility`.
+- Scope: POC01 only — Django/PostgreSQL transaction atomicity, approved Outbox compatibility, acknowledgement ordering, crash-after-ack duplicate safety, metadata preservation, and immediate bounded retry without delayed scheduling.
+- OpenSpec status: all four planning artifacts complete; strict validation PASS.
+- Artifact SHA256:
+  - `proposal.md`: `219aa6af74e44b562b7242e4093ec67de292e4e0d6d6329ab73daa7bcbadb93e`
+  - `specs/transactional-outbox/spec.md`: `d0014701eb03c74db1d16348ab65be35fb42ddb3d2b2320808bd50eea3de9ad0`
+  - `design.md`: `45cd0dba7fcdec53d52849fdb0dcbb74a58e7c9e398d7aafc1b324ebb742cdcf`
+  - `tasks.md`: `8fdd6fbc334a99a26c0631f4c089892c37d97306553ad32225ba77b56f349bac`
+- G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- No implementation is authorized until this exact artifact set is approved, followed by a separate G2 detailed-plan approval.
+
+## A2-P01 G2 plan
+
+- Detailed plan: `execution/mvp-0a-a2-poc01-outbox-compatibility/implementation-plan.md`.
+- Task context: `execution/mvp-0a-a2-poc01-outbox-compatibility/tasks/P01/context.md`.
+- Superpowers plan: `docs/superpowers/plans/2026-12-06-mvp-0a-a2-poc01-outbox-compatibility.md`.
+- SHA256:
+  - implementation plan: `6e47007edd2c459fb230cab9adf7b2e74cc8c4bb9fa649ed8c7f61229e5e9857`
+  - task context: `be64ee8b0c6eb507c155d87cfaa6a138b3f88f48a5f265a88a1b99f52c0f6384`
+  - Superpowers plan: `29290b62313a0f0400dfac2bc63393b628ee25a0d740f986abd074365f97a407`
+- G2 detailed-plan approval: PENDING.
+- Implementation, dependency installation, and specialist execution are paused until exact G2 approval.
+
+## A2-P01 implementation pause — 2026-12-06
+
+- G2 approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- P01.1 started with Python 3.12.16 and temporary venv `/tmp/poc01-venv`.
+- `python-outbox-core==0.1.0`, `psycopg==3.3.9`, and `pytest==9.2.0` installed in the temporary environment.
+- Environment test added at `tests/poc01/test_environment.py` and independently rerun.
+- Result: **BLOCKED** — PostgreSQL `127.0.0.1:5432` connection refused; Docker daemon access denied at `/var/run/docker.sock`.
+- P01.1 harness is complete; its environment and contract tests run against the temporary PostgreSQL container.
+- POC01 contract revised by explicit user decision: delayed retry and `available_at` are removed from MVP-0 while retaining `python-outbox-core==0.1.0`.
+- P01.2 onward may resume against the revised immediate-retry contract; no replacement queue or scheduler may be added.
+- POC01 QG-1/QG-2: **PASS** at exact `HEAD`; 19 PostgreSQL tests pass, independent code/security reviews pass, and production publisher controls remain deferred to A3.
+
+## Next package — POC02
+
+- Change: `mvp-0a-a2-poc02-faststream-inbox`.
+- Scope: real FastStream/Kafka consumer, PostgreSQL Inbox deduplication, commit-before-ACK, redelivery/restart/rebalance, stale-generation no-op, bounded immediate retry, and safe invalid-envelope disposition.
+- Explicit exclusions: delayed retry, `available_at`, DLQ, Celery, Redis, replacement queues, and production worker implementation.
+- OpenSpec strict validation: PASS.
+- Artifact SHA256:
+  - `proposal.md`: `5a302035a69ae8700b4dc0185ec1e97e81f107f9df76dbe3bbc019961ae30c39`
+  - `specs/faststream-inbox-consumer/spec.md`: `a97d53cfe24dcac46e9cf1b350150129ced71c35f1ad995801eb6e7ed75cacea`
+  - `design.md`: `3b0c51fe2e17c86b38da322a23d0a2f5333f5f04c9626a460bdc698ef59d4f66`
+  - `tasks.md`: `35e6376e287a69913b62a30e1d8502e3475950d8dd341e8a33f5edc2c092d7a6`
+- G1 specification approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- No POC02 code or dependencies have been added.
+
+## POC02 G2 plan
+
+- Base revision: `ad207136569e19832cf1789de6f8b83ccdb183e8`.
+- Detailed plan: `execution/mvp-0a-a2-poc02-faststream-inbox/implementation-plan.md`.
+- Task context: `execution/mvp-0a-a2-poc02-faststream-inbox/tasks/P02/context.md`.
+- Plan SHA256: `6761cf72d6992c0729dc1072b74b9d0a39a172e3aad361484db17b950b38fceb`.
+- Context SHA256: `bf126d597a5020853ecc41697cc2c289cd3c347c2b5851c7400fa5181af12673`.
+- G2 detailed-plan approval: APPROVED — user text `potwierdzam`, 2026-12-06.
+- Implementation may proceed under the approved owned-path plan.
+
 ## Current state
 
 - Phase: A1 runtime substrate correction and QG-2 re-verification.
