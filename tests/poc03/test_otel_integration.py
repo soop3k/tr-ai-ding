@@ -88,6 +88,9 @@ class AckEvidence:
     async def ack(self, message: KafkaMessage) -> None:
         self.visibility = self.snapshot()
         self.events.append("outbox-inbox-effect-visible")
+        # The observer SELECT opens an implicit transaction; close it before
+        # awaiting broker ACK so the evidence path mirrors the real boundary.
+        self.observer.rollback()
         await message.ack()
         self.ack_elapsed = time.monotonic() - self.started
         self.events.append("ack")

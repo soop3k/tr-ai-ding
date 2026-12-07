@@ -15,7 +15,7 @@
 
 - [x] 3.1 Run the complete POC03 suite against real Kafka, PostgreSQL, and Jaeger with compile/lint/dependency checks and strict OpenSpec validation.
 - [x] 3.2 Write the exact-revision result report with image/dependency provenance, trace evidence, commands, limitations, and 0B deferrals.
-- [ ] 3.3 Complete independent code, security, and trace/E2E review; record QG-1/QG-2 PASS before any dependent production package.
+- [x] 3.3 Complete independent code, security, and trace/E2E review; record QG-1/QG-2 PASS before any dependent production package.
 
 ## Workflow follow-up
 
