@@ -1,6 +1,6 @@
 # Decyzje MVP-1 — warsztat 2026-12-07
 
-Status: 50 decyzji produktowych zatwierdzonych w warsztacie. Szczegółowe propozycje kontraktów i techniczne wartości domyślne w pozostałych dokumentach wymagają uzgodnienia w istniejącym procesie G1/G2. To nie jest zgoda na implementację, merge ani deployment. Numeracja 1.01–1.50 odnosi się do warsztatu i zastępuje wcześniejszą roboczą tabelę 1-01–1-05; wcześniejszy zatwierdzony kierunek CrewAI i monitoringu zachowany.
+Status: 50 decyzji produktowych zatwierdzonych w warsztacie. Szczegółowe propozycje kontraktów i techniczne wartości domyślne w pozostałych dokumentach wymagają uzgodnienia w istniejącym procesie uzgodnienia OpenSpec i planu. To nie jest zgoda na implementację, merge ani deployment. Numeracja 1.01–1.50 odnosi się do warsztatu i zastępuje wcześniejszą roboczą tabelę 1-01–1-05; wcześniejszy zatwierdzony kierunek CrewAI i monitoringu zachowany.
 
 | ID | Opcja | Zatwierdzona decyzja |
 |---|---|---|
