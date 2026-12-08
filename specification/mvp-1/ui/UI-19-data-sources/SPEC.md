@@ -3,7 +3,7 @@
 /settings/sources; dark/PL/compact/fixed zgodnie z [UI_COMMON.md](../../../UI_COMMON.md). Decyzja 1.43 A: minimalna lista źródeł, status dostępności i test połączenia. Konfiguracja wyłącznie .env (1.10). Nie implementować konfiguratora, edycji kluczy, włączania/wyłączania, dashboardu statystyk providerów ani ręcznego importu w UI-19. Import jest w UI-16.
 
 ## Układ i akcje
-Tabela Yahoo Finance i Twelve Data: nazwa, status UP/DOWN/DEGRADED/UNKNOWN/NOT_CONFIGURED (finalny enum do G1), czas ostatniego sprawdzenia, sanitized krótki komunikat, przycisk „Testuj połączenie”. Brak testu = UNKNOWN, nie UP. Stary wynik oznaczony stale. Status rzeczywistej integracji nie gwarantuje pokrycia wszystkich instrumentów/interwałów. Brak klucza lub wyłączone źródło jawny; nie ujawniaj sekretu ani jego fragmentu. Brak edycji. Możliwość przejścia do job detail UI-16 po uruchomieniu testu.
+Tabela Yahoo Finance i Twelve Data: nazwa, status UP/DOWN/DEGRADED/UNKNOWN/NOT_CONFIGURED (finalny enum do uzgodnienia w OpenSpec), czas ostatniego sprawdzenia, sanitized krótki komunikat, przycisk „Testuj połączenie”. Brak testu = UNKNOWN, nie UP. Stary wynik oznaczony stale. Status rzeczywistej integracji nie gwarantuje pokrycia wszystkich instrumentów/interwałów. Brak klucza lub wyłączone źródło jawny; nie ujawniaj sekretu ani jego fragmentu. Brak edycji. Możliwość przejścia do job detail UI-16 po uruchomieniu testu.
 
 | Akcja | Kontrakt |
 |---|---|
