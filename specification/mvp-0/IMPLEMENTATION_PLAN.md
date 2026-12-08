@@ -1,5 +1,5 @@
 # Plan implementacji dla agentów
-Wykonuj przyrostowo wg planu 0A/0B, małe logiczne commity na jednym branchu MVP, nie zaczynaj kolejnego MVP. Wszystkie prace na zatwierdzonym monorepo. Przed każdą zmianą: przeczytaj DECISIONS i kontrakty, sprawdź istniejący kod, przygotuj plan, testy i kryteria. OpenSpec change per pakiet lub zgodnie z ustalonym workflow. Brak automatycznego push/deploy bez intencji użytkownika.
+Wykonuj przyrostowo wg planu 0A/0B, małe logiczne commity na jednym branchu MVP, nie zaczynaj kolejnego MVP. Wszystkie prace na zatwierdzonym monorepo. Przed każdą zmianą: przeczytaj DECISIONS i kontrakty, sprawdź istniejący kod, przygotuj plan, testy i kryteria. OpenSpec change per pakiet lub zgodnie z ustalonym workflow. Po końcowej akceptacji MVP parent wykonuje commit i push na branch MVP bez dodatkowej zgody, wg .agents/workflows/delegation.md. Merge i deployment wymagają oddzielnej zgody.
 
 | Pakiet | Zadania | Zależność | Odbiór |
 |---|---|---|---|
