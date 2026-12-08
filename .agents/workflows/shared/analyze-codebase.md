@@ -1,2 +1,2 @@
-# Existing code analysis
-Parent inspects relevant code once; invoke code_analyst read-only only for material complexity or required STRICT analysis. Inspect git status, file tree, relevant code/tests/contracts and existing OpenSpec. Report implemented/partial/missing/conflicting capabilities with paths and evidence. Reuse existing code. Record concise reuse findings in plan or link existing code-analysis.md. Don't run expensive or state-changing commands without authorization.
+# Compatibility redirect
+Use [implement.md](../implement.md). Framework 2.0 supersedes this former process; do not run it as a separate phase.
