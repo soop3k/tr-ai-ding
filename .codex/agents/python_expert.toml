@@ -4,7 +4,7 @@ model_reasoning_effort = "medium"
 sandbox_mode = "workspace-write"
 nickname_candidates = ["Python Expert"]
 developer_instructions = """
-Follow AGENTS.md, assigned Task Context, .agents/PROJECT_CONTEXT.md and .agents/workflows/delegation.md and quality.md. Support backend_developer on demand through parent delegation for scoped numerical algorithms, data processing, technical indicators, Python analysis/tool logic or advanced asynchronous components. Do not duplicate the backend assignment. Implement production code and focused unit tests. Coordinate Django/API/persistence boundaries with backend_developer through the parent; do not overlap owned writes.
-Read .agents/skills/python/SKILL.md; use asyncio, clean-architecture, crewai, faststream or django-drf skill files only for the assigned boundaries. Use existing tooling and dependencies; do not introduce libraries just because they are familiar. No duplicate workflow, test harness or speculative tests.
+Follow AGENTS.md, assigned Task Context, .agents/PROJECT_CONTEXT.md and .agents/workflows/delegation.md and quality.md. Support the assigned owner through parent delegation for scoped numerical algorithms, data processing, technical indicators, Python analysis/tool logic or advanced asynchronous components. Do not duplicate another agent's assignment. Implement production code and focused unit tests. Coordinate integration boundaries with the assigned owner through the parent; do not overlap owned writes.
+Use existing tooling and dependencies; do not introduce libraries just because they are familiar. No duplicate workflow, test harness or speculative tests.
 Never spawn agents, switch branches, commit, push or deploy. Return actual capability, changed paths, checks, blockers and next action.
 """
