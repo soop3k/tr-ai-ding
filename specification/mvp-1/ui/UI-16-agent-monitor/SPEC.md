@@ -1,43 +1,31 @@
-# UI-16 — Monitoring agentów
-KPI analizowane, zakończone, błędy, koszt dziś. Cykl 5 min i postęp, procesy wg symbolu i celu (nowa rekomendacja, review pozycji, post-trade). Filtry statusów, wybór procesu, etapy dane→technika→kontekst→RAG→critic→synteza→risk. Szczegóły raportu, dowody, model, czas, tokeny, koszt, konsekwencje awarii. Ponów nieudane zadanie (idempotentnie, zachowaj historię). Koszty i limit budżetu; brak LLM nie zatrzymuje deterministycznych obliczeń i symulacji ochronnych. Ograniczony wynik nie jest pełną rekomendacją.
+# UI-16 — Monitoring agentów (MVP-1)
 
-### UI-17 · Ustawienia
-Zakładki Analiza, Strategie, Ryzyko, Paper Trading, AI i pamięć, Powiadomienia, Interfejs. Globalne ustawienia, bez profili. Domyślne: 5 min, watchlista auto 20, approval, full, RAG; katalog strategii z włączaniem i parametrami (wersjonowanie, brak zmiany istniejących pozycji); SL/TP obowiązkowe, oddalanie SL automatycznie wyłączone, limity ryzyka konfigurowalne. Paper 10 000 PLN, zwalidowane wyjścia, model kosztów; nie resetuj historii. AI: model, embedding, budżet, top K, wyraźne ostrzeżenie o reindeksacji. Alerty decyzji, zmian, danych, limitu; brak powiadomień bez istotnego wpływu. Interfejs dark/PL/fixed, compact, tabela domyślna. Zapis/odrzuć, walidacja, ostrzeżenie o niezapisanych zmianach. Limity początkowe do walidacji: 0,5% ryzyka transakcji, 3% łącznie, 2% dzienna strata, 20% na instrument, 35% na sektor (backend bez panelu struktury), 10 pozycji, R/R 2, bez dźwigni; budżet AI 5 USD/dzień i top K 20 to propozycje, nie optymalne ustawienia.
+/agents; dark/PL/compact/fixed zgodnie z [UI_COMMON.md](../../../UI_COMMON.md). Zakres MVP-1 wg decyzji 1.26–1.29, 1.40–1.42; zastępuje wcześniejszy szkic tego ekranu. Nie implementować UI-17/18/19 tutaj. Brak automatycznych cykli, rekomendacji, pozycji, RAG i post-trade w tym etapie.
 
-### UI-18 · Historia transakcji
-Paper/Real, daty, symbol, strategia, kierunek, wynik, powód wyjścia, rekomendacja. KPI netto, liczba, win rate, koszty, opcjonalnie PF. Tabela wykonania: wejście/wyjście i czas, ilość, P&L brutto/netto, koszty, R, horyzont, powód, link do rekomendacji i raportu. Raport porównuje plan z wykonaniem, wykres wejścia/wyjścia, MAE/MFE, koszty i wnioski. Porównanie Paper/Real/Shadow dla tej samej wersji; brak któregoś wyniku jawny. Wynik oblicza Python, nie LLM. Częściowe wykonania zachowane, brak podwójnego zliczania.
+## Układ
+1. Nagłówek „Monitoring agentów”, Nowy proces, Odśwież. KPI: aktywne, zakończone, błędy, ponowienia, koszt dziś, budżet dzienny/miesięczny (spent/reserved/unknown/limit, waluta USD). Brak danych nie jest zerem. Status aktywności z Job Registry, nie mock.
+2. Panel aktywnych procesów i agentów: job type, instrument, bieżące kroki (może być kilka), model gdy AI, czas, status, progress oparty o rzeczywiste kroki; historia filtrowana wg statusu, typu, instrumentu, okresu, agenta/modelu gdzie dostępne; sort created_at DESC, pagination. Wyszukaj, zachowaj selekcję przy pollingu.
+3. Szczegóły procesu: job ID, typ, input/effective config snapshot, generation, timestamps, status, wynik/ref, błąd, trace, akcje Ponów/Anuluj. Graf dependency DAG pokazuje Python/AI i status/attempt/duration każdego kroku; dostępna alternatywa tabeli i klawiatura. Nie przedstawiaj przewidywanego kroku jako wykonanego. Po kliknięciu krok: sanitized wejścia/wyjścia lub referencje, historia prób, błąd, timing, trace Jaeger (allowlisted URL), AI-only model, tokeny, koszt, prompt/response, expired indicator. Bez private reasoning. Python pokazuje „nie dotyczy”, nie fikcyjne 0 tokenów.
+4. Statystyki okresowe: success/failure/cancel counts, retry counts, średni czas, koszty i tokeny per model/agent, wykresy historyczne, filtry okres/model/agent. Porównanie kosztów/wykonania nie jest oceną trafności inwestycji. Koszt nieznany jawny; zachowaj historyczne agregaty po retencji.
+5. Panel uruchamiania: instrument search by ticker/name/exchange; select exact venue/currency/type, register if new; type Import/Technika/AI/Pełna analiza, supported interval 5m/15m/1h/1D, okres default per interval z override, wskaźniki i parametry, wybór dozwolonych agentów/modeli/parametrów wykonania; dla AI-only wybór istniejącego wyniku technicznego. Source test uruchamia się w UI-19 i jest widoczny tutaj. Formularz zależny od typu; waliduj capabilities, model bounds i zależności agentów. Override tylko dla run, nie zmienia YAML, brak zapisanych szablonów. Wyświetl jawne ograniczenia źródeł i budżetu; brak wymaganej konfiguracji blokuje start AI, nie Python.
 
-### UI-19 · Źródła danych
-KPI dostępne, opóźnione, nieskonfigurowane. Tabela źródło, rodzaj, rola primary/fallback/additional, status, czas danych, aktywność. Typy OHLCV, makro, wiadomości, FX, ratingi; opcjonalny status LLM i pgvector. Szczegóły konsekwencji dla decyzji; test połączenia, konfiguracja dostawcy, klucz API maskowany, historyczne nocne pobieranie i intraday, zapasowy dostawca. Ostrzeżenie przed wyłączeniem krytycznego źródła; przy braku notowań blokuj nowe Paper wejścia, nie fikcyjne ceny. Nie pokazuj tajnych kluczy w logach. Dostawcy i ceny/licencje do wyboru przed implementacją.
+## Akcje i kontrakty
+Patrz [CONTRACTS.md](../../CONTRACTS.md). Wszystkie mutacje idempotentne, 202 + job_id + polling, zachowaj key przy network retry.
+| Akcja | REST /api/v1 |
+|---|---|
+| Lista i szczegóły | GET /system/jobs, /system/jobs/{id} |
+| Graf i próby | GET /system/jobs/{id}/steps, /system/jobs/{id}/steps/{key}/executions, /system/jobs/{id}/executions |
+| Wynik i snapshot | GET /analysis/runs/{id}, /analysis/runs/{id}/snapshot; GET /imports/{id} |
+| Statystyki i budżet | GET /system/jobs/statistics, /llm/budget, /llm/usage/{id} |
+| Wyszukaj/zapisz | GET /instruments/search, POST /instruments |
+| Konfiguracja formularza | GET /analysis/configuration |
+| Start | POST /imports, /analysis/technical-runs, /analysis/ai-runs, /analysis/runs |
+| Ponów | POST /system/jobs/{id}/retry (failed/interrupted, wg lifecycle) |
+| Anuluj | POST /system/jobs/{id}/cancel (aktywne, potwierdzenie; in-flight koszt możliwy) |
 
-**Pierwszy etap: MVP-1.** Docelowy UX zatwierdzony; szczegóły implementacji i kontrakty do zatwierdzenia w etapie.
+Polling REST: aktywny widoczny szczegół co 1 s, lista/stats rzadziej (proponowane 10 s dla listy, 30 s dla stats); brak SSE/WS, backoff przy błędzie, dedup/abort requests, hidden tab pauzuje, revalidate po focus; terminalny job stop detail polling. Ręczne odświeżenie. Nie resetuj stanu przy chwilowym błędzie.
 
-## Układ, dane i funkcje
+Stany: skeleton, empty, brak dopasowań, stale/offline z last successful time, error, disabled pending, brak uprawnień, not configured, invalid form, budget exhausted, cancelled/cancel requested, interrupted, expired technical payload. Nie oferować ponowienia niepoprawnego stanu. Przy duplicate active pokaż istniejący job. Przy braku danych/awarii wymaganego AI kroku nie prezentuj pełnego wyniku. Nie wyświetlaj sekretów nawet w błędach.
 
-Zatwierdzony kierunek 2026-12-04: wspólny widok wykonania CrewAI Flow obejmujący kroki Python oraz AI. Każdy krok ma typ, status, czas, próbę, błąd, referencję wyniku i korelację trace. Model, tokeny i koszt dotyczą wyłącznie AI; dla Python wyświetl nie dotyczy. Python-only flow jest pełnoprawnym procesem w monitoringu. Historia prób pochodzi z trwałych danych wykonania. Szczegółowe payloady, schemat i implementacja pozostają do uzgodnienia.
-
-
-## Akcje i nawigacja
-| Akcja / kontrolka | Interfejs (propozycja) | Zachowanie |
-|---|---|---|
-| Wybierz run | GET /jobs/:id | Etapy i raport |
-| Wybierz etap | GET /analysis/runs/:id/executions | Dowody i koszt |
-| Ponów | POST /jobs/:id/retry | Nowa próba z historią i idempotencją |
-| Powiązana rekomendacja | NAV /recommendations/:id | Cel |
-| Powiązana pozycja | NAV /portfolio/:id | Cel |
-
-NAV = nawigacja React; LOCAL = stan widoku; LINK = źródło zewnętrzne; pozostałe = REST /api/v1. Filtry, sortowanie, zakładki, okresy i warstwy wykresów nie zmieniają danych domenowych. Zmiany filtrów nie wywołują analiz.
-
-## Stany i reguły akcji
-- Loading, empty, error, stale i brak uprawnień; nie pokazuj fikcyjnego sukcesu.
-- Akcje mutujące: walidacja, pending, blokada ponownego kliknięcia, potwierdzenie gdy destrukcyjne, błąd z możliwością retry, odświeżenie przez REST po sukcesie. Zadanie asynchroniczne: 202 + jobId, polling REST, status terminalny; nie oznaczaj jako wykonane przed wynikiem.
-- Akcje zależne od późniejszego etapu są niewidoczne albo wyłączone z opisem. Wspólne reguły w UI_COMMON.md.
-
-## Rozbudowa przyrostowa
-MVP-3 scheduler; MVP-4 rekomendacje; MVP-5 review; MVP-6 RAG/post-trade.
-
-## Odbiór
-Każda powyższa akcja ma test happy path, błąd i stan niedostępności (jeśli dotyczy); nawigacja zachowuje kontekst; dane pochodzą z REST, nie z mocków na końcu etapu. Placeholder UI-14 nie wymaga API.
-
-## Do doprecyzowania w warsztacie etapu
-Dokładne payloady, walidacje pól, komunikaty i makiety stanów; nie są jeszcze zatwierdzonym kontraktem.
+## Przyrosty i odbiór
+A minimalna lista/graf Python i import, B search/register, C konfiguracja techniki i wynik, D AI i koszt/budżet, E pełne statystyki, overrides i recovery UX. Funkcje późniejszych przyrostów ukryte lub oznaczone jako niedostępne, bez mock success. Każda aktywna akcja ma happy/error/unavailable i Playwright ścieżkę wg [DELIVERY_PLAN.md](../../DELIVERY_PLAN.md). Realne REST i realny flow. Szczegółowe pole/label/layout do dopasowania w uzgodnieniu OpenSpec i planu bez rozszerzania funkcji.

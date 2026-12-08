@@ -1,25 +1,49 @@
-# Backend MVP-1 — szkic do uzgodnienia
+# MVP-1 — backend
 
-## Odpowiedzialność
-Adapter jednego dostawcy danych, router LLM, CrewAI Flow smoke workflow (Python-only oraz mieszany Python/AI), ręczny import i analiza integracyjna.
+Wymagania wynikają z [DECISIONS.md](DECISIONS.md). Kontrakty projektowe w [CONTRACTS.md](CONTRACTS.md), model logiczny w [DATABASE.md](DATABASE.md). Przed kodowaniem uzgodnić faktyczne repo MVP-0, bez przepisywania działającego kodu; zachować modularny monolit Django, porty/adapters, ręczne DI, Unit of Work, istniejące Job Registry, Outbox/Inbox, trace i security. Nie implementować poza zatwierdzonym zakresem OpenSpec i planu.
 
-## Dane / proponowane encje (niezatwierdzone migracje)
-Instrument, DataSource, Candle, ImportRun, AnalysisRun, AgentExecution, LLMUsage, OutboxEvent, ProcessedEvent.
+## Moduły
+| Moduł | Własność | Publiczne operacje |
+|---|---|---|
+| market_data | instrumenty, mapowania, świece, ceny, fundamenty, importy, capability i status dostawców | search/register, get capabilities, import range, read data, test source |
+| technical_analysis | deterministyczne wskaźniki i wyniki | calculate from immutable input, available indicators |
+| llm | routing, limity, wywołania, koszt, tokeny | resolve route, reserve budget, invoke, settle usage |
+| workflows | natywne CrewAI Flows, kroki, kompozycja | dispatch typed job, recovery, cancellation |
+| analysis | wyniki, snapshoty, wersje konfiguracji | create/read run, store input and validated output |
+| jobs | rozszerzenie istniejącej infrastruktury, nie drugi registry | lifecycle, attempts, steps, result refs, retry/cancel, polling |
 
-## REST (kandydaci, prefix /api/v1)
-GET /instruments; POST /imports; POST /analysis/runs; GET /jobs/:id; GET /sources.
+Publiczne porty synchroniczne dla wewnętrznego wywołania usług, Kafka/Outbox dla całych asynchronicznych zadań i zdarzeń. Brak cross-domain ORM i transakcji DB przez zewnętrzne I/O. Dwa nowe logiczne workery market data i analysis jako osobne kontenery współdzielące obraz; zachować wymagane procesy systemowe MVP-0. Jedna baza.
 
-## Kafka (kandydaci)
-market.import.requested.v1; market.import.completed.v1; analysis.requested.v1; analysis.completed.v1.
+## Market data (1.02–1.10, 1.50)
+MarketDataProvider: wymienne implementacje Yahoo Finance (yfinance) i Twelve Data; logiczne operacje search, capabilities, candles, quote, fundamentals, test connection. Capability obejmuje region/venue, typ instrumentu, interwał, dostępny zakres, opóźnienie oraz ograniczenia planu, o ile znane. Nie wywołuj nieobsługiwanej operacji; UNKNOWN nie oznacza dostępności. Konfiguracja wyłącznie .env; żadnego zakupu planu. Wybór primary/fallback według konfiguracji; kolejność domyślna do zatwierdzenia, proponowane Yahoo primary/Twelve fallback. Przygotować capability matrix z rzeczywistych smoke testów, nie zakładać pełnej dostępności GPW, ETF ani intraday. Przestrzegać warunków API i praw do danych; nie omijać rate limitów.
 
-## Pytania przed zamknięciem
-- Dokładny zakres wejść/wyjść, właściciel danych i reguły walidacji?
-- Schemat tabel, klucze, indeksy, retencja i migracje?
-- Kontrakty REST, zdarzenia Kafka, klucz partycji, retry, DLQ i idempotencja?
-- Co liczy Python, co interpretuje CrewAI, jak testujemy błędy?
-- Kryteria odbioru, trace, koszty, bezpieczeństwo i zależności?
+Search po symbolu/nazwie/giełdzie, wyświetla rozróżnienie venue/currency/type; explicit select zapisuje instrument, nie importuje całego katalogu. Nie łączyć tickerów różnych giełd; mapowanie provider symbol zachowuje tożsamość. Obsługiwane klasy target: STOCK, ETF, USA/Europa/Polska w zakresie capability. Notowania 5m,15m,1h,1D; default historie 30d/60d/365d/5y. Quote może być delayed/last close, zawsze timestamp, currency, source; nie nazywać real-time bez dowodu. Fundamenty nullable, as_of i source; proponowane market_cap, sector, industry, revenue, earnings, PE jeśli źródło udostępnia; ETF N/A dla nieadekwatnych pól.
 
-Nie implementować na podstawie tego szkicu bez zatwierdzenia szczegółów etapu.
+Import ręczny: wyznacz żądany zakres i już posiadane świece, respektuj granice capability i kalendarz sesji/timezone, pobierz braki/otwartą świecę, waliduj OHLCV (finite, H>=max O/C/L, L<=min O/C/H, volume>=0 gdy dostępny, prawidłowy timestamp/currency), upsert po naturalnym kluczu. Nie zapełniaj luk fikcyjną ceną ani weekendami. Oznacz braki, stale, open/closed, coverage actual/requested; fallback na transient/rate limit/unsupported/gap, nie mieszaj niespójnego adjusted/unadjusted, timezone ani walut. Jeśli metodologia nieporównywalna, zapisz odrębnie lub jawnie odrzuć mieszanie, zachowując istniejące dane. Korekty nie zmieniają już utrwalonych snapshotów. Limit API i concurrency per provider; ograniczone retry z backoff/jitter, Retry-After jeśli znany. Błędy i dostępność per source bez sekretów; test połączenia jako Flow, synchronous health probe pozostaje infrastrukturą.
 
-## Zatwierdzony kierunek orkiestracji
-Wszystkie zadania aplikacyjne realizujemy przez CrewAI Flows, także techniczne, jednoetapowe i bez LLM. Python services pozostają niezależne, CrewAI Crews tylko dla zadań AI. Job Registry i PostgreSQL są źródłem prawdy o wykonaniu. Wspólne monitorowanie kroków Python/AI; model danych i API do uzgodnienia (np. FlowRun i StepExecution zamiast traktowania każdego kroku jako AgentExecution). PoC: integracja FastStream, timeout/cancellation, retry, recovery, idempotencja, korelacja trace, brak LLM w Python-only flow i deterministyczna walidacja wyników AI. Szczegóły: [ARCHITECTURE.md](../ARCHITECTURE.md).
+## Technika (1.18)
+Komponenty z publicznym portem calculate(input, validated params)->structured result. Nie buduj plugin framework dla hipotetycznych potrzeb: proste registry/reusable implementations, deterministyczne wywołanie bez LLM. Proponowane defaulty do uzgodnienia w OpenSpec: SMA20/50, EMA20/50, RSI14 Wilder, MACD12/26/9, ATR14 Wilder, volume mean20 i relative volume, wsparcie/opór z lokalnych ekstremów w configurable lookback 50 zamkniętych świec. Ustalić jednoznaczne smoothing/seed, pivot window, tie handling i testy referencyjne. Dane uporządkowane, zamknięte świece domyślnie, żadnego look-ahead; insufficient data jawnie, nie zero ani NaN w JSON. Zachować parametry, wersję algorytmu, wartości, jednostki, timestamp i input refs. Brak strategii, sygnałów wejścia/wyjścia lub backtestingu.
+
+## LLM / AI (1.11–1.16, 1.19–1.22, 1.29)
+LiteLLM jako biblioteka, cienki port aplikacyjny i jedna ścieżka rozliczania również dla wywołań CrewAI; nie dopuścić do nieinstrumentowanych calls poza routerem. Zweryfikować rzeczywistą integrację CrewAI z routerem i możliwość obserwacji wszystkich prób (PoC w D). Sekrety .env, YAML deklaruje role i tasks oraz routing: per-run override dozwolonego modelu/parametrów > agent+task > agent/task zgodnie z jednoznaczną precedence uzgodnioną w OpenSpec > global. Fallback po kwalifikowalnym błędzie, nie po anulowaniu lub przekroczeniu budżetu; każda faktyczna próba odnotowana. Nie zmieniaj globalnych defaultów przez run. Nie wprowadzaj płatnego dostawcy/modelu bez konfiguracji i autoryzacji.
+
+Globalny budżet dzienny/miesięczny (USD, proponowana granica UTC); atomowa rezerwacja kosztu szacunkowego przed dispatch, settlement wg usage, release tylko gdy wiadomo że koszt nie powstał; unknown charge jawny i konserwatywny. Nie obiecuj absolutnej zgodności z rachunkiem dostawcy; konkurencja nie może omijać limitu. Brak skonfigurowanej wyceny lub niepewny stan budżetu blokuje nowe płatne wywołanie do bezpiecznego rozstrzygnięcia. Python-only nadal działa. Limity/config versions w snapshotach bez kluczy API. Sanitized prompt/in/out, wynik i tokeny/cost/time w trwałym zapisie; nie zapisuj ukrytego rozumowania, sekretów, auth headers ani całej konfiguracji środowiska.
+
+CrewAI role: technical (interpretuje wyliczone dowody), fundamental (interpretuje dostępne fundamenty, missing/N/A jawne), synthesis (wymaga ukończenia obu wybranych upstream w pełnym domyślnym flow). Równoległe niezależne kroki, synteza po zależnościach. Per-run wybór agentów tylko z dozwolonej konfiguracji, waliduj graf; jeśli wyłączono agenta jawnie przed uruchomieniem, wynik opisz jako ograniczony zamówiony zakres, nie pełna analiza. Awaria wymaganego kroku nie pozwala na częściową syntezę. Python waliduje struktury Pydantic, referencje do rzeczywistych inputów, brak niedozwolonych sygnałów transakcyjnych; błędny JSON jest błędem kroku, bounded retry. AI nie wylicza wskaźników ani nie wymyśla danych.
+
+## Pięć natywnych Flows (1.17)
+1. SOURCE_TEST: sprawdzenie dostawcy -> zapis statusu i wyniku.
+2. MARKET_IMPORT: resolve instrument/capability -> fetch/validate/normalize -> persist -> import summary.
+3. TECHNICAL_ANALYSIS: load/freeze input -> calculate -> validate/persist. Brak wystarczających danych = jawny błąd lub status ograniczenia, bez fikcyjnych wyników.
+4. AI_ANALYSIS: freeze wskazane istniejące dane i wyniki techniczne -> technical/fundamental agents (parallel where valid) -> synthesis -> validation/persist.
+5. FULL_ANALYSIS: resolve instrument -> import missing data (w tym dostępne fundamenty/quote) -> immutable snapshot -> calculate -> AI steps -> validate/persist. Współdziel Python services, nie uruchamiaj drugiego konkurencyjnego job registry ani nie publikuj Kafka dla każdego kroku. Wewnętrzne operacje importu muszą respektować ten sam globalny limit co Market Data Worker; jeśli dwa procesy, limit współdzielony lub zweryfikowany partycjonowany budżet, nie dwa niezależne semafory z podwojonym limitem.
+
+Wszystkie asynchroniczne application jobs workerów wchodzą przez natywny Flow, również Python-only i single-step. Infrastructure probes, leases, inbox/outbox, trigger/recovery primitives nie są odrębnymi business flows. Flows w Pythonie, Crews tylko AI, business code framework-independent. Trwały Job Registry + PostgreSQL jedyne źródło prawdy; nie polegać na pamięci procesu ani drugim autorytatywnym CrewAI store. Sprawdź wspierane mechanizmy CrewAI, nie zakładaj natywnego trwałego resume/cancel; zrealizuj minimalny adapter/checkpoint w ramach istniejącego registry, bez własnego silnika DAG.
+
+## Lifecycle, retries, recovery, limits
+Rozszerzyć istniejące statusy o CANCEL_REQUESTED/CANCELLED (propozycja; reconcile actual MVP-0). Każdy logiczny step ma stabilny ID, dependencies, attempt, type PYTHON/AI, timestamps, state, refs, sanitized error i trace; próby append-only. Checkpoint ukończonego kroku i efekt DB atomowo w granicach właściciela, idempotentne effect keys i fencing przy aktualizacji. Nie otwierać transakcji na czas network/LLM. Retry zachowuje skuteczne kroki i immutable input/config snapshot, ponawia błędne i dotknięte zależne, bez ponownego kosztu ukończonych calls. Jeśli proces padł między zewnętrznym call a checkpoint, możliwe powtórzenie i koszt; jawna historia unknown outcomes. Retry na transient, nie permanent validation; ręczny retry z nową generation zgodnie z MVP-0. Recovery lease-expiry po restartach, bez równoległego wykonania starego właściciela; no infinite retries. Cancel blokuje nowe kroki/retry, fencing broni przed późnym wynikiem, in-flight call może dobiec końca i koszt się liczy; nie obiecuj przerwania dostawcy. Nie kasuj historii.
+
+Idempotency-Key HTTP jak MVP-0 oraz dedup identycznego aktywnego business job (canonical fingerprint job type/instrument/inputs/effective config; atomic unique active). Różne parametry mogą działać równolegle. Po terminalnym wyniku nowa intencja dopuszcza nowy job; stary HTTP key zawsze ten sam wynik. Osobne konfigurowalne limity import/CPU/LLM/provider, zweryfikować globalne egzekwowanie ponad workerami; slot cleanup po crash i nieblokujące I/O. Bounded timeout i retry config; użyj natywnych mechanizmów gdzie możliwe, nie twórz nowej kolejki. Kafka at-least-once, DLQ wyłącznie błędów komunikatu, job business failures do registry. Monitoruj realne step state, trace, attempts, error i budget. Więcej w CONTRACTS.md.
+
+## PoC jako część działającego przyrostu
+A: FastStream→Flow→Python-only→PostgreSQL→UI; zero LLM i rzeczywiste dane; timeout/cancel/idempotency/recovery baseline. D: CrewAI/LLM router, poprawne structured output, koszt, fallback i równoległe agent steps. E: awaria workera/lease, duplicate/redelivery, budget/concurrency i odtwarzanie kroków po restarcie. Nie dodawać osobnych scaffold-only pakietów; mandatory PoC failure = zgłoszenie z dowodem, bez samowolnej zamiany technologii. Dokładne wartości techniczne/progi niezatwierdzone w warsztacie ustalić w uzgodnieniu OpenSpec i planu na podstawie realnej implementacji.
