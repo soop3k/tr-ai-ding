@@ -41,3 +41,6 @@ Wszystkie pozycje A są zatwierdzone przez użytkownika podczas warsztatu. P = p
 
 ## Doprecyzowanie odbioru observability (2026-12-07)
 D04 pozostaje bez zmian w zakresie funkcji i retencji. Weryfikacja minimalna: wspólny smoke rzeczywistej ścieżki POC03/T14, T23 jako kontrola konfiguracji i storage. Bez dodatkowych testów observability (fault injection eksportera, osobny restart telemetrii, test cleanup/retencji w czasie, stress/soak, test każdego panelu i metryki). Pozostałe wymagania funkcjonalne, testy transakcyjności, bezpieczeństwo i bramki jakości zachowane. Uzgodnić starsze OpenSpec/plany z aktualną specyfikacją, nie powtarzać poprawnych wyników ani restartować implementacji.
+
+## Doprecyzowanie PoC i kolejności dostawy (2026-12-08)
+PoC potwierdza minimalną zdolność technologii istniejącym adekwatnym testem lub rzeczywistym smoke na autoryzowanym stosie developerskim. Nie wymagamy oddzielnych harnessów ani duplikowania testów produktu. B1 nie blokuje całego B2–B5; obowiązują rzeczywiste zależności techniczne, jawne G1/G2 i pełny odbiór 0B. Normalna przebudowa nieaktualnego obrazu aplikacji i start brakujących usług są dozwolone w autoryzowanym środowisku bez utraty danych. Szczegóły: POC.md i stage-b/IMPLEMENTATION_PLAN.md. Zachować obowiązkowe wymagania niezawodności, bezpieczeństwa i regresji; nie deklarować PASS bez dowodu.
