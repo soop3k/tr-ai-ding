@@ -1,6 +1,6 @@
 # MVP-1 — model logiczny PostgreSQL
 
-Projekt do uzgodnienia z rzeczywistymi migracjami MVP-0 w G1/G2. Jedna baza public, prefiksy właściciela, UUID dla identyfikatorów domenowych/run, BIGINT dla wysokiej liczności, TIMESTAMPTZ UTC, DECIMAL dla cen i kosztów, JSONB dla wersjonowanych struktur. Nie tworzyć zastępczych jobs/inbox/outbox. Moduły czytają przez porty, nie przez cross-domain ORM.
+Projekt do uzgodnienia z rzeczywistymi migracjami MVP-0 w uzgodnieniu OpenSpec i planu. Jedna baza public, prefiksy właściciela, UUID dla identyfikatorów domenowych/run, BIGINT dla wysokiej liczności, TIMESTAMPTZ UTC, DECIMAL dla cen i kosztów, JSONB dla wersjonowanych struktur. Nie tworzyć zastępczych jobs/inbox/outbox. Moduły czytają przez porty, nie przez cross-domain ORM.
 
 | Tabela logiczna | Pola i reguły |
 |---|---|
