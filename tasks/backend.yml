@@ -31,6 +31,7 @@ tasks:
   contracts:
     desc: Backend contract tests
     cmds:
+      - "cmp -s specification/mvp-0/contracts/openapi.yaml backend/docs/openapi.yaml"
       - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m contract"
   architecture:
     desc: Architecture boundary tests

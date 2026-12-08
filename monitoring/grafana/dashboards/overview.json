@@ -1,0 +1,11 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [],
+  "schemaVersion": 39,
+  "tags": ["mvp-0b", "foundation"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "MVP-0B Overview",
+  "version": 1
+}

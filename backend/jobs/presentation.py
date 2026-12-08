@@ -1,0 +1,617 @@
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, cast
+from urllib.parse import urlencode, urlparse
+
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.core.paginator import EmptyPage, Paginator
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
+from opentelemetry.trace import get_current_span
+from rest_framework import serializers, status
+from rest_framework.response import Response
+from rest_framework.request import Request
+from rest_framework.views import APIView
+
+from .application import accept_diagnostic, retry_diagnostic
+from .models import Job, JobAttempt, JobStep
+
+
+class DiagnosticRequestSerializer(serializers.Serializer[dict[str, Any]]):
+    mode = serializers.ChoiceField(choices=("SUCCESS", "FAILURE_ONCE", "FAILURE_ALWAYS"))
+
+
+class RetryRequestSerializer(serializers.Serializer[dict[str, Any]]):
+    pass
+
+
+def _trace_id() -> str | None:
+    context = get_current_span().get_span_context()
+    return f"{context.trace_id:032x}" if context.is_valid else None
+
+
+def _problem_payload(
+    *,
+    kind: str,
+    title: str,
+    detail: str,
+    http_status: int,
+    errors: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "type": f"urn:traiding:error:{kind}",
+        "title": title,
+        "status": http_status,
+        "detail": detail,
+        "trace_id": _trace_id(),
+    }
+    if errors:
+        payload["errors"] = errors
+    return payload
+
+
+def problem(
+    *,
+    kind: str,
+    title: str,
+    detail: str,
+    http_status: int,
+    errors: list[dict[str, str]] | None = None,
+) -> Response:
+    response = Response(
+        _problem_payload(
+            kind=kind,
+            title=title,
+            detail=detail,
+            http_status=http_status,
+            errors=errors,
+        ),
+        status=http_status,
+        content_type="application/problem+json",
+    )
+    response["Cache-Control"] = "no-store"
+    trace_id = response.data.get("trace_id")
+    if trace_id:
+        response["X-Trace-ID"] = trace_id
+    return response
+
+
+def csrf_failure(request: HttpRequest, reason: str = "") -> JsonResponse:
+    del request, reason
+    trace_id = _trace_id()
+    response = JsonResponse(
+        _problem_payload(
+            kind="csrf-failed",
+            title="CSRF validation failed",
+            detail="The request failed CSRF or same-origin validation.",
+            http_status=status.HTTP_403_FORBIDDEN,
+            errors=[
+                {
+                    "field": "csrf_token",
+                    "code": "csrf_failed",
+                    "message": "A valid same-origin CSRF token is required.",
+                }
+            ],
+        ),
+        status=status.HTTP_403_FORBIDDEN,
+        content_type="application/problem+json",
+    )
+    response["Cache-Control"] = "no-store"
+    if trace_id:
+        response["X-Trace-ID"] = trace_id
+    return response
+
+
+def _validation_errors(errors: Any, field: str = "") -> list[dict[str, str]]:
+    if isinstance(errors, dict):
+        flattened: list[dict[str, str]] = []
+        for nested_field, nested_errors in errors.items():
+            flattened.extend(_validation_errors(nested_errors, str(nested_field)))
+        return flattened
+    if isinstance(errors, (list, tuple)):
+        flattened = []
+        for nested_error in errors:
+            flattened.extend(_validation_errors(nested_error, field))
+        return flattened
+    code = str(getattr(errors, "code", "invalid") or "invalid")
+    return [{"field": field or "request", "code": code, "message": str(errors)}]
+
+
+class ContractAPIView(APIView):
+    """APIView with the repository-wide Problem Details error shape."""
+
+    def handle_exception(self, exc: Exception) -> Response:
+        response = super().handle_exception(exc)
+        if response is None:
+            return problem(
+                kind="internal-error",
+                title="Internal error",
+                detail="The server could not process the request.",
+                http_status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        if response.get("Content-Type", "").startswith("application/problem+json"):
+            return response
+        response_data = response.data if isinstance(response.data, dict) else {}
+        detail = str(response_data.get("detail", "The request could not be processed."))
+        error_kind = {
+            400: "validation-error",
+            401: "unauthorized",
+            403: "forbidden",
+            404: "not-found",
+            405: "method-not-allowed",
+            429: "rate-limited",
+        }.get(response.status_code, "internal-error")
+        errors = (
+            _validation_errors(response_data, "request") if response.status_code == 400 else None
+        )
+        return problem(
+            kind=error_kind,
+            title=error_kind.replace("-", " ").title(),
+            detail=detail,
+            http_status=response.status_code,
+            errors=errors,
+        )
+
+
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat().replace("+00:00", "Z") if value else None
+
+
+def serialize_job(job: Job) -> dict[str, object]:
+    attempts = list(job.attempts.order_by("attempt_number").values())
+    latest = attempts[-1] if attempts else None
+    return {
+        "id": str(job.id),
+        "job_type": job.job_type,
+        "status": job.status,
+        "generation": job.generation,
+        "attempt_count": job.attempt_count,
+        "progress": job.progress,
+        "current_step": job.current_step,
+        "result": job.result,
+        "error_code": job.error_code,
+        "error_message": job.error_message,
+        "trace_id": latest["trace_id"] if latest else None,
+        "correlation_id": str(job.correlation_id),
+        "created_at": _iso(job.created_at),
+        "updated_at": _iso(job.updated_at),
+        "started_at": _iso(job.started_at),
+        "finished_at": _iso(job.finished_at),
+    }
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class DiagnosticJobCreateView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def post(self, request: Request) -> Response:
+        raw_key = request.headers.get("Idempotency-Key")
+        if not raw_key:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key is required.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            idempotency_key = uuid.UUID(raw_key)
+        except (ValueError, AttributeError):
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key must be a UUID.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = DiagnosticRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="The diagnostic request is invalid.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+                errors=_validation_errors(serializer.errors),
+            )
+        try:
+            accepted = accept_diagnostic(
+                mode=serializer.validated_data["mode"], idempotency_key=idempotency_key
+            )
+        except ValueError as exc:
+            if str(exc) == "idempotency-conflict":
+                return problem(
+                    kind="idempotency-conflict",
+                    title="Idempotency conflict",
+                    detail="The Idempotency-Key was already used with a different request.",
+                    http_status=status.HTTP_409_CONFLICT,
+                )
+            raise
+        job = accepted.job
+        return Response(
+            {
+                "job_id": str(job.id),
+                "generation": job.generation,
+                "status": job.status,
+                "status_url": f"/api/v1/system/jobs/{job.id}",
+            },
+            status=status.HTTP_202_ACCEPTED,
+            headers={
+                "Location": f"/api/v1/system/jobs/{job.id}",
+                "Cache-Control": "no-store",
+            },
+        )
+
+
+class JobStatusView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request, job_id: uuid.UUID) -> Response:
+        job = Job.objects.filter(pk=job_id).first()
+        if job is None:
+            return problem(
+                kind="job-not-found",
+                title="Job not found",
+                detail="The requested job does not exist.",
+                http_status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(serialize_job(job), headers={"Cache-Control": "no-store"})
+
+
+class CsrfView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request) -> Response:
+        response = Response({"csrf_token": get_token(request)})
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+def _page_params(request: Request) -> tuple[int, int] | Response:
+    try:
+        page = int(request.query_params.get("page", "1"))
+        page_size = int(request.query_params.get("page_size", "20"))
+    except ValueError:
+        return problem(
+            kind="validation-error",
+            title="Validation error",
+            detail="page and page_size must be integers.",
+            http_status=400,
+        )
+    if page < 1 or not 1 <= page_size <= 100:
+        return problem(
+            kind="validation-error",
+            title="Validation error",
+            detail="page must be at least 1 and page_size must be between 1 and 100.",
+            http_status=400,
+        )
+    return page, page_size
+
+
+class JobListView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request) -> Response:
+        params = _page_params(request)
+        if isinstance(params, Response):
+            return params
+        page, page_size = params
+        status_filter = request.query_params.get("status")
+        valid_statuses = {choice[0] for choice in Job.Status.choices}
+        if status_filter and status_filter not in valid_statuses:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="status is not a valid job status.",
+                http_status=400,
+            )
+        queryset = Job.objects.all().order_by("-created_at", "-id")
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
+        paginator = Paginator(queryset, page_size)
+        try:
+            current = paginator.page(page)
+        except EmptyPage:
+            current = paginator.page(paginator.num_pages or 1)
+        response = Response(
+            _page_payload(
+                request,
+                current,
+                paginator,
+                [serialize_job(job) for job in current.object_list],
+                status_filter=status_filter,
+            )
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+def serialize_attempt(attempt: JobAttempt) -> dict[str, object]:
+    return {
+        "id": str(attempt.id),
+        "job_id": str(attempt.job_id),
+        "generation": attempt.generation,
+        "attempt_number": attempt.attempt_number,
+        "attempt_in_generation": attempt.attempt_in_generation,
+        "message_id": str(attempt.message_id),
+        "trigger": attempt.trigger,
+        "status": attempt.status,
+        "worker_id": attempt.worker_id,
+        "started_at": _iso(attempt.started_at),
+        "finished_at": _iso(attempt.finished_at),
+        "heartbeat_at": _iso(attempt.heartbeat_at),
+        "trace_id": attempt.trace_id,
+        "error_code": attempt.error_code,
+        "error_message": attempt.error_message,
+        "duration_ms": attempt.duration_ms,
+        "steps": [serialize_step(step) for step in attempt.steps.order_by("started_at", "id")],
+    }
+
+
+def serialize_step(step: JobStep) -> dict[str, object]:
+    return {
+        "id": str(step.id),
+        "execution_id": str(step.execution_id),
+        "job_id": str(step.job_id),
+        "step_id": step.step_id,
+        "step_type": step.step_type,
+        "status": step.status,
+        "attempt_number": step.attempt_number,
+        "started_at": _iso(step.started_at),
+        "finished_at": _iso(step.finished_at),
+        "heartbeat_at": _iso(step.heartbeat_at),
+        "trace_id": step.trace_id,
+        "error_code": step.error_code,
+        "error_message": step.error_message,
+        "result": step.result,
+    }
+
+
+class ExecutionListView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request, job_id: uuid.UUID) -> Response:
+        if not Job.objects.filter(pk=job_id).exists():
+            return problem(
+                kind="job-not-found",
+                title="Job not found",
+                detail="The requested job does not exist.",
+                http_status=404,
+            )
+        params = _page_params(request)
+        if isinstance(params, Response):
+            return params
+        page, page_size = params
+        paginator = Paginator(
+            JobAttempt.objects.filter(job_id=job_id).order_by("-attempt_number"), page_size
+        )
+        current = paginator.get_page(page)
+        response = Response(
+            _page_payload(
+                request,
+                current,
+                paginator,
+                [serialize_attempt(attempt) for attempt in current.object_list],
+            )
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class JobRetryView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def post(self, request: Request, job_id: uuid.UUID) -> Response:
+        raw_key = request.headers.get("Idempotency-Key")
+        if not raw_key:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key is required.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            idempotency_key = uuid.UUID(raw_key)
+        except (ValueError, AttributeError):
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key must be a UUID.",
+                http_status=400,
+            )
+        serializer = RetryRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="The retry request is invalid.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+                errors=_validation_errors(serializer.errors),
+            )
+        try:
+            accepted = retry_diagnostic(job_id=job_id, idempotency_key=idempotency_key)
+        except LookupError:
+            return problem(
+                kind="job-not-found",
+                title="Job not found",
+                detail="The requested job does not exist.",
+                http_status=404,
+            )
+        except ValueError as exc:
+            if str(exc) == "idempotency-conflict":
+                return problem(
+                    kind="idempotency-conflict",
+                    title="Idempotency conflict",
+                    detail="The Idempotency-Key was already used for another job.",
+                    http_status=409,
+                )
+            return problem(
+                kind="job-not-retryable",
+                title="Job not retryable",
+                detail="Only FAILED or INTERRUPTED jobs may be retried.",
+                http_status=409,
+            )
+        body: dict[str, object] = {
+            "job_id": str(accepted.job.id),
+            "generation": accepted.job.generation,
+            "status": accepted.job.status,
+            "status_url": f"/api/v1/system/jobs/{accepted.job.id}",
+        }
+        if accepted.replay and accepted.response is not None:
+            body = {str(key): value for key, value in accepted.response.items()}
+        status_url = str(body["status_url"])
+        return Response(
+            body, status=202, headers={"Location": status_url, "Cache-Control": "no-store"}
+        )
+
+
+def _page_url(request: Request, page: int, page_size: int, status_filter: str | None = None) -> str:
+    query: dict[str, str] = {"page": str(page), "page_size": str(page_size)}
+    if status_filter:
+        query["status"] = status_filter
+    return request.build_absolute_uri(f"{request.path}?{urlencode(query)}")
+
+
+def _page_payload(
+    request: Request,
+    current: Any,
+    paginator: Paginator[Any],
+    results: list[dict[str, object]],
+    *,
+    status_filter: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "count": paginator.count,
+        "next": (
+            _page_url(request, current.next_page_number(), paginator.per_page, status_filter)
+            if current.has_next()
+            else None
+        ),
+        "previous": (
+            _page_url(request, current.previous_page_number(), paginator.per_page, status_filter)
+            if current.has_previous()
+            else None
+        ),
+        "results": results,
+    }
+
+
+def _https_configured_url(name: str) -> str | None:
+    value = os.getenv(name, "").strip()
+    if not value:
+        return None
+    candidate = value if "://" in value else f"https://{value}"
+    parsed = urlparse(candidate)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+    return candidate.rstrip("/")
+
+
+class LinksView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request) -> Response:
+        app_base = _https_configured_url("APP_DOMAIN") or f"https://{request.get_host()}"
+        response = Response(
+            {
+                "grafana": _https_configured_url("GRAFANA_DOMAIN"),
+                "jaeger": _https_configured_url("JAEGER_DOMAIN"),
+                "kafka_ui": _https_configured_url("KAFKA_UI_DOMAIN"),
+                "swagger": f"{app_base}/api/docs/",
+            }
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+_OPENAPI_PATH = Path(__file__).resolve().parent.parent / "docs" / "openapi.yaml"
+_SWAGGER_HTML = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr[A]d[I]ng API</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.10/swagger-ui.css"
+      integrity="sha384-H/0BRJAt4dZN0emsA7KWNBXSR7MAz3EbpckPsfkxP0pn7zYIZbH087mKXFoBkXNw"
+      crossorigin="anonymous" />
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script nonce="__CSP_NONCE__" src="https://unpkg.com/swagger-ui-dist@5.11.10/swagger-ui-bundle.js"
+      integrity="sha384-THRlGlnTX4frr3EheVZKSC7X333dY+pLyqg5uRY4ODuk0W8EFH86TmVQPGMA6Yjn"
+      crossorigin="anonymous"></script>
+    <script nonce="__CSP_NONCE__">
+      (async () => {
+        const csrf = await fetch("/api/v1/system/csrf", {credentials: "same-origin"}).then((r) => r.json());
+        window.ui = SwaggerUIBundle({
+          url: "/api/schema/",
+          dom_id: "#swagger-ui",
+          requestInterceptor: (request) => {
+            request.credentials = "same-origin";
+            if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase())) {
+              request.headers["X-CSRFToken"] = csrf.csrf_token;
+            }
+            return request;
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>
+"""
+
+
+class OpenApiSchemaView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request) -> Response:
+        del request
+        schema = json.loads(json.dumps(_load_openapi_schema()))
+        return Response(schema, content_type="application/json")
+
+
+class SwaggerDocsView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def get(self, request: Request) -> HttpResponse:
+        del request
+        import secrets
+
+        nonce = secrets.token_urlsafe(16)
+        response = HttpResponse(
+            _SWAGGER_HTML.replace("__CSP_NONCE__", nonce),
+            content_type="text/html; charset=utf-8",
+        )
+        response["Cache-Control"] = "no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Content-Security-Policy"] = (
+            f"default-src 'none'; script-src 'self' 'nonce-{nonce}' https://unpkg.com; "
+            "style-src 'self' https://unpkg.com; connect-src 'self'; img-src 'self' data:"
+        )
+        return response
+
+
+def _load_openapi_schema() -> dict[str, Any]:
+    import yaml
+
+    return cast(dict[str, Any], yaml.safe_load(_OPENAPI_PATH.read_text(encoding="utf-8")))

@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: MVP-0B
+    orgId: 1
+    folder: MVP-0B
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+

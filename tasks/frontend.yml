@@ -27,7 +27,7 @@ tasks:
   contracts:
     desc: Generated TypeScript API client consistency
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run contracts:check"
+      - "docker compose --profile checks run --rm --no-deps -T -e OPENAPI_SCHEMA=/tmp/traiding-openapi.yaml frontend-check npm run contracts:check"
   e2e:
     desc: Playwright against an isolated test stack
     cmds:
