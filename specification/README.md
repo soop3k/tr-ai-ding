@@ -15,3 +15,6 @@ MVP-0 + sześć etapów funkcjonalnych. Status: MVP-0 — warsztat zamknięty, s
 Każdy ekran posiada jeden katalog właścicielski; późniejsze przyrosty wskazano w SPEC.md. UI_COMMON.md zawiera wspólne zasady. BACKEND.md jest szkicem do warsztatów, DECISIONS.md rejestrem decyzji. Nie rozpoczynać implementacji niezatwierdzonego etapu.
 
 MVP-0: [pełny katalog](mvp-0/README.md), [zatwierdzone decyzje](mvp-0/DECISIONS.md). Dokumenty MVP-0 mają pierwszeństwo przed historycznymi dokumentami w reference/ w zakresie fundamentu. UI-00 diagnostyka jest dodatkowym ekranem technicznym.
+
+## Zasada Git dla każdego MVP
+Każdy nowy MVP rozpoczyna się na osobnym branchu z aktualnego main zawierającego zaakceptowany i scalony poprzedni MVP. Przyrosty i wznowienia pozostają na tym samym branchu. Końcowa akceptacja MVP autoryzuje commit i push zaakceptowanego zakresu na jego branch bez dodatkowej zgody; merge do main i deployment wymagają oddzielnej akceptacji. Szczegóły: [delegation.md](../.agents/workflows/delegation.md).
