@@ -1,0 +1,77 @@
+events {}
+
+http {
+  client_max_body_size 16k;
+  limit_req_zone $binary_remote_addr zone=api_mutations:10m rate=30r/m;
+  limit_req_status 429;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+  proxy_set_header Host $host;
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+  }
+
+  server {
+    listen 80;
+    server_name ${APP_DOMAIN} ${GRAFANA_DOMAIN} ${JAEGER_DOMAIN} ${KAFKA_UI_DOMAIN};
+    return 308 https://$host$request_uri;
+  }
+
+  server {
+    listen 443 ssl;
+    server_name ${APP_DOMAIN};
+    ssl_certificate /run/secrets/tls.crt;
+    ssl_certificate_key /run/secrets/tls.key;
+    auth_basic "Restricted";
+    auth_basic_user_file /run/secrets/htpasswd;
+    error_page 429 = @api_rate_limited;
+    location = /api/v1/system/diagnostics/jobs {
+      limit_req zone=api_mutations burst=10 nodelay;
+      proxy_pass http://backend:8000;
+    }
+    location ~ ^/api/v1/system/jobs/.+/retry$ {
+      limit_req zone=api_mutations burst=10 nodelay;
+      proxy_pass http://backend:8000;
+    }
+    location /api/ { proxy_pass http://backend:8000; }
+    location /health/ { proxy_pass http://backend:8000; }
+    location / { proxy_pass http://frontend:80; }
+    location @api_rate_limited {
+      add_header Retry-After 60 always;
+      return 429;
+    }
+  }
+
+  server {
+    listen 443 ssl;
+    server_name ${GRAFANA_DOMAIN};
+    ssl_certificate /run/secrets/tls.crt;
+    ssl_certificate_key /run/secrets/tls.key;
+    auth_basic "Restricted";
+    auth_basic_user_file /run/secrets/htpasswd;
+    location / { proxy_pass http://grafana:3000; }
+  }
+
+  server {
+    listen 443 ssl;
+    server_name ${JAEGER_DOMAIN};
+    ssl_certificate /run/secrets/tls.crt;
+    ssl_certificate_key /run/secrets/tls.key;
+    auth_basic "Restricted";
+    auth_basic_user_file /run/secrets/htpasswd;
+    location / { proxy_pass http://jaeger:16686; }
+  }
+
+  server {
+    listen 443 ssl;
+    server_name ${KAFKA_UI_DOMAIN};
+    ssl_certificate /run/secrets/tls.crt;
+    ssl_certificate_key /run/secrets/tls.key;
+    auth_basic "Restricted";
+    auth_basic_user_file /run/secrets/htpasswd;
+    location / { proxy_pass http://kafbat-ui:8080; }
+  }
+}

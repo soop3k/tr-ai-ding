@@ -1,0 +1,38 @@
+{
+  "name": "traiding-foundation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run --pool=threads --no-file-parallelism",
+    "test:unit": "vitest run --pool=threads --no-file-parallelism",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --config src/eslint.config.js src",
+    "format:check": "prettier --check src",
+    "contracts:check": "openapi-typescript ${OPENAPI_SCHEMA:-../specification/mvp-0/contracts/openapi.yaml} -o /tmp/traiding-api.ts && prettier --write /tmp/traiding-api.ts >/dev/null && cmp -s /tmp/traiding-api.ts src/generated/api.ts && tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "typescript": "5.7.2",
+    "vite": "^6.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@playwright/test": "^1.55.1",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.1.0",
+    "eslint": "^9.26.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.16",
+    "jsdom": "25.0.1",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.4.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

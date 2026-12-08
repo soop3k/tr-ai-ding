@@ -2,559 +2,381 @@ openapi: 3.0.3
 info:
   title: tr[A]d[I]ng MVP-0
   version: 1.0.0
-  description: Proposed implementation contract; Basic Auth enforced by Nginx.
+  description: REST contract for the MVP-0 diagnostic job registry.
+servers:
+  - url: /
 security:
-- proxyBasic: []
+  - proxyBasic: []
 paths:
   /api/v1/system/health:
     get:
       operationId: getHealth
-      parameters: []
       responses:
         '200':
-          description: OK
+          description: Health snapshot
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
-        '400': &id001
-          description: Problem Details (proxy errors may be non-JSON)
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
+        '503':
+          $ref: '#/components/responses/Problem'
   /api/v1/system/csrf:
     get:
       operationId: getCsrf
-      parameters: []
       responses:
         '200':
-          description: OK
+          description: Same-origin CSRF token; also sets the csrftoken cookie.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Csrf'
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
   /api/v1/system/links:
     get:
       operationId: getLinks
-      parameters: []
       responses:
         '200':
-          description: OK
+          description: Allowlisted HTTPS tool links.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Links'
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
   /api/v1/system/diagnostics/jobs:
     post:
       operationId: createDiagnosticJob
       parameters:
-      - name: Idempotency-Key
-        in: header
-        required: true
-        schema: &id003
-          type: string
-          format: uuid
-      - name: X-CSRFToken
-        in: header
-        required: true
-        schema: &id002
-          type: string
-      responses:
-        '202':
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobAccepted'
-          headers:
-            Location:
-              schema: *id002
-              description: Job status URL
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DiagnosticRequest'
-  /api/v1/system/jobs:
-    get:
-      operationId: listJobs
-      parameters:
-      - &id005
-        name: page
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          default: 1
-      - &id006
-        name: page_size
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-      - name: status
-        in: query
-        schema: &id007
-          type: string
-          enum:
-          - PENDING
-          - RUNNING
-          - RETRYING
-          - COMPLETED
-          - FAILED
-          - INTERRUPTED
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobPage'
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
-  /api/v1/system/jobs/{id}:
-    get:
-      operationId: getJob
-      parameters:
-      - &id004
-        name: id
-        in: path
-        required: true
-        schema: *id003
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Job'
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
-  /api/v1/system/jobs/{id}/executions:
-    get:
-      operationId: listExecutions
-      parameters:
-      - *id004
-      - *id005
-      - *id006
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExecutionPage'
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
-  /api/v1/system/jobs/{id}/retry:
-    post:
-      operationId: retryJob
-      parameters:
-      - *id004
-      - name: Idempotency-Key
-        in: header
-        required: true
-        schema: *id003
-      - name: X-CSRFToken
-        in: header
-        required: true
-        schema: *id002
       responses:
         '202':
-          description: Accepted
+          description: Job accepted for asynchronous processing.
+          headers:
+            Location:
+              description: URL of the accepted job.
+              schema:
+                type: string
+                format: uri-reference
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobAccepted'
-          headers:
-            Location:
-              schema: *id002
-              description: Job status URL
-        '400': *id001
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '429': *id001
-        '500': *id001
-        '503': *id001
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs:
+    get:
+      operationId: listJobs
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/JobStatus'
+      responses:
+        '200':
+          description: Paginated jobs ordered newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}:
+    get:
+      operationId: getJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job status and safe result fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}/executions:
+    get:
+      operationId: listExecutions
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated execution history, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionPage'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}/retry:
+    post:
+      operationId: retryJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              properties: {}
-              required: []
               additionalProperties: false
+      responses:
+        '202':
+          description: Retry generation accepted.
+          headers:
+            Location:
+              description: URL of the retried job.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     proxyBasic:
       type: http
       scheme: basic
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CsrfToken:
+      name: X-CSRFToken
+      in: header
+      required: true
+      schema:
+        type: string
+    JobId:
+      name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
+    Uuid:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+    JobStatus:
+      type: string
+      enum: [PENDING, RUNNING, RETRYING, COMPLETED, FAILED, INTERRUPTED]
     DiagnosticRequest:
       type: object
+      required: [mode]
+      additionalProperties: false
       properties:
         mode:
           type: string
-          enum:
-          - SUCCESS
-          - FAILURE_ONCE
-          - FAILURE_ALWAYS
-      required:
-      - mode
-      additionalProperties: false
+          enum: [SUCCESS, FAILURE_ONCE, FAILURE_ALWAYS]
     JobAccepted:
       type: object
+      required: [job_id, generation, status, status_url]
+      additionalProperties: false
       properties:
-        job_id: *id003
-        generation: &id008
+        job_id:
+          $ref: '#/components/schemas/Uuid'
+        generation:
           type: integer
           minimum: 1
-        status: *id007
-        status_url: *id002
-      required:
-      - job_id
-      - generation
-      - status
-      - status_url
-      additionalProperties: false
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        status_url:
+          type: string
+          format: uri-reference
     Result:
       type: object
+      required: [check, checksum]
+      additionalProperties: false
       properties:
         check:
           type: string
-          enum:
-          - SHA256
+          enum: [SHA256]
         checksum:
           type: string
-          pattern: ^[a-f0-9]{64}$
-      required:
-      - check
-      - checksum
-      additionalProperties: false
+          pattern: '^[a-f0-9]{64}$'
     Job:
       type: object
-      properties:
-        id: *id003
-        job_type:
-          type: string
-          enum:
-          - SYSTEM_DIAGNOSTIC
-        status: *id007
-        generation: *id008
-        attempt_count:
-          type: integer
-          minimum: 0
-        progress:
-          type: integer
-          minimum: 0
-          maximum: 100
-        current_step:
-          type: string
-          nullable: true
-        correlation_id: *id003
-        created_at: &id009
-          type: string
-          format: date-time
-        updated_at: *id009
-        started_at:
-          type: string
-          format: date-time
-          nullable: true
-        finished_at:
-          type: string
-          format: date-time
-          nullable: true
-        error_code:
-          type: string
-          nullable: true
-        error_message:
-          type: string
-          nullable: true
-        trace_id:
-          type: string
-          pattern: ^[a-f0-9]{32}$
-          nullable: true
-        result:
-          allOf:
-          - $ref: '#/components/schemas/Result'
-          nullable: true
-      required:
-      - id
-      - job_type
-      - status
-      - generation
-      - attempt_count
-      - progress
-      - current_step
-      - correlation_id
-      - created_at
-      - updated_at
-      - started_at
-      - finished_at
-      - error_code
-      - error_message
-      - trace_id
-      - result
+      required: [id, job_type, status, generation, attempt_count, progress, current_step, result, error_code, error_message, trace_id, correlation_id, created_at, updated_at, started_at, finished_at]
       additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC] }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        generation: { type: integer, minimum: 1 }
+        attempt_count: { type: integer, minimum: 0 }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        current_step: { type: string, nullable: true }
+        result: { allOf: [{ $ref: '#/components/schemas/Result' }], nullable: true }
+        error_code: { type: string, nullable: true }
+        error_message: { type: string, nullable: true }
+        trace_id: { type: string, pattern: '^[a-f0-9]{32}$', nullable: true }
+        correlation_id: { $ref: '#/components/schemas/Uuid' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+        started_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
     Execution:
       type: object
-      properties:
-        id: *id003
-        job_id: *id003
-        generation: *id008
-        attempt_number: *id008
-        attempt_in_generation: *id008
-        message_id: *id003
-        trigger:
-          type: string
-          enum:
-          - INITIAL
-          - AUTO_RETRY
-          - MANUAL_RETRY
-        status:
-          type: string
-          enum:
-          - RUNNING
-          - COMPLETED
-          - FAILED
-          - INTERRUPTED
-        worker_id: *id002
-        started_at: *id009
-        finished_at:
-          type: string
-          format: date-time
-          nullable: true
-        heartbeat_at:
-          type: string
-          format: date-time
-          nullable: true
-        trace_id:
-          type: string
-          nullable: true
-        error_code:
-          type: string
-          nullable: true
-        error_message:
-          type: string
-          nullable: true
-        duration_ms:
-          type: integer
-          minimum: 0
-          nullable: true
-      required:
-      - id
-      - job_id
-      - generation
-      - attempt_number
-      - attempt_in_generation
-      - message_id
-      - trigger
-      - status
-      - worker_id
-      - started_at
-      - finished_at
-      - heartbeat_at
-      - trace_id
-      - error_code
-      - error_message
-      - duration_ms
       additionalProperties: false
-    Component:
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        generation: { type: integer, minimum: 1 }
+        attempt_number: { type: integer, minimum: 1 }
+        attempt_in_generation: { type: integer, minimum: 1 }
+        message_id: { $ref: '#/components/schemas/Uuid' }
+        trigger: { type: string, enum: [INITIAL, AUTO_RETRY, MANUAL_RETRY] }
+        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+        worker_id: { type: string }
+        started_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        heartbeat_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        trace_id: { type: string, nullable: true }
+        error_code: { type: string, nullable: true }
+        error_message: { type: string, nullable: true }
+        duration_ms: { type: integer, minimum: 0, nullable: true }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ExecutionStep' }
+    ExecutionStep:
       type: object
-      properties:
-        name: *id002
-        status: &id010
-          type: string
-          enum:
-          - UP
-          - DOWN
-          - DEGRADED
-          - UNKNOWN
-        checked_at: *id009
-        detail:
-          type: string
-          nullable: true
-      required:
-      - name
-      - status
-      - checked_at
-      - detail
       additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        execution_id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        step_id: { type: string }
+        step_type: { type: string }
+        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+        attempt_number: { type: integer, minimum: 1 }
+        started_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        heartbeat_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        trace_id: { type: string, nullable: true }
+        error_code: { type: string, nullable: true }
+        error_message: { type: string, nullable: true }
+        result: { type: object, nullable: true }
     Problem:
       type: object
+      required: [type, title, status, detail, trace_id]
+      additionalProperties: false
       properties:
-        type: *id002
-        title: *id002
-        status:
-          type: integer
-        detail: *id002
-        trace_id:
-          type: string
-          nullable: true
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        trace_id: { type: string, pattern: '^[a-f0-9]{32}$', nullable: true }
         errors:
           type: array
           items:
             type: object
-            properties:
-              field: *id002
-              code: *id002
-              message: *id002
-            required:
-            - field
-            - code
-            - message
+            required: [field, code, message]
             additionalProperties: false
-      required:
-      - type
-      - title
-      - status
-      - detail
-      additionalProperties: false
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }
     Csrf:
       type: object
+      required: [csrf_token]
       properties:
-        csrf_token: *id002
-      required:
-      - csrf_token
-      additionalProperties: false
+        csrf_token: { type: string }
     Links:
       type: object
-      properties:
-        grafana:
-          type: string
-          format: uri
-          nullable: true
-        jaeger:
-          type: string
-          format: uri
-          nullable: true
-        kafka_ui:
-          type: string
-          format: uri
-          nullable: true
-        swagger:
-          type: string
-          format: uri
-          nullable: true
-      required:
-      - grafana
-      - jaeger
-      - kafka_ui
-      - swagger
+      required: [grafana, jaeger, kafka_ui, swagger]
       additionalProperties: false
+      properties:
+        grafana: { type: string, format: uri, nullable: true }
+        jaeger: { type: string, format: uri, nullable: true }
+        kafka_ui: { type: string, format: uri, nullable: true }
+        swagger: { type: string, format: uri }
     Health:
       type: object
+      required: [status, checked_at, version, components]
       properties:
-        status: *id010
-        checked_at: *id009
-        version: *id002
+        status: { type: string, enum: [UP, DOWN, DEGRADED, UNKNOWN] }
+        checked_at: { $ref: '#/components/schemas/Timestamp' }
+        version: { type: string }
         components:
           type: array
           items:
-            $ref: '#/components/schemas/Component'
-      required:
-      - status
-      - checked_at
-      - version
-      - components
-      additionalProperties: false
+            type: object
+            required: [name, status, checked_at]
+            properties:
+              name: { type: string }
+              status: { type: string, enum: [UP, DOWN, DEGRADED, UNKNOWN] }
+              checked_at: { $ref: '#/components/schemas/Timestamp' }
+              detail: { type: string, nullable: true }
     JobPage:
       type: object
+      required: [count, next, previous, results]
       properties:
-        count:
-          type: integer
-          minimum: 0
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
+        count: { type: integer, minimum: 0 }
+        next: { type: string, format: uri, nullable: true }
+        previous: { type: string, format: uri, nullable: true }
         results:
           type: array
-          items:
-            $ref: '#/components/schemas/Job'
-      required:
-      - count
-      - next
-      - previous
-      - results
-      additionalProperties: false
+          items: { $ref: '#/components/schemas/Job' }
     ExecutionPage:
       type: object
+      required: [count, next, previous, results]
       properties:
-        count:
-          type: integer
-          minimum: 0
-        next:
-          type: string
-          nullable: true
-        previous:
-          type: string
-          nullable: true
+        count: { type: integer, minimum: 0 }
+        next: { type: string, format: uri, nullable: true }
+        previous: { type: string, format: uri, nullable: true }
         results:
           type: array
-          items:
-            $ref: '#/components/schemas/Execution'
-      required:
-      - count
-      - next
-      - previous
-      - results
-      additionalProperties: false
+          items: { $ref: '#/components/schemas/Execution' }

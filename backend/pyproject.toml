@@ -1,0 +1,43 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+testpaths = ["tests", "../tests"]
+cache_dir = "/tmp/pytest-cache"
+markers = [
+    "bdd: behavior-driven scenarios for approved application boundaries",
+    "integration: tests requiring isolated infrastructure services",
+    "contract: API and schema contract tests",
+    "architecture: module boundary and dependency architecture tests",
+    "unit: fast production unit and component tests",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+data_file = "/tmp/.coverage"
+
+[tool.coverage.report]
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
+omit = [
+    "*/migrations/*",
+    "*/manage.py",
+]
+fail_under = 80
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+cache-dir = "/tmp/ruff-cache"
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main"]
+cache_dir = "/tmp/mypy-cache"
+strict = true
+exclude = ["(^|/)tests/", "(^|/)test_.*\\.py$"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

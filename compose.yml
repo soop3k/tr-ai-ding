@@ -1,0 +1,522 @@
+name: traiding-mvp0
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0@sha256:836e9b69c88afbedf7683ea7162e179de63b1f981662e83f5ebb68badadc710f
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      SPAN_STORAGE_TYPE: badger
+      BADGER_EPHEMERAL: "false"
+      BADGER_DIRECTORY_VALUE: /badger/data
+      BADGER_DIRECTORY_KEY: /badger/key
+      BADGER_SPAN_STORE_TTL: 168h
+    volumes:
+      - jaeger_data:/badger
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    networks:
+      - runtime
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2@sha256:8af2de1abbdd7aa92b27c9bcc96f0f4140c9096b507c77921ffddf1c6ad6c48f
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./monitoring/loki/config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.3.2@sha256:cb4990801ec58975c5e231057c2bcf204c85fac428eec65ad66e0016c64b9608
+    command: ["-config.file=/etc/promtail/config.yml", "-config.expand-env=true"]
+    environment:
+      OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
+      PROMTAIL_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:-traiding-mvp0}
+    volumes:
+      - ./monitoring/promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail_positions:/tmp
+    read_only: true
+    tmpfs:
+      - /run:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      loki:
+        condition: service_started
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0@sha256:d8ea37798ccc41061a62ab080f2676dda6bf7815558499f901bdb0f533a456fb
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+    restart: unless-stopped
+
+  kafbat-ui:
+    image: kafbat/kafka-ui:v1.2.0@sha256:185da4ad3e88538a0f4da067f4c7bb23aa0efa608c74d115f0876919b5d3a91b
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "false"
+      KAFKA_CLUSTERS_0_NAME: ${KAFKA_UI_CLUSTER_NAME:-local}
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      AUTH_TYPE: DISABLED
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    read_only: true
+    tmpfs:
+      - /run/postgresql:rw,noexec,nosuid,nodev,uid=999,gid=999,mode=775
+      - /tmp:rw,noexec,nosuid,nodev,uid=999,gid=999,mode=1770
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    networks:
+      - runtime
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  kafka:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: ${KAFKA_KRAFT_CLUSTER_ID}
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    read_only: true
+    tmpfs:
+      - /opt/kafka/config:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=775
+      - /opt/kafka/logs:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=1770
+      - /tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=1770
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5s /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  kafka-init:
+    image: apache/kafka:3.9.0@sha256:fbc7d7c428e3755cf36518d4976596002477e4c052d1f80b5b9eafd06d0fff2f
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1;
+        do sleep 2; done;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic system.commands --partitions 1 --replication-factor 1;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic system.events --partitions 1 --replication-factor 1
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=1770
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: traiding-backend:0.1.0
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_SERVICE_NAME: traiding-backend
+      OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
+      PYTHONUNBUFFERED: "1"
+    command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: "no"
+
+  jobs-publisher:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: traiding-backend:0.1.0
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_SERVICE_NAME: traiding-jobs-publisher
+      OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
+      PYTHONUNBUFFERED: "1"
+    command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec python manage.py publish_job_outbox"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  jobs-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: traiding-backend:0.1.0
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_SERVICE_NAME: traiding-jobs-worker
+      OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
+      PYTHONUNBUFFERED: "1"
+    command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec faststream run messaging.worker_app:app --workers 1"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+      - /root/.local:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  jobs-maintenance:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: traiding-backend:0.1.0
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    command: ["python", "manage.py", "reap_expired_leases", "--watch"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - runtime
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: traiding-frontend:0.1.0
+    networks:
+      - runtime
+    restart: unless-stopped
+
+  backend-check:
+    profiles: [checks]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.check
+    working_dir: /workspace/backend
+    environment:
+      DJANGO_SECRET_KEY: test-only-secret
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      PYTHONUNBUFFERED: "1"
+      TESTCONTAINERS_RYUK_DISABLED: "false"
+      TESTCONTAINERS_HOST_OVERRIDE: 127.0.0.1
+      POC03_CHECK_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./backend:/workspace/backend:ro
+      - ./tests:/workspace/tests:ro
+      - ./monitoring/loki/config.yml:/workspace/monitoring/loki/config.yml:ro
+      - ./monitoring/promtail/config.yml:/workspace/monitoring/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Trusted integration runner only: Testcontainers publishes ephemeral ports
+    # on the Docker host, so host networking lets the runner reach Ryuk and the
+    # ephemeral PostgreSQL/Kafka containers. This service is never a runtime service.
+    network_mode: host
+  frontend-check:
+    profiles: [checks]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.check
+    working_dir: /workspace
+    volumes:
+      - ./frontend:/workspace:ro
+      - ./specification/mvp-0/contracts/openapi.yaml:/tmp/traiding-openapi.yaml:ro
+      - frontend_node_modules:/workspace/node_modules
+      - frontend_dist:/workspace/dist
+    # Trusted checks-only runner: host networking provides the host resolver
+    # for npm advisory access. No runtime service uses host networking.
+    network_mode: host
+
+  e2e-check:
+    profiles: [checks]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.e2e
+    working_dir: /workspace
+    environment:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      E2E_BASE_URL: http://127.0.0.1:${INGRESS_PORT:-8080}
+    volumes:
+      - ./frontend:/workspace:ro
+      - e2e_node_modules:/workspace/node_modules
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev
+    # Checks-only runner: loopback ingress keeps the real app boundary while
+    # allowing the browser to treat the local origin as a secure context.
+    network_mode: host
+    depends_on:
+      ingress:
+        condition: service_healthy
+      jobs-publisher:
+        condition: service_started
+      jobs-worker:
+        condition: service_started
+
+  ingress:
+    image: nginx:1.27.3-alpine@sha256:814a8e88df978ade80e584cc5b333144b9372a8e3c98872d07137dbf3b44d0e4
+    user: "101:101"
+    # MVP-0A release guard: TLS/Basic Auth material is not provisioned here,
+    # so the unauthenticated HTTP ingress is intentionally loopback-only.
+    ports:
+      - "127.0.0.1:${INGRESS_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+      - /var/run:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+      - /tmp:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - edge
+      - runtime
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  ingress-public:
+    profiles: [public]
+    image: nginx:1.27.3-alpine@sha256:814a8e88df978ade80e584cc5b333144b9372a8e3c98872d07137dbf3b44d0e4
+    user: "101:101"
+    # Explicit opt-in only. The default bind is loopback to prevent accidental
+    # publication; change PUBLIC_BIND_ADDRESS only during an authorized deploy.
+    ports:
+      - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND_ADDRESS:-127.0.0.1}:443:443"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+      - /var/run:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+      - /tmp:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=1770
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./infrastructure/nginx/public.conf.template:/etc/nginx/public.conf.template:ro
+      - ${TLS_CERT_PATH:-./.secrets/fullchain.pem}:/run/secrets/tls.crt:ro
+      - ${TLS_KEY_PATH:-./.secrets/privkey.pem}:/run/secrets/tls.key:ro
+      - ${BASIC_AUTH_FILE:-./.secrets/htpasswd}:/run/secrets/htpasswd:ro
+    command: ["/bin/sh", "-c", "envsubst '$$APP_DOMAIN $$GRAFANA_DOMAIN $$JAEGER_DOMAIN $$KAFKA_UI_DOMAIN' < /etc/nginx/public.conf.template > /tmp/nginx.conf && nginx -c /tmp/nginx.conf -g 'daemon off;'"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-app.example.invalid}
+      GRAFANA_DOMAIN: ${GRAFANA_DOMAIN:-grafana.example.invalid}
+      JAEGER_DOMAIN: ${JAEGER_DOMAIN:-jaeger.example.invalid}
+      KAFKA_UI_DOMAIN: ${KAFKA_UI_DOMAIN:-kafka.example.invalid}
+    networks:
+      - edge
+      - runtime
+    depends_on:
+      backend:
+        condition: service_healthy
+      grafana:
+        condition: service_started
+      jaeger:
+        condition: service_started
+      kafbat-ui:
+        condition: service_started
+    restart: unless-stopped
+
+networks:
+  runtime:
+    internal: true
+  edge:
+
+volumes:
+  postgres_data:
+  kafka_data:
+  jaeger_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  promtail_positions:
+  frontend_node_modules:
+  frontend_dist:
+  e2e_node_modules:
