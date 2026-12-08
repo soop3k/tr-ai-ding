@@ -1,6 +1,6 @@
 # Application-first multi-agent framework 2.0
 
-Start Codex from the repository root. Read AGENTS.md, PROJECT_CONTEXT.md and the five files in [workflows](workflows/README.md). The root session orchestrates; native specialists in .codex/agents implement and review scoped tasks. Skills are reusable task-specific guidance, not workflow phases. Core specialist profiles explicitly reference relevant technology skills under .agents/skills/. The parent routes algorithm/data-processing work to python_expert and Django integration to backend_developer; load only skills needed by the assignment.
+Start Codex from the repository root. Read AGENTS.md, PROJECT_CONTEXT.md and the five files in [workflows](workflows/README.md). The root session orchestrates; native specialists in .codex/agents implement and review scoped tasks. Skills are reusable task-specific guidance, not workflow phases. Core specialist profiles explicitly reference relevant technology skills under .agents/skills/. Backend_developer owns backend implementation and requests python_expert through the parent only when specialist assistance is useful; load only skills needed by the assignment.
 
 ## Setup
 Use supported installed Codex and OpenSpec versions. For a new environment only, run `bash .agents/scripts/setup.sh` (preserves profiles and existing OpenSpec). Optional CLI smoke: `bash .agents/scripts/smoke-openspec.sh`. These scripts are setup checks, not feature gates. No reinstall or smoke on every task.
