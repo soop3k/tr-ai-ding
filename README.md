@@ -88,8 +88,8 @@ The structure represents the target repository organization. Individual componen
 | `.agents/` | Tool-independent development framework: documentation, project execution context, workflows and setup scripts. |
 | `.agents/skills/` | Native reusable agent skills. |
 | `.agents/workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
-| `.agents/workflows/shared/` | Reusable subprocesses shared between development workflows. |
-| `.agents/workflows/templates/` | Standard templates for task context, implementation plans, results, reviews and progress reports. |
+| `.agents/workflows/shared/` | Compatibility redirects for older workflows. |
+| `.agents/workflows/templates/` | Minimal reference formats; use existing progress, not separate reports. |
 | `.agents/scripts/` | Agent installation, validation and development utility scripts. |
 | `AGENTS.md` | General engineering instructions and development agent orchestration rules. |
 | `.agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
@@ -166,7 +166,7 @@ The application is being rebuilt from a clean implementation baseline. Existing 
 
 ## Development
 
-Development follows approved product specifications and implementation change documents.
+Development follows Framework 2.0: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 

@@ -1,2 +1,2 @@
-# Requirements analysis
-Parent extracts from existing approved sources; invoke spec_analyst read-only only for material ambiguity, complex requirements or required STRICT analysis. Extract IDs, acceptance criteria, constraints, exclusions, ambiguities, source paths and BDD candidates. Record concise findings in the plan or link existing requirements-analysis.md; no duplicate report. Treat proposed parameters as proposed; never silently promote them. Seek clarification for material contradictions.
+# Compatibility redirect
+Use [implement.md](../implement.md). Framework 2.0 supersedes this former process; do not run it as a separate phase.
