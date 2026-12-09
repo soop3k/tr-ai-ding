@@ -336,7 +336,12 @@ class JobStatusView(ContractAPIView):
                 detail="The requested job does not exist.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
-        return Response(serialize_job(job), headers={"Cache-Control": "no-store"})
+        payload = serialize_job(job)
+        if job.job_type == "MARKET_IMPORT":
+            run = getattr(job, "market_import", None)
+            if run is not None:
+                payload["import_id"] = str(run.pk)
+        return Response(payload, headers={"Cache-Control": "no-store"})
 
 
 class CsrfView(ContractAPIView):
