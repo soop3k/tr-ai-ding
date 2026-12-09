@@ -1,3 +1,0 @@
-# Fix
-
-Reproduce the concrete defect safely and inspect the affected code. Agree on the bounded correction (a user-approved existing scope already authorizes ordinary fixes within it). Use implement.md for a material behavior/contract/architecture change; an internal fix preserving approved behavior does not need a new OpenSpec change. Delegate the smallest fix, add or update a meaningful regression check where needed, verify the real behavior and apply quality.md. Reuse existing valid evidence and targeted independent review. Commit only verified owned changes and obtain merge approval. Return to the enclosing implementation loop; no separate correction bureaucracy.

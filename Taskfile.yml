@@ -5,7 +5,6 @@ includes:
   docker: ./tasks/docker.yml
   test: ./tasks/testing.yml
   quality: ./tasks/quality.yml
-  agents: ./tasks/agents.yml
 tasks:
   default:
     desc: List development commands

@@ -49,7 +49,6 @@ traiding/
 ├── .agents/
 │   ├── skills/
 │   ├── PROJECT_CONTEXT.md
-│   ├── workflows/
 │   └── scripts/
 ├── .codex/
 │   ├── config.toml
@@ -85,13 +84,10 @@ The structure represents the target repository organization. Individual componen
 | Path | Description |
 |---|---|
 | `.codex/` | Native Codex configuration and custom agent definitions. |
-| `.agents/` | Tool-independent development framework: documentation, project execution context, workflows and setup scripts. |
+| `.agents/` | OMX integration, reusable skills, project context and setup. |
 | `.agents/skills/` | Native reusable agent skills. |
-| `.agents/workflows/` | Development workflows defining requirements analysis, planning, implementation, testing, review and integration processes. |
-| `.agents/workflows/shared/` | Compatibility redirects for older workflows. |
-| `.agents/workflows/templates/` | Minimal reference formats; use existing progress, not separate reports. |
-| `.agents/scripts/` | Agent installation, validation and development utility scripts. |
-| `AGENTS.md` | General engineering instructions and development agent orchestration rules. |
+| `.agents/scripts/` | One-time OMX setup and read-only OpenSpec handoff. |
+| `AGENTS.md` | Project policies and integration entrypoint. |
 | `.agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
 
 ## System Architecture
@@ -127,7 +123,6 @@ Each documentation area has a clearly defined responsibility.
 | `openspec/` | Approved implementation change specifications. |
 | `.agents/PROJECT_CONTEXT.md` | Project-specific execution configuration; see specification/ for product rules. |
 | `AGENTS.md` | General development and orchestration rules. |
-| `.agents/workflows/` | Development processes and quality gates. |
 | `execution/` | Actual implementation progress and verification evidence. |
 
 Implementation must follow approved specifications. Conflicts between specifications, implementation plans and existing code must be identified and resolved explicitly.
@@ -148,7 +143,7 @@ Implementation must follow approved specifications. Conflicts between specificat
 | Implementation progress | `execution/` |
 | Engineering configuration | `.agents/PROJECT_CONTEXT.md` |
 | Development tooling | `.agents/README.md` |
-| Development workflows | `.agents/workflows/README.md` |
+| OpenSpec to OMX | `.agents/skills/openspec-omx/SKILL.md` |
 
 ## Running the Application
 
@@ -166,8 +161,8 @@ The application is being rebuilt from a clean implementation baseline. Existing 
 
 ## Development
 
-Development follows Framework 2.0: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
+Development uses native OMX coordination and OpenSpec: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 
-Reusable engineering processes are documented in [.agents/workflows/README.md](.agents/workflows/README.md).
+See [.agents/OMX_EXPERIMENT.md](.agents/OMX_EXPERIMENT.md) for the OMX runbook. The former custom workflow is retired.

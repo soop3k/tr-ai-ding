@@ -1,9 +1,9 @@
 # Experiment: Oh My Codex + OpenSpec + upstream skills
 
 ## What changes
-- OMX coordinates native Codex agents and optional tmux-based teams. Do not run the old custom workflow in parallel.
+- OMX coordinates native Codex agents and optional tmux-based teams. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
 - OpenSpec and approved product specs remain authoritative. No new planning or approval gates. Keep approved requirements, tests and review.
-- Use the existing specialist TOMLs if compatible; OMX setup adds its own native roles. Verify discovery and choose appropriate roles by description. Do not duplicate backend/Python work. Independent owners can request help through the leader.
+- Use the retained technical specialist TOMLs if compatible; OMX setup adds its own native roles. Verify discovery and choose appropriate roles by description. Do not duplicate backend/Python work. Independent owners can request help through the leader.
 - Install full upstream skill folders (including references) rather than hand-written summaries. Codex chooses relevant skills by metadata. React rules are applicable to React/Vite; skip Next.js-only rules.
 
 ## Setup on a separate Linux VPS worktree
@@ -16,7 +16,7 @@ cd ../traiding-omx
 npm install -g oh-my-codex
 bash .agents/scripts/setup-omx-experiment.sh
 ```
-The script requires installed Codex, OpenSpec, npm/npx, git and tmux. It does not install system packages, change host permissions, start Docker, deploy, push or modify another checkout. Project-scoped OMX setup can modify AGENTS.md, .codex config and generated native agent/skill files. Review git diff and generated files before running the experiment; do not commit credentials, runtime state, caches or raw session logs. No --force or --madmax. Do not weaken existing approval/sandbox settings. Upstream packages and skills are third-party code/instructions; review before execution. Installer versions are not pinned in this experiment; record actual versions and installed skill lock if produced before adoption.
+The script requires installed Codex, OpenSpec, Python 3, npm/npx, git and tmux. It does not install system packages, change host permissions, start Docker, deploy, push or modify another checkout. Project-scoped OMX setup can modify AGENTS.md, .codex config and generated native agent/skill files. Review git diff and generated files before running the experiment; do not commit credentials, runtime state, caches or raw session logs. No --force or --madmax. Do not weaken existing approval/sandbox settings. Upstream packages and skills are third-party code/instructions; review before execution. Installer versions are not pinned in this experiment; record actual versions and installed skill lock if produced before adoption.
 
 ## Skill sources
 - [Vercel agent-skills](https://github.com/vercel-labs/agent-skills): vercel-react-best-practices, vercel-composition-patterns.

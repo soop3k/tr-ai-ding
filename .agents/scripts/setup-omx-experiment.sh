@@ -2,7 +2,7 @@
 # Explicit one-time experiment setup, never called during implementation.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-for cmd in git codex openspec npm npx omx tmux; do
+for cmd in git codex openspec python3 npm npx omx tmux; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd; see .agents/OMX_EXPERIMENT.md" >&2; exit 1; }
 done
 case "$(git branch --show-current)" in
