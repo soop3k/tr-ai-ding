@@ -165,15 +165,20 @@ describe("Źródła danych", () => {
     );
   });
 
-  it("displays discovery results without promoting an unknown subtype", async () => {
+  it("registers an undifferentiated US equity without guessing a subtype", async () => {
     const calls = openSources(async (url) => {
+      if (url === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
+      if (url === "/api/v1/instruments")
+        return reply({ id: "8dc1f150-5822-470c-b9e3-02d1e6c1afba" });
       if (url.startsWith("/api/v1/instruments/search?"))
         return reply({
           results: [
             {
               symbol: "SPY",
               exchange: "ARCX",
-              type: null,
+              currency: "USD",
+              type: "US_EQUITY",
+              capability: "HISTORICAL_BARS",
               asset_class: "us_equity",
               status: "active",
               provider: "ALPACA",
@@ -188,26 +193,30 @@ describe("Źródła danych", () => {
       target: { value: "spy" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Szukaj instrumentu" }));
-    expect(
-      (
-        (await screen.findByRole("radio", {
-          name: /SPY.*Niezweryfikowany typ/,
-        })) as HTMLInputElement
-      ).disabled,
-    ).toBe(true);
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Zarejestruj instrument",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    fireEvent.click(
+      await screen.findByRole("radio", {
+        name: /SPY.*Instrument z USA \(bez podtypu\)/,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Zarejestruj instrument" }),
+    );
+    expect(await screen.findByText("Zarejestrowano SPY.")).toBeTruthy();
+    expect(calls).toHaveBeenCalledWith(
+      "/api/v1/instruments",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          provider: "ALPACA",
+          provider_symbol: "SPY",
+          exchange: "ARCX",
+          type: "US_EQUITY",
+        }),
+      }),
+    );
     expect(
       (screen.getByRole("button", { name: "Zleć import" }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
-    expect(
-      calls.mock.calls.some(([, options]) => options?.method === "POST"),
     ).toBe(false);
   });
 

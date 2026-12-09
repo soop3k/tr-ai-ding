@@ -9,6 +9,7 @@ class Instrument(models.Model):
     class InstrumentType(models.TextChoices):
         STOCK = "STOCK", "Stock"
         ETF = "ETF", "ETF"
+        US_EQUITY = "US_EQUITY", "US equity"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     ticker = models.CharField(max_length=32)
