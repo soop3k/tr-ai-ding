@@ -3,32 +3,32 @@ tasks:
   lint:
     desc: React ESLint
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run lint"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm run lint"
   format-check:
     desc: Prettier formatting check
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run format:check"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm run format:check"
   types:
     desc: TypeScript strict type checking
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run typecheck"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm run typecheck"
   unit:
     desc: Vitest unit and component tests
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run test:unit"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm run test:unit"
   build:
     desc: Vite production build
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm run build"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm run build"
   security:
     desc: NPM dependency audit
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T frontend-check npm audit --audit-level=high"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T frontend-check npm audit --audit-level=high"
   contracts:
     desc: Generated TypeScript API client consistency
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T -e OPENAPI_SCHEMA=/tmp/traiding-openapi.yaml frontend-check npm run contracts:check"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T -e OPENAPI_SCHEMA=/tmp/traiding-openapi.yaml frontend-check npm run contracts:check"
   e2e:
     desc: Playwright against an isolated test stack
     cmds:
-      - "docker compose --profile checks run --rm -T e2e-check npm run test:e2e"
+      - "bash tasks/run-e2e.sh"

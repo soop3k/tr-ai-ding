@@ -3,53 +3,53 @@ tasks:
   lint:
     desc: Ruff lint
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m ruff check ."
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m ruff check ."
   format-check:
     desc: Ruff formatting check
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m ruff format --check ."
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m ruff format --check ."
   types:
     desc: Strict Python type checks
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m mypy ."
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m mypy ."
   security:
     desc: Python dependency audit
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pip_audit"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pip_audit"
   unit:
     desc: Python unit tests
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m unit"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m unit"
   integration:
     desc: Python integration tests in isolated Testcontainers
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m integration"
+      - "bash tasks/docker-guard.sh isolated docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m integration"
   bdd:
     desc: Python BDD tests
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m bdd"
+      - "bash tasks/docker-guard.sh isolated docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m bdd"
   contracts:
     desc: Backend contract tests
     cmds:
       - "cmp -s specification/mvp-0/contracts/openapi.yaml backend/docs/openapi.yaml"
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m contract"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m contract"
   architecture:
     desc: Architecture boundary tests
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m architecture"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m architecture"
   coverage:
     desc: Backend coverage with configured thresholds
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m 'unit or integration or bdd or contract or architecture' --cov --cov-report=term-missing"
+      - "bash tasks/docker-guard.sh isolated docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m 'unit or integration or bdd or contract or architecture' --cov --cov-report=term-missing"
   django-check:
     desc: Django system checks
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python manage.py check"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python manage.py check"
   migration-check:
     desc: Check missing Django migrations
     cmds:
-      - "docker compose --profile checks run --rm --no-deps -T backend-check python manage.py makemigrations --check --dry-run"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python manage.py makemigrations --check --dry-run"
   migrate:
     desc: Apply migrations to the selected running development stack (explicit action)
     cmds:
-      - "docker compose exec -T backend python manage.py migrate"
+      - "bash tasks/docker-guard.sh shared docker compose exec -T backend python manage.py migrate"
