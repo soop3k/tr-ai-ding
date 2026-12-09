@@ -3,6 +3,7 @@ import { Backtesting } from "../features/backtesting/Backtesting";
 import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
 import { HealthCards } from "../features/health/HealthCards";
 import { History } from "../features/history/History";
+import { ImportJobMonitor } from "../features/imports/ImportJobMonitor";
 import { MarketSources } from "../features/sources/MarketSources";
 import type { components } from "../generated/api";
 import { json } from "../shared/api";
@@ -13,10 +14,14 @@ type Links = components["schemas"]["Links"];
 const HEALTH = "/api/v1/system/health";
 
 const SOURCES = "/settings/sources";
+const MONITOR = "/agents";
 
 function currentRoute() {
-  const path = window.location.pathname;
-  return path === "/backtesting" || path === SOURCES ? path : "/system";
+  const { pathname, search } = window.location;
+  if (pathname === MONITOR) return pathname + search;
+  return pathname === "/backtesting" || pathname === SOURCES
+    ? pathname
+    : "/system";
 }
 
 export function AppShell() {
@@ -73,6 +78,7 @@ export function AppShell() {
     window.history.pushState({}, "", destination);
     setRoute(destination);
   };
+  const [path, query] = route.split("?", 2);
   const toggle = () => {
     const value = !collapsed;
     setCollapsed(value);
@@ -120,6 +126,14 @@ export function AppShell() {
         >
           Źródła danych
         </a>
+        <a
+          aria-current={path === MONITOR ? "page" : undefined}
+          className={path === MONITOR ? "active" : ""}
+          href={MONITOR}
+          onClick={(event) => nav(event, MONITOR)}
+        >
+          Monitoring importu
+        </a>
         <div className="nav-section">
           <span>Centrum operacyjne</span>
           <button type="button" disabled>
@@ -135,6 +149,8 @@ export function AppShell() {
           <MarketSources />
         ) : route === "/backtesting" ? (
           <Backtesting />
+        ) : path === MONITOR ? (
+          <ImportJobMonitor jobId={new URLSearchParams(query).get("job")} />
         ) : (
           <>
             <div className="page-heading">
