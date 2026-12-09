@@ -84,6 +84,17 @@
   historical MVP-0 OpenAPI parity comparison and pre-existing strict mypy
   errors in checkpoint modules. No credentials, network-security settings or
   unrelated runtime state were changed.
+- Frontend Team cycle: UI-19 implementation commit `c6fb5aa` was integrated;
+  component tests (17/17), TypeScript, lint, format, build, and 2 browser
+  regressions passed. Task 5.1 remains unchecked because the approved backend
+  still lacks instrument search/register and a genuine provider probe; the UI
+  correctly labels configuration-only status as unverified rather than claiming
+  success.
+- UI-16 implementation commits `153f2a1`/`71a47f5` were integrated. Current
+  leader frontend verification passes 21 component tests, TypeScript, lint,
+  format and Vite build. Initial Playwright found and fixed the `/agents` nginx
+  SPA fallback and CSRF setup, but the corrected rerun was terminated before
+  test execution; task 5.2 remains unchecked pending one clean browser run.
 - Resume attempt: native worker dispatch is currently blocked by the runtime
   thread limit (`collab spawn failed: agent thread limit reached`). OMX Team
   status also refuses launch because the leader workspace contains preserved
