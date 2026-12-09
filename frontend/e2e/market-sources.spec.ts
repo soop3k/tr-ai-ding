@@ -33,6 +33,12 @@ test("reads Alpaca configuration through the real source settings screen", async
       page.getByText("Brak konfiguracji", { exact: true }),
     ).toBeVisible();
     await expect(testConnection).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Szukaj instrumentu" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Zleć import" }),
+    ).toBeDisabled();
   }
 
   const refreshed = page.waitForResponse(
@@ -43,4 +49,41 @@ test("reads Alpaca configuration through the real source settings screen", async
   await page.getByRole("button", { name: "Odśwież źródła" }).click();
   expect((await refreshed).status()).toBe(200);
   await expect(page.getByText("Alpaca Markets", { exact: true })).toBeVisible();
+});
+
+test("uses live Alpaca metadata to discover the canonical instrument", async ({
+  page,
+}) => {
+  const symbol = process.env.E2E_ALPACA_ASSETS_SYMBOL;
+  test.skip(
+    !symbol,
+    "Requires configured Alpaca Assets credentials on the isolated stack.",
+  );
+  await page.goto("/settings/sources");
+  await page.getByLabelText("Symbol instrumentu").fill(symbol!);
+  const searched = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/v1/instruments/search",
+  );
+  await page.getByRole("button", { name: "Szukaj instrumentu" }).click();
+  const response = await searched;
+  expect(response.status()).toBe(200);
+  const assets = (await response.json()).results as {
+    symbol: string;
+    exchange: string;
+    asset_class: string;
+    status: string;
+    type: string | null;
+  }[];
+  const asset = assets.find((row) => row.symbol === symbol!.toUpperCase());
+  expect(asset).toMatchObject({
+    asset_class: "us_equity",
+    status: "active",
+    exchange: expect.any(String),
+  });
+  await expect(
+    page.getByRole("radio", {
+      name: new RegExp(`^${asset!.symbol} · ${asset!.exchange} ·`),
+    }),
+  ).toBeVisible();
 });

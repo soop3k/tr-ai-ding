@@ -77,7 +77,42 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /** @description Queue a bounded Alpaca historical-data probe on the configured feed. Twelve Data connectivity is not supported in MVP-1A. */
     post: operations["testMarketDataSource"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Type is null until verified by an existing canonical mapping. Results do not imply feed entitlement. */
+    get: operations["searchMarketInstruments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Verify the active Alpaca symbol and venue and resolve an existing verified canonical mapping idempotently. Alpaca does not distinguish stocks from ETFs; unresolved types are not registered. */
+    post: operations["registerMarketInstrument"];
     delete?: never;
     options?: never;
     head?: never;
@@ -359,10 +394,26 @@ export interface components {
       updated: string;
       candles: string;
     };
+    SourceTestJobResult: {
+      /** @enum {string} */
+      provider: "ALPACA";
+      /** @enum {string} */
+      market: "US";
+      /** @enum {string} */
+      feed: "iex" | "sip";
+      provider_symbol: string;
+      /** @enum {string} */
+      interval: "1D";
+      /** @enum {string} */
+      adjustment: "raw";
+      /** Format: date-time */
+      checked_at: string;
+      latency_ms: number;
+    };
     Job: {
       id: components["schemas"]["Uuid"];
       /** @enum {string} */
-      job_type: "SYSTEM_DIAGNOSTIC" | "MARKET_IMPORT";
+      job_type: "SYSTEM_DIAGNOSTIC" | "MARKET_IMPORT" | "SOURCE_TEST";
       /** @description Import run ID returned by the MARKET_IMPORT job detail endpoint. */
       import_id?: components["schemas"]["Uuid"];
       status: components["schemas"]["JobStatus"];
@@ -375,6 +426,7 @@ export interface components {
             | components["schemas"]["Result"]
             | components["schemas"]["MarketImportJobResult"]
             | components["schemas"]["LegacyMarketImportJobResult"]
+            | components["schemas"]["SourceTestJobResult"]
             | (never | null)
           )
         | null;
@@ -451,6 +503,48 @@ export interface components {
       /** Format: uri */
       swagger: string;
     };
+    InstrumentSearchMatch: {
+      symbol: string;
+      exchange: string;
+      /** @enum {string} */
+      currency: "USD";
+      /** @enum {string|null} */
+      type: "STOCK" | "ETF" | null;
+      name: string;
+      /** @enum {string} */
+      provider: "ALPACA";
+      /** @enum {string|null} */
+      capability: "HISTORICAL_BARS" | null;
+      /** @enum {string} */
+      asset_class: "us_equity";
+      /** @enum {string} */
+      status: "active";
+    };
+    RegisterInstrumentRequest: {
+      /** @enum {string} */
+      provider: "ALPACA";
+      provider_symbol: string;
+      exchange: string;
+      /** @enum {string} */
+      type: "STOCK" | "ETF";
+    };
+    RegisteredInstrument: {
+      id: components["schemas"]["Uuid"];
+      ticker: string;
+      exchange: string;
+      /** @enum {string} */
+      currency: "USD";
+      /** @enum {string} */
+      type: "STOCK" | "ETF";
+      name: string;
+      timezone: string;
+      provider_mapping: {
+        /** @enum {string} */
+        provider: "ALPACA";
+        provider_symbol: string;
+        venue: string;
+      };
+    };
     Source: {
       /** @enum {string} */
       id: "ALPACA" | "TWELVE_DATA";
@@ -458,12 +552,30 @@ export interface components {
       /** @enum {string} */
       role: "primary" | "optional";
       /** @enum {string} */
-      status: "CONFIGURED" | "NOT_CONFIGURED";
+      status:
+        | "CONFIGURED"
+        | "NOT_CONFIGURED"
+        | "UNKNOWN"
+        | "UP"
+        | "DEGRADED"
+        | "DOWN";
       configured: boolean;
       primary: boolean;
       tested?: boolean;
       /** @enum {string} */
-      test_status?: "READY" | "NOT_CONFIGURED";
+      test_status?: "NOT_CONFIGURED";
+      /** @enum {string} */
+      market?: "US";
+      /** @enum {string} */
+      feed?: "iex" | "sip";
+      instrument_types?: ("STOCK" | "ETF")[];
+      intervals?: ("5m" | "15m" | "1h" | "1D")[];
+      adjustments?: ("raw" | "split" | "dividend" | "all")[];
+      /** Format: date-time */
+      checked_at?: string | null;
+      stale?: boolean;
+      latency_ms?: number | null;
+      error_code?: string | null;
     };
     SourceList: {
       /** @enum {string} */
@@ -608,15 +720,22 @@ export interface operations {
   testMarketDataSource: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
       path: {
         source_id: "ALPACA" | "TWELVE_DATA";
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
     responses: {
-      /** @description Provider configuration test result. */
+      /** @description Legacy response for unconfigured Twelve Data; no probe ran. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -625,7 +744,80 @@ export interface operations {
           "application/json": components["schemas"]["Source"];
         };
       };
+      /** @description Source test accepted; poll the job and refresh source status after a terminal result. */
+      202: {
+        headers: {
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
       400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  searchMarketInstruments: {
+    parameters: {
+      query: {
+        q: string;
+        exchange?: string;
+        type?: "STOCK" | "ETF";
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Matching Alpaca assets and the verified canonical type, when known. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            results: components["schemas"]["InstrumentSearchMatch"][];
+          };
+        };
+      };
+      400: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  registerMarketInstrument: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterInstrumentRequest"];
+      };
+    };
+    responses: {
+      /** @description Existing verified canonical instrument and mapping. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegisteredInstrument"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
     };
   };
   createMarketImport: {
