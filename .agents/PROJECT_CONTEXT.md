@@ -17,7 +17,7 @@ This file configures development execution only. The product specification is au
 
 Use the applicable approved testing specification and the actual commands defined in the repository (Taskfile.yml and tasks/*.yml, package scripts, Docker Compose and test configuration). Use Go Task v3 as the common development entrypoint; discover tasks with `task --list-all` and verify their actual container runners before execution. See tasks/README.md. Never use a missing runner or placeholder as passing evidence. If required commands are missing, include their creation in the implementation plan. Record exact commands and results; never claim an unexecuted check passed. Run application checks in isolated containers as appropriate.
 
-Framework 2.0: one delivery loop per .agents/workflows/implement.md; quality.md applies risk-based checks. Existing product thresholds and stage approvals remain unchanged.
+On this experiment branch, the openspec-omx skill is the single execution integration; legacy workflow files are references only. Existing approved product quality criteria apply. Existing product thresholds and stage approvals remain unchanged.
 
 Production source placement: backend reusable behavior belongs in the approved backend application packages (domain/application/infrastructure/presentation as applicable); React/TypeScript runtime behavior belongs in frontend/src or the approved existing frontend source root. Test directories and colocated test files contain verification, fixtures and test-only helpers, never reusable runtime implementations. Preserve approved package layout; do not create arbitrary new top-level modules just to satisfy this rule.
 

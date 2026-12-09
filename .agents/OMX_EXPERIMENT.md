@@ -24,13 +24,24 @@ The script requires installed Codex, OpenSpec, npm/npx, git and tmux. It does no
 - [Django developer](https://www.skills.sh/neversight/learn-skills.dev/django-developer): ORM, DRF, query optimization and migrations; community source, inspect before using.
 - Existing UI/UX, CrewAI and FastStream knowledge stays. No additional unverified third-party skill is required. Review skill contents for compatibility; skills do not override product scope or authorize package/architecture changes.
 
+## OpenSpec handoff (implemented)
+
+In OMX use `$openspec-omx Implement MVP-1A according to the approved specification` or ask to resume an existing change. The leader uses the native OpenSpec planning workflow only if needed, requests one scope/plan approval, then reads the live apply data:
+
+```bash
+python3 .agents/scripts/openspec-omx.py <change-id>
+python3 .agents/scripts/openspec-omx.py <change-id> --task <native-id>
+```
+
+The first command exposes the real remaining tasks and context; the second scopes a handoff to selected incomplete task IDs. The helper is read-only, exits on blocked state or invalid IDs, and never starts work or marks completion. Native agent/Team tools execute the bundle; the leader checks results and alone updates tasks.md. Re-read apply data on resume. No second plan, copied task ledger or automatic archive. See `.agents/skills/openspec-omx/SKILL.md` for the precise integration. Run from a checkout with the active approved change available. The installed OpenSpec version must expose native apply JSON; Python 3 is required for the helper.
+
 ## Launch and evaluate
 ```bash
 omx doctor
 openspec list --json
 OMX_AUTO_UPDATE=0 omx
 ```
-Inside a new session, check skill discovery (native /skills if available) and actual agent roster. If project-scoped CODEX_HOME is required, follow the installed OMX version's setup output and upstream guide. Use a small approved real MVP slice, not new scaffolding. First try native OMX/Codex delegation, with independent backend/frontend/verification work if the task supports it. Request concrete support dynamically (e.g. complex Python algorithm or ORM performance) rather than launching every agent. For durable team coordination use a dedicated tmux window and the installed version's Team commands, e.g. `omx team 3:executor "Implement the already approved independent task bundles; preserve scope and report actual results"`. Use `omx team status <team-name>` to observe workers; do not start a competing team for the same files. No forced fan-out on a truly indivisible task.
+Inside a new session, check skill discovery (native /skills if available) and actual agent roster. If project-scoped CODEX_HOME is required, follow the installed OMX version's setup output and upstream guide. Use a small approved real MVP slice, not new scaffolding. First try native OMX/Codex delegation, with independent backend/frontend/verification work if the task supports it. Request concrete support dynamically (e.g. complex Python algorithm or ORM performance) rather than launching every agent. For durable team coordination use a dedicated tmux window and the installed version's Team commands, e.g. the installed Team command with a task prompt containing the specific approved OpenSpec IDs, handoff and nonoverlapping bundles; follow the integration skill. Use `omx team status <team-name>` to observe workers; do not start a competing team for the same files. No forced fan-out on a truly indivisible task.
 
 Success: actual agent launches and separate results, appropriate skill selection, executable application changes, independent review, reasonable context/time, no redundant setup loops. Check native status/history and git diff; do not create a custom telemetry/evidence harness. If an agent or skill is unavailable, inspect the real error and installed configuration. A skill catalog does not guarantee automatic invocation or a team split; evaluate actual behavior.
 

@@ -4,6 +4,9 @@ context: |
   Image digest pinning, immutable tags and bit-for-bit image identity are not required.
   Do not introduce stricter derived digest requirements or validators.
   Keep standard builds, dependency locks and security checks.
+  Product requirements and approved decisions in specification/ are authoritative.
+  On the OMX experiment branch, use .agents/skills/openspec-omx/SKILL.md for implementation/resume; do not create a parallel plan.
+  The leader delegates approved task bundles to actual agents and records verified completion in tasks.md.
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
