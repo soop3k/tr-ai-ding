@@ -101,3 +101,11 @@
   uncommitted user/MVP edits (`leader_workspace_dirty_for_worktrees`); no stash,
   commit, reset, or cleanup was performed. Current market-data/REST contract
   verification remains green: `36 passed` and `git diff --check` passes.
+
+## Resume cycle 2026-12-09
+
+- OMX Team `continue-approved-mvp-25899a26` resumed from the 10/14 checkpoint with two workers and was shut down after integration; completed worker commits were merged locally (no push/merge to main): backend/OpenAPI/source-test `1ca901a` (leader merge `ad4c66c`) and scoped Playwright retry-selector `a03bc10` (leader merge `a7de88c`).
+- Backend post-merge verification: focused instrument/source-test/read-contract suite `27 passed`; frontend unit `21 passed`; frontend TypeScript and ESLint passed; strict OpenSpec validation passed; `git diff --check` passed.
+- Task 5.1 remains unchecked. The backend now exposes canonical search/register behavior for existing verified mappings and queues a real provider `SOURCE_TEST`, but unknown-symbol identity/venue/security subtype cannot be authoritatively registered within approved scope: Alpaca historical bars do not provide that metadata, Alpaca Assets is an excluded brokerage/trading API, and no new reference provider/allowlist was approved. Unknown identity remains an explicit unsupported-capability path.
+- Task 5.2 remains unchecked. Playwright retry/error flow passed (`1 passed` targeted) and prior browser scenarios covered loading/read-error/source settings, but persisted completion/provenance/trace could not be demonstrated because the real jobs-worker has only the internal Docker network and failed `PROVIDER_UNAVAILABLE`; no network/security bypass was made. Worker reported exact runtime evidence and cleaned disposable resources.
+- Tasks 6.1 and 6.2 were not started because 5.1/5.2 acceptance prerequisites remain unmet. No credentials, task ledger checkboxes, or main branch were modified.
