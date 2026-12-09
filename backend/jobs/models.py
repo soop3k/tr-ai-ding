@@ -48,6 +48,13 @@ class Job(models.Model):
             models.Index(fields=("correlation_id",)),
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=("request_hash",),
+                condition=models.Q(
+                    job_type="MARKET_IMPORT", status__in=("PENDING", "RUNNING", "RETRYING")
+                ),
+                name="jobs_active_market_import_intent",
+            ),
             models.CheckConstraint(
                 condition=models.Q(progress__gte=0) & models.Q(progress__lte=100),
                 name="jobs_job_progress_0_100",
@@ -198,3 +205,10 @@ class RetryRequest(models.Model):
 
     class Meta:
         db_table = "jobs_retry_request"
+
+
+class MarketImportRequestKey(models.Model):
+    """Additional HTTP idempotency keys bound to an existing active import."""
+
+    key = models.UUIDField(primary_key=True)
+    job = models.ForeignKey(Job, on_delete=models.CASCADE)

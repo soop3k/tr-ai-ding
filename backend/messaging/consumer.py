@@ -13,7 +13,7 @@ from faststream import AckPolicy
 from faststream.kafka import KafkaMessage
 from faststream.kafka.message import KafkaAckableMessage
 from opentelemetry import trace
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from telemetry.propagation import context_from_headers, trace_id_from_headers
 
@@ -81,21 +81,16 @@ class MarketImportPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     job_id: UUID
-    generation: int
-    attempt_in_generation: int
-    instrument_id: UUID
-    interval: Literal["5m", "15m", "1h", "1D"]
-    feed: Literal["iex", "sip"] = "iex"
-    adjustment: Literal["raw", "split", "dividend", "all"] = "raw"
-    from_: str | None = None
-    to: str | None = None
-
-    @classmethod
-    def model_validate(cls, obj: Any, *args: Any, **kwargs: Any) -> Any:
-        if isinstance(obj, dict) and "from" in obj:
-            obj = {**obj, "from_": obj["from"]}
-            del obj["from"]
-        return super().model_validate(obj, *args, **kwargs)
+    generation: int = Field(strict=True, ge=1)
+    attempt_in_generation: int = Field(strict=True, ge=1)
+    # Optional legacy input fields keep already-published v1 commands
+    # consumable. Job Registry, not the broker body, owns business inputs.
+    instrument_id: UUID | None = None
+    interval: Literal["5m", "15m", "1h", "1D"] | None = None
+    feed: Literal["iex", "sip"] | None = None
+    adjustment: Literal["raw", "split", "dividend", "all"] | None = None
+    from_: datetime | None = Field(default=None, alias="from")
+    to: datetime | None = None
 
 
 class MarketImportCommand(BaseModel):
@@ -129,6 +124,7 @@ class JobConsumerAdapter:
     async def handle(self, body: dict[str, Any], message: Any) -> None:
         headers = _header_strings(getattr(message, "headers", {}) or {})
         try:
+            command: MarketImportCommand | DiagnosticCommand
             if body.get("message_type") == "ImportMarketData":
                 command = MarketImportCommand.model_validate(body)
             else:
@@ -138,7 +134,7 @@ class JobConsumerAdapter:
             # record. Never log the body: it may contain credentials or raw input.
             count = _record_invalid_command()
             logger.warning(
-                "invalid diagnostic command envelope",
+                "invalid command envelope",
                 extra={
                     "event": "invalid_command_envelope",
                     "metric": INVALID_COMMAND_METRIC,
@@ -161,7 +157,7 @@ class JobConsumerAdapter:
                 span.set_attribute("messaging.operation", "process")
                 try:
                     resolved = await self.worker.process_message(
-                        command.model_dump(mode="json"), headers
+                        command.model_dump(mode="json", by_alias=True, exclude_unset=True), headers
                     )
                 except Exception:
                     span.set_status(trace.StatusCode.ERROR)
