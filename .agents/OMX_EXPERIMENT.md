@@ -16,12 +16,32 @@ cd ../traiding-omx
 npm install -g oh-my-codex
 bash .agents/scripts/setup-omx-experiment.sh
 ```
-The script requires installed Codex, OpenSpec, Python 3, npm/npx, git and tmux. It does not install system packages, change host permissions, start Docker, deploy, push or modify another checkout. Project-scoped OMX setup can modify AGENTS.md, .codex config and generated native agent/skill files. Review git diff and generated files before running the experiment; do not commit credentials, runtime state, caches or raw session logs. No --force or --madmax. Do not weaken existing approval/sandbox settings. Upstream packages and skills are third-party code/instructions; review before execution. Installer versions are not pinned in this experiment; record actual versions and installed skill lock if produced before adoption.
+The script requires installed Codex, OpenSpec, Python 3, npm/npx, git, tmux and flock (normally provided by util-linux on Linux). It does not install system packages, change host permissions, start Docker, deploy, push or modify another checkout. Project-scoped OMX setup can modify AGENTS.md, .codex config and generated native agent/skill files. Review git diff and generated files before running the experiment; do not commit credentials, runtime state, caches or raw session logs. No --force or --madmax. Do not weaken existing approval/sandbox settings. Upstream packages and skills are third-party code/instructions; review before execution. Installer versions are not pinned in this experiment; record actual versions and installed skill lock if produced before adoption.
+
+## Resume or restart setup
+
+Run the same installer again after an interrupted or failed stage:
+```bash
+bash .agents/scripts/setup-omx-experiment.sh
+```
+Successful stages (OMX, Vercel, wshobson, Django Best Practices, OpenSpec) have per-worktree checkpoints stored in the worktree Git directory. A failed/interrupted stage is not marked complete. The installer skips completed stages and retries the failed stage, not individual skills within that stage. Checkpoints are not committed and survive normal checkout updates.
+
+If an older installer was interrupted before checkpoints existed, inspect `git status` and `git diff`, then explicitly resume:
+```bash
+bash .agents/scripts/setup-omx-experiment.sh --resume
+```
+Without existing checkpoints, all stages are rerun because previous success cannot be established. The supported OMX merge setup and skill installation commands are used again; inspect generated configuration afterwards.
+
+To run all stages again:
+```bash
+bash .agents/scripts/setup-omx-experiment.sh --restart
+```
+Restart removes only setup checkpoints, not the checkout, installed files, OpenSpec history or application data. It repeats upstream install/setup operations, which may update their generated files. Use outside a running Codex/OMX session after reviewing local changes. Do not reset or clean the checkout. Concurrent installer runs in the same worktree are rejected.
 
 ## Skill sources
 - [Vercel agent-skills](https://github.com/vercel-labs/agent-skills): vercel-react-best-practices, vercel-composition-patterns.
 - [wshobson/agents](https://github.com/wshobson/agents): python-code-style, python-type-safety, python-project-structure, python-design-patterns, async-python-patterns, python-testing-patterns, architecture-patterns, typescript-advanced-types.
-- [Django developer](https://www.skills.sh/neversight/learn-skills.dev/django-developer): ORM, DRF, query optimization and migrations; community source, inspect before using.
+- [Django Best Practices](https://github.com/ahmetcdincer/django-skills): django-best-practices, covering Django ORM, DRF, query optimization, transactions and migrations. Replaces the large NeverSight skill collection; inspect before using.
 - Existing UI/UX, CrewAI and FastStream knowledge stays. No additional unverified third-party skill is required. Review skill contents for compatibility; skills do not override product scope or authorize package/architecture changes.
 
 ## OpenSpec handoff (implemented)
