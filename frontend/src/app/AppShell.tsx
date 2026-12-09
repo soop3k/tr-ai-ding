@@ -3,6 +3,7 @@ import { Backtesting } from "../features/backtesting/Backtesting";
 import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
 import { HealthCards } from "../features/health/HealthCards";
 import { History } from "../features/history/History";
+import { MarketSources } from "../features/sources/MarketSources";
 import type { components } from "../generated/api";
 import { json } from "../shared/api";
 import { date } from "../shared/formatting";
@@ -11,10 +12,15 @@ type Health = components["schemas"]["Health"];
 type Links = components["schemas"]["Links"];
 const HEALTH = "/api/v1/system/health";
 
+const SOURCES = "/settings/sources";
+
+function currentRoute() {
+  const path = window.location.pathname;
+  return path === "/backtesting" || path === SOURCES ? path : "/system";
+}
+
 export function AppShell() {
-  const [route, setRoute] = useState(
-      window.location.pathname === "/backtesting" ? "/backtesting" : "/system",
-    ),
+  const [route, setRoute] = useState(currentRoute),
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem("traiding.sidebar.collapsed") === "true",
     ),
@@ -44,12 +50,7 @@ export function AppShell() {
   };
   useEffect(() => {
     void loadHealth();
-    const onPop = () =>
-      setRoute(
-        window.location.pathname === "/backtesting"
-          ? "/backtesting"
-          : "/system",
-      );
+    const onPop = () => setRoute(currentRoute());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -111,6 +112,14 @@ export function AppShell() {
         >
           Backtesting <small>Po MVP</small>
         </a>
+        <a
+          aria-current={route === SOURCES ? "page" : undefined}
+          className={route === SOURCES ? "active" : ""}
+          href={SOURCES}
+          onClick={(event) => nav(event, SOURCES)}
+        >
+          Źródła danych
+        </a>
         <div className="nav-section">
           <span>Centrum operacyjne</span>
           <button type="button" disabled>
@@ -122,7 +131,9 @@ export function AppShell() {
         </div>
       </aside>
       <main>
-        {route === "/backtesting" ? (
+        {route === SOURCES ? (
+          <MarketSources />
+        ) : route === "/backtesting" ? (
           <Backtesting />
         ) : (
           <>
