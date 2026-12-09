@@ -234,6 +234,9 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APCA_API_KEY_ID: ${APCA_API_KEY_ID:-${ALPACA_API_KEY:-}}
+      APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-${ALPACA_API_SECRET:-}}
+      ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
       OTEL_SERVICE_NAME: traiding-backend
       OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
@@ -249,6 +252,7 @@ services:
       - ALL
     networks:
       - runtime
+      - market_data_egress
     depends_on:
       postgres:
         condition: service_healthy
@@ -512,7 +516,7 @@ networks:
   runtime:
     internal: true
   edge:
-  # Only jobs-worker needs outbound access for Alpaca market-data and Assets reads.
+  # Outbound Alpaca access is limited to the Assets backend and import worker.
   market_data_egress:
     driver: bridge
 
