@@ -30,6 +30,13 @@ from market_data.import_job import (
     start_import_run,
 )
 from market_data.provider_port import CapabilityError, ProviderErrorCode
+from market_data.source_test_flow import (
+    SOURCE_TEST_STEP,
+    SourceTestObservation,
+    execute_source_test,
+    load_source_test_feed,
+    persist_source_observation,
+)
 from telemetry.propagation import outbox_headers, trace_id_from_headers
 from telemetry.runtime import configure_telemetry
 
@@ -128,7 +135,10 @@ class JobWorker:
             now = timezone.now()
             execution_id = uuid.uuid4()
             is_market = job.job_type == "MARKET_IMPORT"
-            step_id = MARKET_IMPORT_STEP if is_market else "diagnostic_checksum"
+            step_id = {
+                "MARKET_IMPORT": MARKET_IMPORT_STEP,
+                "SOURCE_TEST": SOURCE_TEST_STEP,
+            }.get(job.job_type, "diagnostic_checksum")
             command_headers = headers or outbox.headers or {}
             trace_id = trace_id_from_headers(command_headers)
             attempt_in_generation = int(command.get("attempt_in_generation", 1))
@@ -225,6 +235,8 @@ class JobWorker:
             started = time.monotonic()
             if claimed.job_type == "MARKET_IMPORT":
                 return await self._process_market_import(claimed, started)
+            if claimed.job_type == "SOURCE_TEST":
+                return await self._process_source_test(claimed, started)
             mode = (
                 "DIAGNOSTIC_SIMULATED_FAILURE"
                 if claimed.mode == "FAILURE_ALWAYS"
@@ -377,6 +389,32 @@ class JobWorker:
                     except asyncio.CancelledError:
                         pass
 
+    async def _process_source_test(self, claimed: ClaimedAttempt, started: float) -> bool | None:
+        observation = None
+        error_code = None
+        try:
+            async with asyncio.timeout(policy_for(claimed.job_type).timeout_seconds):
+                job = await Job.objects.aget(pk=claimed.job_id)
+                feed = load_source_test_feed(job.payload)
+                observation = await execute_source_test(feed)
+        except ValueError:
+            error_code = "DATA_INCOMPATIBLE"
+        except TimeoutError:
+            error_code = "FLOW_STEP_TIMEOUT"
+        duration_ms = int((time.monotonic() - started) * 1000)
+        if observation is not None and observation.error_code is None:
+            finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
+                claimed, observation.payload(), duration_ms=duration_ms, observation=observation
+            )
+        else:
+            finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+                claimed,
+                error_code or (observation and observation.error_code) or "FLOW_STEP_FAILED",
+                duration_ms=duration_ms,
+                observation=observation,
+            )
+        return True if finalized else None
+
     def heartbeat(self, claimed: ClaimedAttempt) -> bool:
         """Renew an active attempt without extending it beyond its flow deadline."""
         now = timezone.now()
@@ -418,6 +456,7 @@ class JobWorker:
         step_result: dict[str, Any] | None = None,
         duration_ms: int = 0,
         fetched: FetchedMarketImport | None = None,
+        observation: SourceTestObservation | None = None,
     ) -> bool:
         now = timezone.now()
         with transaction.atomic():
@@ -429,6 +468,10 @@ class JobWorker:
                 if fetched is None:
                     return False
                 result = persist_fetched_import(job.id, fetched)
+            if job.job_type == "SOURCE_TEST":
+                if observation is None:
+                    return False
+                persist_source_observation(observation)
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.COMPLETED,
                 finished_at=now,
@@ -474,7 +517,10 @@ class JobWorker:
             self._terminal_event(
                 job,
                 claimed,
-                "MarketImportCompleted" if is_market else "SystemDiagnosticCompleted",
+                {
+                    "MARKET_IMPORT": "MarketImportCompleted",
+                    "SOURCE_TEST": "SourceTestCompleted",
+                }.get(job.job_type, "SystemDiagnosticCompleted"),
                 result,
                 now,
             )
@@ -487,6 +533,7 @@ class JobWorker:
         *,
         step_result: dict[str, Any] | None = None,
         duration_ms: int = 0,
+        observation: SourceTestObservation | None = None,
     ) -> bool:
         now = timezone.now()
         with transaction.atomic():
@@ -494,7 +541,10 @@ class JobWorker:
             if job is None or not self._owns(job, claimed):
                 return False
             is_market = job.job_type == "MARKET_IMPORT"
-            message = "Market import Flow failed" if is_market else "Diagnostic Flow failed"
+            message = {
+                "MARKET_IMPORT": "Market import Flow failed",
+                "SOURCE_TEST": "Source test Flow failed",
+            }.get(job.job_type, "Diagnostic Flow failed")
             will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
                 not is_market or error_code in MARKET_TRANSIENT_ERRORS
             )
@@ -502,6 +552,9 @@ class JobWorker:
                 resolve_failed_import_run(
                     job.id, now=now, error_code=error_code, will_retry=will_retry
                 )
+            if job.job_type == "SOURCE_TEST" and observation is not None:
+                persist_source_observation(observation)
+                step_result = observation.payload()
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.FAILED,
                 finished_at=now,
@@ -585,7 +638,10 @@ class JobWorker:
             self._terminal_event(
                 job,
                 claimed,
-                "MarketImportFailed" if is_market else "SystemDiagnosticFailed",
+                {
+                    "MARKET_IMPORT": "MarketImportFailed",
+                    "SOURCE_TEST": "SourceTestFailed",
+                }.get(job.job_type, "SystemDiagnosticFailed"),
                 None,
                 now,
                 error_code,
@@ -622,7 +678,7 @@ class JobWorker:
             "correlation_id": str(job.correlation_id),
             "causation_id": str(claimed.message_id),
             "timestamp": timezone.now().isoformat(),
-            "source": "market-data" if job.job_type == "MARKET_IMPORT" else "system",
+            "source": "system" if job.job_type == "SYSTEM_DIAGNOSTIC" else "market-data",
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,
@@ -632,6 +688,8 @@ class JobWorker:
         if result is not None:
             if job.job_type == "MARKET_IMPORT":
                 payload["payload"]["result_ref"] = result["import_id"]
+            elif job.job_type == "SOURCE_TEST":
+                payload["payload"]["result_ref"] = str(job.id)
             else:
                 payload["payload"]["result"] = result
         if error_code is not None:

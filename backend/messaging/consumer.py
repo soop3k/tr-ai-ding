@@ -107,6 +107,28 @@ class MarketImportCommand(BaseModel):
     payload: MarketImportPayload
 
 
+class SourceTestPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: UUID
+    generation: int = Field(strict=True, ge=1)
+    attempt_in_generation: int = Field(strict=True, ge=1)
+
+
+class SourceTestCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: UUID
+    message_type: Literal["TestMarketDataSource"]
+    message_kind: Literal["COMMAND"]
+    schema_version: Literal[1]
+    correlation_id: UUID
+    causation_id: UUID | None
+    timestamp: datetime
+    source: Literal["market-data"]
+    payload: SourceTestPayload
+
+
 def _header_strings(headers: Any) -> dict[str, str]:
     return {
         str(key).lower(): value.decode("utf-8") if isinstance(value, bytes) else str(value)
@@ -124,9 +146,11 @@ class JobConsumerAdapter:
     async def handle(self, body: dict[str, Any], message: Any) -> None:
         headers = _header_strings(getattr(message, "headers", {}) or {})
         try:
-            command: MarketImportCommand | DiagnosticCommand
+            command: MarketImportCommand | SourceTestCommand | DiagnosticCommand
             if body.get("message_type") == "ImportMarketData":
                 command = MarketImportCommand.model_validate(body)
+            elif body.get("message_type") == "TestMarketDataSource":
+                command = SourceTestCommand.model_validate(body)
             else:
                 command = DiagnosticCommand.model_validate(body)
         except ValidationError:
