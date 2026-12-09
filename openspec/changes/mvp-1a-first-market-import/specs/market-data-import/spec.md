@@ -30,14 +30,16 @@ returning credentials.
 ### Requirement: Register a canonical instrument and provider mapping
 
 The system SHALL register an instrument only with a verified canonical ticker,
-venue, instrument type, currency, and provider-symbol mapping, idempotently.
+venue, provider asset class/status, currency, and provider-symbol mapping,
+idempotently. When Alpaca Assets cannot distinguish STOCK from ETF, the
+canonical type SHALL remain `US_EQUITY` rather than inferring a narrower type.
 For Alpaca-backed discovery, verification SHALL use the read-only Alpaca Assets
 API; no order-execution or other brokerage operation is in scope.
 
 #### Scenario: Register supported instrument
 
-- **WHEN** a client submits a valid US stock or ETF provider symbol with venue
-  and type
+- **WHEN** a client submits a valid active US equity provider symbol with
+  authoritative exchange and asset-class metadata
 - **THEN** the system returns the canonical instrument and mapping without
   creating a duplicate identity
 
@@ -46,7 +48,8 @@ API; no order-execution or other brokerage operation is in scope.
 - **WHEN** a client searches Alpaca instruments or registers an unmapped symbol
 - **THEN** the system reads the Alpaca Assets API and uses its exchange, asset
   class and active/status metadata to verify the canonical identity before
-  creating an idempotent mapping
+  creating an idempotent mapping; if the asset class is `us_equity` without a
+  narrower subtype, it registers as `US_EQUITY` and does not guess STOCK/ETF
 
 #### Scenario: Reject ambiguous identity
 
