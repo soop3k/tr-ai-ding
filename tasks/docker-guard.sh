@@ -15,14 +15,13 @@ guard_acquire() {
 }
 
 guard_check() {
-  local mode="$1" project="" cwd rows name directory service available minimum
+  local mode="$1" project="" cwd rows name directory service available minimum testcontainers
   cwd="$(pwd -P)"
   case "$mode" in
-    shared|runtime|stop)
+    shared|runtime|stop|isolated)
       project="$(docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')"
       case "$project" in traiding*|tr-ai-ding*) ;; *) echo "Use a traiding-prefixed Compose project name." >&2; return 1;; esac
       ;;
-    isolated) ;;
     *) echo "Unknown Docker guard mode: $mode" >&2; return 2;;
   esac
   rows="$(docker ps --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}|{{.Label "com.docker.compose.project.working_dir"}}|{{.Label "com.docker.compose.service"}}')"
@@ -36,7 +35,8 @@ guard_check() {
   done <<< "$rows"
 
   if [[ "$mode" == runtime || "$mode" == isolated ]]; then
-    if [[ -n "$(docker ps -q --filter label=org.testcontainers)" ]]; then
+    testcontainers="$(docker ps -q --filter label=org.testcontainers)"
+    if [[ -n "$testcontainers" ]]; then
       echo "Active Testcontainers resources detected. Inspect the owning test before starting a stack." >&2
       return 1
     fi
