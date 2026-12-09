@@ -142,7 +142,10 @@ export function InstrumentPicker({
                   }}
                 />
                 {item.symbol} · {item.exchange} ·{" "}
-                {item.type ?? "Niezweryfikowany typ"} — {item.name}
+                {item.type === "US_EQUITY"
+                  ? "Instrument z USA (bez podtypu)"
+                  : (item.type ?? "Niezweryfikowany typ")}{" "}
+                — {item.name}
               </label>
             </div>
           ))}

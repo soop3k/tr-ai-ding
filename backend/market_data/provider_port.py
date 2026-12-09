@@ -23,6 +23,7 @@ _SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9._/-]{0,31}$")
 class InstrumentType(StrEnum):
     STOCK = "STOCK"
     ETF = "ETF"
+    US_EQUITY = "US_EQUITY"
 
 
 class Interval(StrEnum):

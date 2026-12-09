@@ -49,9 +49,7 @@ def assets(monkeypatch, settings):
         match = next((entry for entry in entries if entry["symbol"] == symbol), None)
         return httpx.Response(200, json=match) if match else httpx.Response(404)
 
-    adapter = AlpacaAssetsAdapter(
-        "test-key", "test-secret", transport=httpx.MockTransport(serve)
-    )
+    adapter = AlpacaAssetsAdapter("test-key", "test-secret", transport=httpx.MockTransport(serve))
     monkeypatch.setattr(instrument_views, "_asset_catalog", lambda: adapter)
     return requests
 
@@ -96,25 +94,18 @@ def test_search_uses_asset_catalog_and_preserves_known_subtype(mapped, assets):
     unverified = client.get("/api/v1/instruments/search", {"q": "SPY"})
     assert_response_matches_schema(client, "/api/v1/instruments/search", unverified)
     assert unverified.data["results"][0]["exchange"] == "ARCX"
-    assert unverified.data["results"][0]["type"] is None
+    assert unverified.data["results"][0]["type"] == "US_EQUITY"
     assert (
-        client.get("/api/v1/instruments/search", {"q": "SPY", "type": "ETF"}).data[
-            "results"
-        ]
-        == []
+        client.get("/api/v1/instruments/search", {"q": "SPY", "type": "ETF"}).data["results"] == []
     )
     assert client.get("/api/v1/instruments/search", {"q": "OTC"}).data["results"] == []
     assert len(assets) == 5
     out_of_range = client.get("/api/v1/instruments/search", {"q": "A", "limit": 1000})
     assert out_of_range.status_code == 400
-    assert (
-        client.get("/api/v1/instruments/search", {"q": "missing"}).data["results"] == []
-    )
+    assert client.get("/api/v1/instruments/search", {"q": "missing"}).data["results"] == []
 
 
-def test_register_reuses_verified_identity_and_refuses_unverified_metadata(
-    mapped, assets
-):
+def test_register_reuses_verified_identity_and_refuses_unverified_metadata(mapped, assets):
     client = APIClient()
     data = {
         "provider": "ALPACA",
@@ -205,14 +196,10 @@ def test_register_rechecks_existing_mapping_against_current_provider_metadata(
     )
     assert response.status_code == 400
     assert response.data["type"] == "urn:traiding:error:unsupported-capability"
-    assert (
-        ProviderMapping.objects.get(instrument=mapped).verification_status == "VERIFIED"
-    )
+    assert ProviderMapping.objects.get(instrument=mapped).verification_status == "VERIFIED"
 
 
-def test_rejects_non_asset_paths_and_never_follows_upstream_redirects(
-    monkeypatch, settings
-):
+def test_rejects_non_asset_paths_and_never_follows_upstream_redirects(monkeypatch, settings):
     requests = []
 
     def serve(request):
@@ -222,9 +209,7 @@ def test_rejects_non_asset_paths_and_never_follows_upstream_redirects(
         )
 
     settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True}
-    adapter = AlpacaAssetsAdapter(
-        "test-key", "test-secret", transport=httpx.MockTransport(serve)
-    )
+    adapter = AlpacaAssetsAdapter("test-key", "test-secret", transport=httpx.MockTransport(serve))
     monkeypatch.setattr(instrument_views, "_asset_catalog", lambda: adapter)
     client = APIClient()
     response = client.post(
@@ -242,3 +227,54 @@ def test_rejects_non_asset_paths_and_never_follows_upstream_redirects(
     response = client.get("/api/v1/instruments/search", {"q": "AAPL"})
     assert response.status_code == 503
     assert [request.url.path for request in requests] == ["/v2/assets"]
+
+
+def test_register_undifferentiated_us_equity_idempotently(assets):
+    client = APIClient()
+    url = "/api/v1/instruments"
+    data = {
+        "provider": "ALPACA",
+        "provider_symbol": "aapl",
+        "exchange": "xnas",
+        "type": "US_EQUITY",
+    }
+
+    first, second = (client.post(url, data, format="json") for _ in range(2))
+    assert first.status_code == second.status_code == 200
+    assert first.data == second.data
+    assert first.data["type"] == "US_EQUITY"
+    assert first.data["provider_mapping"]["provider_symbol"] == "AAPL"
+    assert_response_matches_schema(client, url, first, "post")
+    assert Instrument.objects.count() == 1
+    mapping = ProviderMapping.objects.get()
+    assert mapping.verification_status == "VERIFIED"
+    assert mapping.verified_at is not None
+
+
+def test_preserves_verified_etf_without_creating_a_generic_duplicate(assets):
+    instrument = Instrument.objects.create(
+        ticker="SPY",
+        name="SPDR S&P 500 ETF Trust",
+        exchange="ARCX",
+        currency="USD",
+        instrument_type="ETF",
+    )
+    ProviderMapping.objects.create(
+        instrument=instrument,
+        provider="ALPACA",
+        provider_symbol="SPY",
+        venue="ARCX",
+        verification_status="VERIFIED",
+    )
+    client = APIClient()
+    reply = client.get("/api/v1/instruments/search", {"q": "SPY", "type": "ETF"})
+    assert [row["type"] for row in reply.data["results"]] == ["ETF"]
+
+    identity = {"provider": "ALPACA", "provider_symbol": "SPY", "exchange": "ARCX"}
+    registered = client.post("/api/v1/instruments", {**identity, "type": "ETF"}, format="json")
+    assert registered.status_code == 200
+    assert registered.data["id"] == str(instrument.id)
+    generic = client.post("/api/v1/instruments", {**identity, "type": "US_EQUITY"}, format="json")
+    assert generic.status_code == 400
+    assert generic.data["type"] == "urn:traiding:error:unsupported-capability"
+    assert Instrument.objects.count() == ProviderMapping.objects.count() == 1
