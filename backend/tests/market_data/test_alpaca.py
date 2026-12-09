@@ -11,6 +11,7 @@ from market_data.provider_port import (
     Instrument,
     InstrumentType,
     Interval,
+    ProviderError,
     ProviderErrorCode,
 )
 from market_data.providers.alpaca import AlpacaStockHistoricalAdapter
@@ -95,6 +96,20 @@ def test_pagination_passes_explicit_feed_adjustment_and_token():
         (Feed.SIP, Adjustment.ALL, None),
         (Feed.SIP, Adjustment.ALL, "page-2"),
     ]
+
+
+def test_rejects_bars_for_a_different_symbol():
+    adapter = AlpacaStockHistoricalAdapter(
+        client=FakeClient([SimpleNamespace(data={"MSFT": [_bar()]})]),
+        feed=Feed.IEX,
+        request_factory=lambda request, token: token,
+    )
+    request = _request(instrument=Instrument("AAPL", "XNAS", InstrumentType.US_EQUITY))
+
+    with pytest.raises(ProviderError) as raised:
+        adapter.historical_bars(request)
+
+    assert raised.value.code is ProviderErrorCode.INVALID_PROVIDER_RESPONSE
 
 
 @pytest.mark.parametrize(

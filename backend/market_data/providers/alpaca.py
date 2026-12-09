@@ -228,8 +228,6 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                 provider=self.name,
             )
         bars = data.get(request.instrument.ticker)
-        if bars is None and len(data) == 1:
-            bars = next(iter(data.values()))
         if not isinstance(bars, (list, tuple)):
             raise ProviderError(
                 ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
