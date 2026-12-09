@@ -1,6 +1,6 @@
 # OMX + OpenSpec experiment
 
-This branch evaluates Oh My Codex instead of the hand-built multi-agent workflow. Use [the experiment runbook](OMX_EXPERIMENT.md). Existing application, specifications, OpenSpec history and specialist TOMLs are retained. The root AGENTS.md is the project policy; OMX supplies coordination mechanics. Do not run both orchestration processes for the same task.
+This branch evaluates Oh My Codex instead of the hand-built multi-agent workflow. Use [the experiment runbook](OMX_EXPERIMENT.md). Existing application, specifications, OpenSpec history and specialist TOMLs are retained. The root AGENTS.md is the project policy; OMX supplies coordination mechanics. Do not run both orchestration processes for the same task. Use $openspec-omx for implement/resume/apply; its read-only handoff script transfers native OpenSpec task/context data to OMX without a second plan.
 
 Install selected upstream technology skills at project scope using the setup script; they remain reusable across roles. No static skill-to-agent mapping. Use the existing UI/UX skills, and local CrewAI/FastStream guidance until better verified upstream replacements are selected. Do not install unrelated plugins or skills.
 
