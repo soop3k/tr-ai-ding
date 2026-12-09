@@ -5,6 +5,7 @@ from .health import HealthView, LiveView, ReadyView
 from jobs.presentation import (
     CsrfView,
     DiagnosticJobCreateView,
+    MarketImportJobCreateView,
     ExecutionListView,
     JobListView,
     JobRetryView,
@@ -12,6 +13,13 @@ from jobs.presentation import (
     LinksView,
     OpenApiSchemaView,
     SwaggerDocsView,
+)
+from market_data.instrument_views import InstrumentRegisterView, InstrumentSearchView
+from market_data.presentation import (
+    CandleListView,
+    ImportStatusView,
+    SourceListView,
+    SourceTestView,
 )
 
 # CSRF failures occur in middleware before DRF can render an API response.
@@ -22,6 +30,13 @@ urlpatterns = [
     path("api/v1/system/health", HealthView.as_view()),
     path("api/v1/system/csrf", CsrfView.as_view()),
     path("api/v1/system/links", LinksView.as_view()),
+    path("api/v1/sources", SourceListView.as_view()),
+    path("api/v1/sources/<str:source_id>/test", SourceTestView.as_view()),
+    path("api/v1/imports", MarketImportJobCreateView.as_view()),
+    path("api/v1/imports/<uuid:import_id>", ImportStatusView.as_view()),
+    path("api/v1/instruments", InstrumentRegisterView.as_view()),
+    path("api/v1/instruments/search", InstrumentSearchView.as_view()),
+    path("api/v1/instruments/<uuid:instrument_id>/candles", CandleListView.as_view()),
     path("api/schema/", OpenApiSchemaView.as_view()),
     path("api/docs/", SwaggerDocsView.as_view()),
     path("health/live", LiveView.as_view()),

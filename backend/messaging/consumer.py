@@ -13,7 +13,7 @@ from faststream import AckPolicy
 from faststream.kafka import KafkaMessage
 from faststream.kafka.message import KafkaAckableMessage
 from opentelemetry import trace
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from telemetry.propagation import context_from_headers, trace_id_from_headers
 
@@ -77,6 +77,58 @@ class DiagnosticCommand(BaseModel):
     payload: DiagnosticPayload
 
 
+class MarketImportPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: UUID
+    generation: int = Field(strict=True, ge=1)
+    attempt_in_generation: int = Field(strict=True, ge=1)
+    # Optional legacy input fields keep already-published v1 commands
+    # consumable. Job Registry, not the broker body, owns business inputs.
+    instrument_id: UUID | None = None
+    interval: Literal["5m", "15m", "1h", "1D"] | None = None
+    feed: Literal["iex", "sip"] | None = None
+    adjustment: Literal["raw", "split", "dividend", "all"] | None = None
+    from_: datetime | None = Field(default=None, alias="from")
+    to: datetime | None = None
+
+
+class MarketImportCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: UUID
+    message_type: Literal["ImportMarketData"]
+    message_kind: Literal["COMMAND"]
+    schema_version: Literal[1]
+    correlation_id: UUID
+    causation_id: UUID | None
+    timestamp: datetime
+    source: Literal["market-data"]
+    payload: MarketImportPayload
+
+
+class SourceTestPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: UUID
+    generation: int = Field(strict=True, ge=1)
+    attempt_in_generation: int = Field(strict=True, ge=1)
+
+
+class SourceTestCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: UUID
+    message_type: Literal["TestMarketDataSource"]
+    message_kind: Literal["COMMAND"]
+    schema_version: Literal[1]
+    correlation_id: UUID
+    causation_id: UUID | None
+    timestamp: datetime
+    source: Literal["market-data"]
+    payload: SourceTestPayload
+
+
 def _header_strings(headers: Any) -> dict[str, str]:
     return {
         str(key).lower(): value.decode("utf-8") if isinstance(value, bytes) else str(value)
@@ -94,13 +146,19 @@ class JobConsumerAdapter:
     async def handle(self, body: dict[str, Any], message: Any) -> None:
         headers = _header_strings(getattr(message, "headers", {}) or {})
         try:
-            command = DiagnosticCommand.model_validate(body)
+            command: MarketImportCommand | SourceTestCommand | DiagnosticCommand
+            if body.get("message_type") == "ImportMarketData":
+                command = MarketImportCommand.model_validate(body)
+            elif body.get("message_type") == "TestMarketDataSource":
+                command = SourceTestCommand.model_validate(body)
+            else:
+                command = DiagnosticCommand.model_validate(body)
         except ValidationError:
             # The Kafka offset is the durable resolution for an unrecoverable
             # record. Never log the body: it may contain credentials or raw input.
             count = _record_invalid_command()
             logger.warning(
-                "invalid diagnostic command envelope",
+                "invalid command envelope",
                 extra={
                     "event": "invalid_command_envelope",
                     "metric": INVALID_COMMAND_METRIC,
@@ -123,7 +181,7 @@ class JobConsumerAdapter:
                 span.set_attribute("messaging.operation", "process")
                 try:
                     resolved = await self.worker.process_message(
-                        command.model_dump(mode="json"), headers
+                        command.model_dump(mode="json", by_alias=True, exclude_unset=True), headers
                     )
                 except Exception:
                     span.set_status(trace.StatusCode.ERROR)

@@ -3,6 +3,8 @@ import { Backtesting } from "../features/backtesting/Backtesting";
 import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
 import { HealthCards } from "../features/health/HealthCards";
 import { History } from "../features/history/History";
+import { ImportJobMonitor } from "../features/imports/ImportJobMonitor";
+import { MarketSources } from "../features/sources/MarketSources";
 import type { components } from "../generated/api";
 import { json } from "../shared/api";
 import { date } from "../shared/formatting";
@@ -11,10 +13,19 @@ type Health = components["schemas"]["Health"];
 type Links = components["schemas"]["Links"];
 const HEALTH = "/api/v1/system/health";
 
+const SOURCES = "/settings/sources";
+const MONITOR = "/agents";
+
+function currentRoute() {
+  const { pathname, search } = window.location;
+  if (pathname === MONITOR) return pathname + search;
+  return pathname === "/backtesting" || pathname === SOURCES
+    ? pathname
+    : "/system";
+}
+
 export function AppShell() {
-  const [route, setRoute] = useState(
-      window.location.pathname === "/backtesting" ? "/backtesting" : "/system",
-    ),
+  const [route, setRoute] = useState(currentRoute),
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem("traiding.sidebar.collapsed") === "true",
     ),
@@ -44,12 +55,7 @@ export function AppShell() {
   };
   useEffect(() => {
     void loadHealth();
-    const onPop = () =>
-      setRoute(
-        window.location.pathname === "/backtesting"
-          ? "/backtesting"
-          : "/system",
-      );
+    const onPop = () => setRoute(currentRoute());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -72,6 +78,7 @@ export function AppShell() {
     window.history.pushState({}, "", destination);
     setRoute(destination);
   };
+  const [path, query] = route.split("?", 2);
   const toggle = () => {
     const value = !collapsed;
     setCollapsed(value);
@@ -111,6 +118,22 @@ export function AppShell() {
         >
           Backtesting <small>Po MVP</small>
         </a>
+        <a
+          aria-current={route === SOURCES ? "page" : undefined}
+          className={route === SOURCES ? "active" : ""}
+          href={SOURCES}
+          onClick={(event) => nav(event, SOURCES)}
+        >
+          Źródła danych
+        </a>
+        <a
+          aria-current={path === MONITOR ? "page" : undefined}
+          className={path === MONITOR ? "active" : ""}
+          href={MONITOR}
+          onClick={(event) => nav(event, MONITOR)}
+        >
+          Monitoring importu
+        </a>
         <div className="nav-section">
           <span>Centrum operacyjne</span>
           <button type="button" disabled>
@@ -122,8 +145,12 @@ export function AppShell() {
         </div>
       </aside>
       <main>
-        {route === "/backtesting" ? (
+        {route === SOURCES ? (
+          <MarketSources />
+        ) : route === "/backtesting" ? (
           <Backtesting />
+        ) : path === MONITOR ? (
+          <ImportJobMonitor jobId={new URLSearchParams(query).get("job")} />
         ) : (
           <>
             <div className="page-heading">

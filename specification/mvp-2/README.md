@@ -12,3 +12,7 @@ Każdy etap: uruchomienie z Docker Compose, migracje, test integracyjny REST, te
 
 ## Poza zakresem
 Funkcjonalności późniejszych etapów. Brak backtestingu, CFD, automatycznej realizacji rzeczywistych zleceń.
+
+
+## Market-data dependency
+Charts and read-side views consume canonical candles/quotes with provider, feed, adjustment, freshness and quality provenance from MVP-1 routing. They must not assume Alpaca IEX equals SIP or that a fallback is semantically interchangeable.

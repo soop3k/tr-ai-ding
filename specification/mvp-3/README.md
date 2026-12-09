@@ -12,3 +12,7 @@ Każdy etap: uruchomienie z Docker Compose, migracje, test integracyjny REST, te
 
 ## Poza zakresem
 Funkcjonalności późniejszych etapów. Brak backtestingu, CFD, automatycznej realizacji rzeczywistych zleceń.
+
+
+## Market-data dependency
+Scheduler and screening cycles use MVP-1 capability routing, grouped REST acquisition, request deduplication, checkpoints, calendars and provider quotas. WebSocket is optional and not a prerequisite.

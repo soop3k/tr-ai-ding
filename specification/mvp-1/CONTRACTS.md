@@ -61,3 +61,10 @@ Payload command: job_id,generation,attempt_in_generation; immutable business inp
 
 ## Konfiguracja
 .env: enabled/priority/providers, klucze, timeout/retry/limity per source, historia defaulty per interval, concurrency, retencja; przykładowe nazwy env do uzgodnienia w OpenSpec zgodnie z istniejącymi konwencjami. LLM secrets tylko env; YAML (proponowane config/llm.yaml i native CrewAI agents/tasks YAML): default route/model, role/task overrides i fallback, allowed models/temperature/max_tokens/timeout, global daily/monthly USD limits, pricing source/version. Nie ustalono konkretnych kwot ani modeli; bezpieczne defaulty i jawna konfiguracja przed realnym wywołaniem, wymaga akceptacji użytkownika gdy koszt. Walidacja na startup, brak klucza = jawne NOT_CONFIGURED; .env.example bez sekretów. UI config read-only, per-run override w granicach allowlist. Żadnego zapisu sekretów do DB/snapshot/log/API. Nie dodawać zewnętrznych usług bez zgody.
+
+
+## Provider routing contract amendment
+
+`GET /sources` returns provider role, enabled state, supported market/data-type/interval capabilities, feed and adjustment modes, freshness class, latency, quota remaining/reset where available, request/batch counters, last error and fallback activity; never credentials. Instrument responses include canonical identity and provider mappings. Import and candle responses include selected provider, provider symbol, feed, price basis/adjustment, delayed/stale and quality fields. Import requests may include bounded `provider_policy`, `feed`, `adjustment` and freshness constraints; invalid or incompatible combinations return typed `UNSUPPORTED_CAPABILITY` or `DATA_INCOMPATIBLE`. Kafka commands carry validated route/config snapshots, not secrets.
+
+The routing configuration is versioned and non-secret; provider credentials remain in `.env`. REST batch acquisition is required before optional streaming.

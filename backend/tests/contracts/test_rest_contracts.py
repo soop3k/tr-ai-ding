@@ -185,3 +185,23 @@ def test_cross_origin_mutation_is_rejected_even_with_a_csrf_token() -> None:
     assert response["Content-Type"].startswith("application/problem+json")
     assert json.loads(response.content)["type"] == "urn:traiding:error:csrf-failed"
     assert Job.objects.count() == 0
+
+
+def test_sources_contract_lists_twelve_data_without_exposing_credentials() -> None:
+    response = APIClient().get("/api/v1/sources")
+
+    assert response.status_code == 200
+    assert response.data["primary"] == "ALPACA"
+    assert {source["id"] for source in response.data["sources"]} == {"ALPACA", "TWELVE_DATA"}
+    assert all(
+        "api_key" not in source and "secret" not in source for source in response.data["sources"]
+    )
+
+
+def test_source_test_route_reports_unconfigured_twelve_data_without_secret_data() -> None:
+    response = APIClient().post("/api/v1/sources/TWELVE_DATA/test", {}, format="json")
+
+    assert response.status_code == 200
+    assert response.data["id"] == "TWELVE_DATA"
+    assert response.data["test_status"] == "NOT_CONFIGURED"
+    assert "TWELVE_DATA_API_KEY" not in response.content.decode()

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: tr[A]d[I]ng MVP-0
-  version: 1.0.0
-  description: REST contract for the MVP-0 diagnostic job registry.
+  title: tr[A]d[I]ng MVP-1A
+  version: 1.1.0
+  description: REST contract for the diagnostic job registry and historical market data.
 servers:
   - url: /
 security:
@@ -40,6 +40,229 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Links'
+  /api/v1/sources:
+    get:
+      operationId: listMarketDataSources
+      responses:
+        '200':
+          description: Configured market-data providers without credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceList'
+  /api/v1/sources/{source_id}/test:
+    post:
+      operationId: testMarketDataSource
+      description: Queue a bounded Alpaca historical-data probe on the configured feed. Twelve Data connectivity is not supported in MVP-1A.
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [ALPACA, TWELVE_DATA]
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: Legacy response for unconfigured Twelve Data; no probe ran.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '202':
+          description: Source test accepted; poll the job and refresh source status after a terminal result.
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /api/v1/instruments/search:
+    get:
+      operationId: searchMarketInstruments
+      description: Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Results use US_EQUITY unless an existing verified canonical mapping identifies a stock or ETF. Results do not imply feed entitlement.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 32 }
+        - name: exchange
+          in: query
+          schema: { type: string, minLength: 2, maxLength: 8 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [STOCK, ETF, US_EQUITY] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Matching Alpaca assets and the verified canonical type, when known.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/InstrumentSearchMatch' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /api/v1/instruments:
+    post:
+      operationId: registerMarketInstrument
+      description: Verify the active Alpaca symbol and venue and register the canonical mapping idempotently. Register an unmapped asset as US_EQUITY because Alpaca does not distinguish stocks from ETFs. STOCK and ETF require an existing verified canonical mapping.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInstrumentRequest' }
+      responses:
+        '200':
+          description: Existing verified canonical instrument and mapping.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisteredInstrument' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /api/v1/imports:
+    post:
+      operationId: createMarketImport
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketImportRequest'
+      responses:
+        '202':
+          description: Import accepted for asynchronous processing.
+          headers:
+            Location:
+              description: URL of the accepted job.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/imports/{import_id}:
+    get:
+      operationId: getMarketImport
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Import lifecycle status, terminal outcome and data coverage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketImport'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/instruments/{instrument_id}/candles:
+    get:
+      operationId: listCandles
+      description: Returns stored candles only. Pages are ordered by open_time then candle ID.
+      parameters:
+        - name: instrument_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: interval
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/MarketInterval'
+        - name: from
+          in: query
+          description: Inclusive open time; use with to, at most 366 days apart. Omit both for the last 366 days.
+          schema:
+            $ref: '#/components/schemas/Timestamp'
+        - name: to
+          in: query
+          description: Exclusive open time; use with from.
+          schema:
+            $ref: '#/components/schemas/Timestamp'
+        - name: feed
+          in: query
+          description: Optional filter; otherwise each row identifies its own feed.
+          schema:
+            $ref: '#/components/schemas/MarketFeed'
+        - name: adjustment
+          in: query
+          description: Optional filter; otherwise each row identifies its own adjustment.
+          schema:
+            type: string
+            enum: [raw, adjusted, split, dividend, all]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: cursor
+          in: query
+          description: next_cursor from a previous page with the same filters; use explicit from/to for a fixed range.
+          schema:
+            type: string
+            maxLength: 61
+      responses:
+        '200':
+          description: Bounded page of candles with lossless OHLCV values and per-row provenance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandlePage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/system/diagnostics/jobs:
     post:
       operationId: createDiagnosticJob
@@ -213,6 +436,112 @@ components:
     JobStatus:
       type: string
       enum: [PENDING, RUNNING, RETRYING, COMPLETED, FAILED, INTERRUPTED]
+    MarketInterval:
+      type: string
+      enum: [5m, 15m, 1h, 1D]
+    MarketFeed:
+      type: string
+      enum: [iex, sip]
+    MarketImportRequest:
+      type: object
+      required: [instrument_id, interval]
+      properties:
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        feed: { type: string, enum: [iex, sip], default: iex }
+        adjustment: { type: string, enum: [raw, split, dividend, all], default: raw }
+        from_date:
+          type: string
+          format: date-time
+          description: Use with to_date, at most 366 days apart. Omit both for the last 30 days.
+        to_date:
+          type: string
+          format: date-time
+          description: Use with from_date.
+    MarketImport:
+      type: object
+      required: [id, job_id, instrument_id, status, error_code, interval, requested_from, requested_to, actual_from, actual_to, inserted_count, updated_count, missing_count, selected_route, quality_flags, issues, created_at, started_at, finished_at]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        error_code: { type: string, nullable: true }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        requested_from: { type: string, format: date-time, nullable: true }
+        requested_to: { type: string, format: date-time, nullable: true }
+        actual_from: { type: string, format: date-time, nullable: true }
+        actual_to: { type: string, format: date-time, nullable: true }
+        inserted_count: { type: integer, minimum: 0 }
+        updated_count: { type: integer, minimum: 0 }
+        missing_count: { type: integer, minimum: 0 }
+        selected_route: { $ref: '#/components/schemas/MarketImportRoute' }
+        quality_flags:
+          type: array
+          items: { type: string }
+        issues:
+          type: array
+          items: { type: string }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        started_at: { type: string, format: date-time, nullable: true }
+        finished_at: { type: string, format: date-time, nullable: true }
+    MarketImportRoute:
+      type: object
+      required: [provider, provider_symbol, feed, adjustment, delayed, stale, fetched_at]
+      additionalProperties: false
+      properties:
+        provider: { type: string }
+        provider_symbol: { type: string, nullable: true }
+        feed: { $ref: '#/components/schemas/MarketFeed' }
+        adjustment: { type: string }
+        delayed: { type: boolean, nullable: true }
+        stale: { type: boolean, nullable: true }
+        fetched_at: { type: string, format: date-time, nullable: true }
+        entitlement: { type: string, nullable: true }
+    Candle:
+      type: object
+      required: [id, instrument_id, interval, open_time, close_time, open, high, low, close, volume, currency, price_basis, provider, provider_symbol, feed, adjustment, delayed, stale, fetched_at, is_closed, quality_flags]
+      additionalProperties: false
+      properties:
+        id: { type: integer, format: int64, minimum: 1 }
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        open_time: { $ref: '#/components/schemas/Timestamp' }
+        close_time: { $ref: '#/components/schemas/Timestamp' }
+        open: { $ref: '#/components/schemas/MarketDecimal' }
+        high: { $ref: '#/components/schemas/MarketDecimal' }
+        low: { $ref: '#/components/schemas/MarketDecimal' }
+        close: { $ref: '#/components/schemas/MarketDecimal' }
+        volume: { type: string, pattern: '^-?[0-9]+([.][0-9]+)?$', nullable: true }
+        currency: { type: string }
+        price_basis: { type: string }
+        provider: { type: string }
+        provider_symbol: { type: string }
+        feed: { $ref: '#/components/schemas/MarketFeed' }
+        adjustment: { type: string }
+        delayed: { type: boolean }
+        stale: { type: boolean }
+        fetched_at: { $ref: '#/components/schemas/Timestamp' }
+        is_closed: { type: boolean }
+        quality_flags:
+          type: array
+          items: { type: string }
+    MarketDecimal:
+      type: string
+      pattern: '^-?[0-9]+([.][0-9]+)?$'
+    CandlePage:
+      type: object
+      required: [instrument, interval, candles, next_cursor]
+      additionalProperties: false
+      properties:
+        instrument: { $ref: '#/components/schemas/Uuid' }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        candles:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/Candle' }
+        next_cursor: { type: string, nullable: true, maxLength: 61 }
     DiagnosticRequest:
       type: object
       required: [mode]
@@ -247,19 +576,65 @@ components:
         checksum:
           type: string
           pattern: '^[a-f0-9]{64}$'
+    MarketImportJobResult:
+      type: object
+      required: [import_id, inserted, updated, candles, selected_route, quality_flags]
+      properties:
+        import_id: { $ref: '#/components/schemas/Uuid' }
+        inserted: { type: integer, minimum: 0 }
+        updated: { type: integer, minimum: 0 }
+        candles: { type: integer, minimum: 0 }
+        selected_route: { $ref: '#/components/schemas/MarketImportRoute' }
+        quality_flags:
+          type: array
+          items: { type: string }
+    LegacyMarketImportJobResult:
+      description: Terminal result shape from pre-1A checkpoint runs.
+      type: object
+      required: [status, inserted, updated, candles]
+      properties:
+        status: { type: string, enum: [SUCCEEDED] }
+        import_id: { $ref: '#/components/schemas/Uuid' }
+        inserted: { type: string, pattern: '^[0-9]+$' }
+        updated: { type: string, pattern: '^[0-9]+$' }
+        candles: { type: string, pattern: '^[0-9]+$' }
+    SourceTestJobResult:
+      type: object
+      additionalProperties: false
+      required: [provider, market, feed, provider_symbol, interval, adjustment, checked_at, latency_ms]
+      properties:
+        provider: { type: string, enum: [ALPACA] }
+        market: { type: string, enum: [US] }
+        feed: { type: string, enum: [iex, sip] }
+        provider_symbol: { type: string }
+        interval: { type: string, enum: [1D] }
+        adjustment: { type: string, enum: [raw] }
+        checked_at: { type: string, format: date-time }
+        latency_ms: { type: integer, minimum: 0 }
     Job:
       type: object
       required: [id, job_type, status, generation, attempt_count, progress, current_step, result, error_code, error_message, trace_id, correlation_id, created_at, updated_at, started_at, finished_at]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC] }
+        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST] }
+        import_id:
+          description: Import run ID returned by the MARKET_IMPORT job detail endpoint.
+          allOf: [{ $ref: '#/components/schemas/Uuid' }]
         status: { $ref: '#/components/schemas/JobStatus' }
         generation: { type: integer, minimum: 1 }
         attempt_count: { type: integer, minimum: 0 }
         progress: { type: integer, minimum: 0, maximum: 100 }
         current_step: { type: string, nullable: true }
-        result: { allOf: [{ $ref: '#/components/schemas/Result' }], nullable: true }
+        result:
+          type: object
+          nullable: true
+          oneOf:
+            - $ref: '#/components/schemas/Result'
+            - $ref: '#/components/schemas/MarketImportJobResult'
+            - $ref: '#/components/schemas/LegacyMarketImportJobResult'
+            - $ref: '#/components/schemas/SourceTestJobResult'
+            - { type: object, nullable: true, enum: [null] }
         error_code: { type: string, nullable: true }
         error_message: { type: string, nullable: true }
         trace_id: { type: string, pattern: '^[a-f0-9]{32}$', nullable: true }
@@ -343,6 +718,86 @@ components:
         jaeger: { type: string, format: uri, nullable: true }
         kafka_ui: { type: string, format: uri, nullable: true }
         swagger: { type: string, format: uri }
+    InstrumentSearchMatch:
+      type: object
+      additionalProperties: false
+      required: [symbol, exchange, currency, type, name, provider, capability, asset_class, status]
+      properties:
+        symbol: { type: string }
+        exchange: { type: string }
+        currency: { type: string, enum: [USD] }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
+        name: { type: string }
+        provider: { type: string, enum: [ALPACA] }
+        capability: { type: string, enum: [HISTORICAL_BARS] }
+        asset_class: { type: string, enum: [us_equity] }
+        status: { type: string, enum: [active] }
+    RegisterInstrumentRequest:
+      type: object
+      additionalProperties: false
+      required: [provider, provider_symbol, exchange, type]
+      properties:
+        provider: { type: string, enum: [ALPACA] }
+        provider_symbol: { type: string, minLength: 1, maxLength: 32 }
+        exchange: { type: string, minLength: 2, maxLength: 8 }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
+    RegisteredInstrument:
+      type: object
+      additionalProperties: false
+      required: [id, ticker, exchange, currency, type, name, timezone, provider_mapping]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        ticker: { type: string }
+        exchange: { type: string }
+        currency: { type: string, enum: [USD] }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
+        name: { type: string }
+        timezone: { type: string }
+        provider_mapping:
+          type: object
+          additionalProperties: false
+          required: [provider, provider_symbol, venue]
+          properties:
+            provider: { type: string, enum: [ALPACA] }
+            provider_symbol: { type: string }
+            venue: { type: string }
+    Source:
+      type: object
+      required: [id, name, role, status, configured, primary]
+      additionalProperties: false
+      properties:
+        id: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        name: { type: string }
+        role: { type: string, enum: [primary, optional] }
+        status: { type: string, enum: [CONFIGURED, NOT_CONFIGURED, UNKNOWN, UP, DEGRADED, DOWN] }
+        configured: { type: boolean }
+        primary: { type: boolean }
+        tested: { type: boolean }
+        test_status: { type: string, enum: [NOT_CONFIGURED] }
+        market: { type: string, enum: [US] }
+        feed: { type: string, enum: [iex, sip] }
+        instrument_types:
+          type: array
+          items: { type: string, enum: [STOCK, ETF, US_EQUITY] }
+        intervals:
+          type: array
+          items: { type: string, enum: [5m, 15m, 1h, 1D] }
+        adjustments:
+          type: array
+          items: { type: string, enum: [raw, split, dividend, all] }
+        checked_at: { type: string, format: date-time, nullable: true }
+        stale: { type: boolean }
+        latency_ms: { type: integer, minimum: 0, nullable: true }
+        error_code: { type: string, nullable: true }
+    SourceList:
+      type: object
+      required: [primary, sources]
+      additionalProperties: false
+      properties:
+        primary: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/Source' }
     Health:
       type: object
       required: [status, checked_at, version, components]
