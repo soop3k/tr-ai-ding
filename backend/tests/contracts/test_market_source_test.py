@@ -35,7 +35,10 @@ def test_alpaca_test_queues_one_job_without_an_inline_success(configured):
     assert equivalent.data["job_id"] == response.data["job_id"]
     assert client.get(response.data["status_url"]).data["job_type"] == "SOURCE_TEST"
     assert_response_matches_schema(client, "/api/v1/sources/{source_id}/test", response, "post")
-    assert client.post(url, {"feed": "iex"}, format="json", HTTP_IDEMPOTENCY_KEY=key).status_code == 400
+    assert (
+        client.post(url, {"feed": "iex"}, format="json", HTTP_IDEMPOTENCY_KEY=key).status_code
+        == 400
+    )
     assert client.post(url, {}, format="json").status_code == 400
     command = Outbox.objects.get(topic="system.commands").payload
     assert command["message_type"] == "TestMarketDataSource"
@@ -52,6 +55,7 @@ def test_alpaca_unconfigured_does_not_queue_a_test(settings):
     assert response.data["type"] == "urn:traiding:error:provider-not-configured"
     assert not Job.objects.exists()
     assert not Outbox.objects.exists()
+
 
 def test_get_sources_exposes_stale_observation_without_raw_provider_error(configured):
     SourceStatus.objects.create(

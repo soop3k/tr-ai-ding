@@ -37,9 +37,7 @@ class AlpacaAsset:
 
 
 def _error(code: ProviderErrorCode) -> ProviderError:
-    return ProviderError(
-        code, "Alpaca asset metadata could not be verified.", provider="alpaca"
-    )
+    return ProviderError(code, "Alpaca asset metadata could not be verified.", provider="alpaca")
 
 
 def _normalize(payload: object) -> AlpacaAsset | None:
@@ -50,9 +48,7 @@ def _normalize(payload: object) -> AlpacaAsset | None:
         raise _error(ProviderErrorCode.INVALID_PROVIDER_RESPONSE)
     if asset_class != "us_equity" or status != "active":
         return None
-    symbol, exchange, name = (
-        payload.get(key) for key in ("symbol", "exchange", "name")
-    )
+    symbol, exchange, name = (payload.get(key) for key in ("symbol", "exchange", "name"))
     if not isinstance(exchange, str):
         raise _error(ProviderErrorCode.INVALID_PROVIDER_RESPONSE)
     venue = _VENUES.get(exchange)
@@ -78,12 +74,8 @@ class AlpacaAssetsAdapter:
         self._api_secret = api_secret
         self._transport = transport
 
-    def search(
-        self, prefix: str, *, exchange: str | None = None
-    ) -> tuple[AlpacaAsset, ...]:
-        payload = self._get(
-            _ASSETS_URL, {"asset_class": "us_equity", "status": "active"}
-        )
+    def search(self, prefix: str, *, exchange: str | None = None) -> tuple[AlpacaAsset, ...]:
+        payload = self._get(_ASSETS_URL, {"asset_class": "us_equity", "status": "active"})
         if not isinstance(payload, list):
             raise _error(ProviderErrorCode.INVALID_PROVIDER_RESPONSE)
         matches: dict[tuple[str, str], AlpacaAsset | None] = {}
@@ -96,9 +88,7 @@ class AlpacaAssetsAdapter:
             key = (item.symbol, item.exchange)
             # Duplicate active entries for a canonical identity are ambiguous.
             matches[key] = None if key in matches else item
-        return tuple(
-            item for key in sorted(matches) if (item := matches[key]) is not None
-        )
+        return tuple(item for key in sorted(matches) if (item := matches[key]) is not None)
 
     def verify(self, symbol: str, exchange: str) -> AlpacaAsset | None:
         if not re.fullmatch(SYMBOL_PATTERN, symbol):
@@ -131,9 +121,7 @@ class AlpacaAssetsAdapter:
                 trust_env=False,
             ) as client:
                 deadline = monotonic() + _TIMEOUT_SECONDS
-                request = client.build_request(
-                    "GET", url, headers=headers, params=params
-                )
+                request = client.build_request("GET", url, headers=headers, params=params)
                 response = client.send(request, stream=True)
                 try:
                     return self._read(response, deadline, missing_ok=missing_ok)
