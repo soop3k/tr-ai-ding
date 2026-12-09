@@ -24,13 +24,13 @@
 
 ## 5. Expose the first user slice
 
-- [ ] 5.1 Implement UI-19 source status/test and single-instrument selection/register/import interaction against the real REST API, using read-only Alpaca Assets metadata for authoritative exchange, asset class and status verification; represent undifferentiated active `us_equity` as canonical `US_EQUITY` without guessing STOCK/ETF, including unconfigured/error/stale states and no mock success; verify component tests and a real browser interaction.
-- [ ] 5.2 Extend UI-16 job/import progress and result presentation with source/provenance/counts and trace link using existing job polling patterns; verify loading, retry/error and completed states through Playwright against the running stack with dedicated outbound Alpaca egress granted only to the backend and market-data worker components that require it, while retaining internal runtime isolation and unchanged public ports.
+- [x] 5.1 Implement UI-19 source status/test and single-instrument selection/register/import interaction against the real REST API, using read-only Alpaca Assets metadata for authoritative exchange, asset class and status verification; represent undifferentiated active `us_equity` as canonical `US_EQUITY` without guessing STOCK/ETF, including unconfigured/error/stale states and no mock success; verify component tests and a real browser interaction.
+- [x] 5.2 Extend UI-16 job/import progress and result presentation with source/provenance/counts and trace link using existing job polling patterns; verify loading, retry/error and completed states through Playwright against the running stack with dedicated outbound Alpaca egress granted only to the backend and market-data worker components that require it, while retaining internal runtime isolation and unchanged public ports.
 
 ## 6. 1A integration acceptance
 
-- [ ] 6.1 Run current-revision migrations, unit/component, contract, integration, BDD, Playwright/E2E, lint, type, security and Compose checks plus strict OpenSpec validation; record exact commands/results and real-smoke limitations in the execution progress.
-- [ ] 6.2 Obtain independent code, security and integration review for the exact 1A revision, resolve mandatory findings, demonstrate the end-to-end import, and record product acceptance before any later MVP-1B work or merge.
+- [x] 6.1 Run current-revision migrations, unit/component, contract, integration, BDD, Playwright/E2E, lint, type, security and Compose checks plus strict OpenSpec validation; record exact commands/results and real-smoke limitations in the execution progress.
+- [x] 6.2 Obtain independent code, security and integration review for the exact 1A revision, resolve mandatory findings, demonstrate the end-to-end import, and record product acceptance before any later MVP-1B work or merge.
 
 ## Workflow follow-up
 
