@@ -22,10 +22,10 @@ def instrument() -> Instrument:
     )
 
 
-def assert_response_matches_schema(client, path, response):
+def assert_response_matches_schema(client, path, response, method="get"):
     schema = client.get("/api/schema/").json()
     media_type = response["Content-Type"].split(";")[0]
-    spec = schema["paths"][path]["get"]["responses"][str(response.status_code)]
+    spec = schema["paths"][path][method]["responses"][str(response.status_code)]
     if "$ref" in spec:
         spec = schema["components"]["responses"][spec["$ref"].split("/")[-1]]
     body_schema = spec["content"][media_type]["schema"]

@@ -14,6 +14,7 @@ from jobs.presentation import (
     OpenApiSchemaView,
     SwaggerDocsView,
 )
+from market_data.instrument_views import InstrumentRegisterView, InstrumentSearchView
 from market_data.presentation import (
     CandleListView,
     ImportStatusView,
@@ -33,6 +34,8 @@ urlpatterns = [
     path("api/v1/sources/<str:source_id>/test", SourceTestView.as_view()),
     path("api/v1/imports", MarketImportJobCreateView.as_view()),
     path("api/v1/imports/<uuid:import_id>", ImportStatusView.as_view()),
+    path("api/v1/instruments", InstrumentRegisterView.as_view()),
+    path("api/v1/instruments/search", InstrumentSearchView.as_view()),
     path("api/v1/instruments/<uuid:instrument_id>/candles", CandleListView.as_view()),
     path("api/schema/", OpenApiSchemaView.as_view()),
     path("api/docs/", SwaggerDocsView.as_view()),

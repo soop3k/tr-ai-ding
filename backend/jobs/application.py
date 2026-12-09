@@ -36,6 +36,7 @@ class JobTypePolicy:
 JOB_REGISTRY: dict[str, JobTypePolicy] = {
     "SYSTEM_DIAGNOSTIC": JobTypePolicy("SYSTEM_DIAGNOSTIC"),
     "MARKET_IMPORT": JobTypePolicy("MARKET_IMPORT", timeout_seconds=300),
+    "SOURCE_TEST": JobTypePolicy("SOURCE_TEST", max_attempts=1),
 }
 
 
@@ -92,11 +93,16 @@ def enqueue_job_command(
     causation_id: uuid.UUID | None = None,
     headers: dict[str, str] | None = None,
 ) -> None:
-    is_market = job.job_type == "MARKET_IMPORT"
+    message_type = {
+        "MARKET_IMPORT": "ImportMarketData",
+        "SOURCE_TEST": "TestMarketDataSource",
+        "SYSTEM_DIAGNOSTIC": "RunSystemDiagnostic",
+    }[job.job_type]
+    is_diagnostic = job.job_type == "SYSTEM_DIAGNOSTIC"
     command_input = (
-        {}
-        if is_market
-        else {"mode": job.config_snapshot.get("effective_mode", job.payload["mode"])}
+        {"mode": job.config_snapshot.get("effective_mode", job.payload["mode"])}
+        if is_diagnostic
+        else {}
     )
     Outbox.objects.create(
         message_id=job.active_message_id,
@@ -104,13 +110,13 @@ def enqueue_job_command(
         message_key=str(job.id),
         payload={
             "message_id": str(job.active_message_id),
-            "message_type": "ImportMarketData" if is_market else "RunSystemDiagnostic",
+            "message_type": message_type,
             "message_kind": "COMMAND",
             "schema_version": 1,
             "correlation_id": str(job.correlation_id),
             "causation_id": str(causation_id) if causation_id else None,
             "timestamp": timezone.now().isoformat(),
-            "source": "market-data" if is_market else "system",
+            "source": "system" if is_diagnostic else "market-data",
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,
@@ -198,6 +204,46 @@ def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UU
     return AcceptedJob(job, replay=False)
 
 
+def _lock_source_test_intent(digest: str) -> None:
+    _lock_create_key(uuid.uuid5(uuid.NAMESPACE_URL, f"urn:traiding:source-test:{digest}"))
+
+
+@transaction.atomic
+def accept_source_test(
+    *, feed: str, configured: bool, idempotency_key: uuid.UUID
+) -> AcceptedJob:
+    payload: dict[str, object] = {"provider": "ALPACA", "feed": feed}
+    digest = market_import_request_hash(payload)
+    _lock_create_key(idempotency_key)
+    existing = _job_for_create_key(idempotency_key)
+    if existing is not None:
+        if existing.job_type != "SOURCE_TEST" or existing.request_hash != digest:
+            raise ValueError("idempotency-conflict")
+        return AcceptedJob(existing, replay=True)
+    if not configured:
+        raise LookupError("provider-not-configured")
+
+    _lock_source_test_intent(digest)
+    active = Job.objects.filter(
+        job_type="SOURCE_TEST", request_hash=digest, status__in=ACTIVE_JOB_STATES
+    ).first()
+    if active is not None:
+        MarketImportRequestKey.objects.create(key=idempotency_key, job=active)
+        return AcceptedJob(active, replay=True)
+    job = Job.objects.create(
+        job_type="SOURCE_TEST",
+        status=Job.Status.PENDING,
+        payload=payload,
+        correlation_id=uuid.uuid4(),
+        active_message_id=uuid.uuid4(),
+        request_idempotency_key=idempotency_key,
+        request_hash=digest,
+        config_snapshot={"max_attempts": policy_for("SOURCE_TEST").max_attempts},
+    )
+    enqueue_job_command(job, attempt=1)
+    return AcceptedJob(job, replay=False)
+
+
 @transaction.atomic
 def accept_diagnostic(*, mode: str, idempotency_key: uuid.UUID) -> AcceptedJob:
     digest = request_hash(mode)
@@ -241,10 +287,21 @@ def retry_job(*, job_id: uuid.UUID, idempotency_key: uuid.UUID) -> AcceptedJob:
     market_run = ImportRun.objects.filter(job_id=job_id).first()
     if market_run is not None:
         Instrument.objects.select_for_update(no_key=True).get(pk=market_run.instrument_id)
+    source_digest = (
+        Job.objects.filter(pk=job_id, job_type="SOURCE_TEST")
+        .values_list("request_hash", flat=True)
+        .first()
+    )
+    if source_digest is not None:
+        _lock_source_test_intent(source_digest)
     job = Job.objects.select_for_update().filter(pk=job_id).first()
     if job is None:
         raise LookupError("job-not-found")
     if job.status not in (Job.Status.FAILED, Job.Status.INTERRUPTED):
+        raise ValueError("job-not-retryable")
+    if source_digest is not None and Job.objects.filter(
+        job_type="SOURCE_TEST", request_hash=source_digest, status__in=ACTIVE_JOB_STATES
+    ).exists():
         raise ValueError("job-not-retryable")
 
     if market_run is not None:

@@ -81,9 +81,10 @@ def reap_expired_leases(*, now: Any | None = None) -> int:
                 message_key=str(job.id),
                 payload={
                     "message_id": str(event_id),
-                    "message_type": "MarketImportInterrupted"
-                    if is_market
-                    else "SystemDiagnosticInterrupted",
+                    "message_type": {
+                        "MARKET_IMPORT": "MarketImportInterrupted",
+                        "SOURCE_TEST": "SourceTestInterrupted",
+                    }.get(job.job_type, "SystemDiagnosticInterrupted"),
                     "message_kind": "EVENT",
                     "schema_version": 1,
                     "correlation_id": str(job.correlation_id),

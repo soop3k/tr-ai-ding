@@ -53,6 +53,7 @@ paths:
   /api/v1/sources/{source_id}/test:
     post:
       operationId: testMarketDataSource
+      description: Queue a bounded Alpaca historical-data probe on the configured feed. Twelve Data connectivity is not supported in MVP-1A.
       parameters:
         - name: source_id
           in: path
@@ -60,14 +61,88 @@ paths:
           schema:
             type: string
             enum: [ALPACA, TWELVE_DATA]
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
       responses:
         '200':
-          description: Provider configuration test result.
+          description: Legacy response for unconfigured Twelve Data; no probe ran.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source'
+        '202':
+          description: Source test accepted; poll the job and refresh source status after a terminal result.
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
         '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /api/v1/instruments/search:
+    get:
+      operationId: searchMarketInstruments
+      description: Search the existing verified Alpaca mappings by symbol prefix. Results do not imply feed entitlement.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 32 }
+        - name: exchange
+          in: query
+          schema: { type: string, minLength: 2, maxLength: 8 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [STOCK, ETF] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Matching verified instruments.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/InstrumentSearchMatch' }
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/instruments:
+    post:
+      operationId: registerMarketInstrument
+      description: Resolve an already-verified mapping idempotently; new identity onboarding is unavailable without an authoritative reference.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInstrumentRequest' }
+      responses:
+        '200':
+          description: Existing verified canonical instrument and mapping.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegisteredInstrument' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
           $ref: '#/components/responses/Problem'
   /api/v1/imports:
     post:
@@ -515,13 +590,26 @@ components:
         inserted: { type: string, pattern: '^[0-9]+$' }
         updated: { type: string, pattern: '^[0-9]+$' }
         candles: { type: string, pattern: '^[0-9]+$' }
+    SourceTestJobResult:
+      type: object
+      additionalProperties: false
+      required: [provider, market, feed, provider_symbol, interval, adjustment, checked_at, latency_ms]
+      properties:
+        provider: { type: string, enum: [ALPACA] }
+        market: { type: string, enum: [US] }
+        feed: { type: string, enum: [iex, sip] }
+        provider_symbol: { type: string }
+        interval: { type: string, enum: [1D] }
+        adjustment: { type: string, enum: [raw] }
+        checked_at: { type: string, format: date-time }
+        latency_ms: { type: integer, minimum: 0 }
     Job:
       type: object
       required: [id, job_type, status, generation, attempt_count, progress, current_step, result, error_code, error_message, trace_id, correlation_id, created_at, updated_at, started_at, finished_at]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT] }
+        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST] }
         import_id:
           description: Import run ID returned by the MARKET_IMPORT job detail endpoint.
           allOf: [{ $ref: '#/components/schemas/Uuid' }]
@@ -537,6 +625,7 @@ components:
             - $ref: '#/components/schemas/Result'
             - $ref: '#/components/schemas/MarketImportJobResult'
             - $ref: '#/components/schemas/LegacyMarketImportJobResult'
+            - $ref: '#/components/schemas/SourceTestJobResult'
             - { type: object, nullable: true, enum: [null] }
         error_code: { type: string, nullable: true }
         error_message: { type: string, nullable: true }
@@ -621,6 +710,47 @@ components:
         jaeger: { type: string, format: uri, nullable: true }
         kafka_ui: { type: string, format: uri, nullable: true }
         swagger: { type: string, format: uri }
+    InstrumentSearchMatch:
+      type: object
+      additionalProperties: false
+      required: [symbol, exchange, currency, type, name, provider, capability]
+      properties:
+        symbol: { type: string }
+        exchange: { type: string }
+        currency: { type: string, enum: [USD] }
+        type: { type: string, enum: [STOCK, ETF] }
+        name: { type: string }
+        provider: { type: string, enum: [ALPACA] }
+        capability: { type: string, enum: [HISTORICAL_BARS] }
+    RegisterInstrumentRequest:
+      type: object
+      additionalProperties: false
+      required: [provider, provider_symbol, exchange, type]
+      properties:
+        provider: { type: string, enum: [ALPACA] }
+        provider_symbol: { type: string, minLength: 1, maxLength: 32 }
+        exchange: { type: string, minLength: 2, maxLength: 8 }
+        type: { type: string, enum: [STOCK, ETF] }
+    RegisteredInstrument:
+      type: object
+      additionalProperties: false
+      required: [id, ticker, exchange, currency, type, name, timezone, provider_mapping]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        ticker: { type: string }
+        exchange: { type: string }
+        currency: { type: string, enum: [USD] }
+        type: { type: string, enum: [STOCK, ETF] }
+        name: { type: string }
+        timezone: { type: string }
+        provider_mapping:
+          type: object
+          additionalProperties: false
+          required: [provider, provider_symbol, venue]
+          properties:
+            provider: { type: string, enum: [ALPACA] }
+            provider_symbol: { type: string }
+            venue: { type: string }
     Source:
       type: object
       required: [id, name, role, status, configured, primary]
@@ -629,11 +759,26 @@ components:
         id: { type: string, enum: [ALPACA, TWELVE_DATA] }
         name: { type: string }
         role: { type: string, enum: [primary, optional] }
-        status: { type: string, enum: [CONFIGURED, NOT_CONFIGURED] }
+        status: { type: string, enum: [CONFIGURED, NOT_CONFIGURED, UNKNOWN, UP, DEGRADED, DOWN] }
         configured: { type: boolean }
         primary: { type: boolean }
         tested: { type: boolean }
-        test_status: { type: string, enum: [READY, NOT_CONFIGURED] }
+        test_status: { type: string, enum: [NOT_CONFIGURED] }
+        market: { type: string, enum: [US] }
+        feed: { type: string, enum: [iex, sip] }
+        instrument_types:
+          type: array
+          items: { type: string, enum: [STOCK, ETF] }
+        intervals:
+          type: array
+          items: { type: string, enum: [5m, 15m, 1h, 1D] }
+        adjustments:
+          type: array
+          items: { type: string, enum: [raw, split, dividend, all] }
+        checked_at: { type: string, format: date-time, nullable: true }
+        stale: { type: boolean }
+        latency_ms: { type: integer, minimum: 0, nullable: true }
+        error_code: { type: string, nullable: true }
     SourceList:
       type: object
       required: [primary, sources]

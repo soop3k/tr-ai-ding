@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -11,25 +11,26 @@ from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
+from jobs.application import accept_source_test
 from jobs.models import Job
 from jobs.presentation import ContractAPIView, problem
 
-from .models import Candle, ImportRun, Instrument
-from .provider_port import MAX_RANGE, Adjustment, Feed, Interval, ProviderErrorCode
+from .models import Candle, ImportRun, Instrument, SourceStatus
+from .provider_port import MAX_RANGE, Adjustment, Feed, InstrumentType, Interval, ProviderErrorCode
 
 
 _PROVIDERS: dict[str, dict[str, str]] = {
     "ALPACA": {"name": "Alpaca Markets", "role": "primary"},
     "TWELVE_DATA": {"name": "Twelve Data", "role": "optional"},
 }
+_SOURCE_STATUS_MAX_AGE = timedelta(hours=24)
 
 
 def _source(provider: str) -> dict[str, Any]:
     metadata = _PROVIDERS[provider]
     configured = settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]
-    return {
+    result: dict[str, Any] = {
         "id": provider,
         "name": metadata["name"],
         "role": (
@@ -39,9 +40,42 @@ def _source(provider: str) -> dict[str, Any]:
         "configured": configured,
         "primary": provider == settings.MARKET_DATA_PRIMARY_PROVIDER,
     }
+    if provider == "ALPACA":
+        feed = settings.MARKET_DATA_ALPACA_FEED
+        recent = (
+            SourceStatus.objects.filter(provider=provider, market="US", feed=feed).first()
+            if configured
+            else None
+        )
+        checked_at = recent.checked_at if recent is not None else None
+        error_code = recent.error_code if recent is not None else None
+        result.update(
+            status=(
+                SourceStatus.Status.NOT_CONFIGURED
+                if not configured
+                else recent.status
+                if checked_at and recent is not None and recent.status in SourceStatus.Status.values
+                else SourceStatus.Status.UNKNOWN
+            ),
+            market="US",
+            feed=feed,
+            instrument_types=list(InstrumentType),
+            intervals=list(Interval),
+            adjustments=[Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL],
+            checked_at=_iso(checked_at),
+            stale=checked_at is not None
+            and datetime.now(timezone.utc) - checked_at > _SOURCE_STATUS_MAX_AGE,
+            latency_ms=recent.latency_ms if recent is not None else None,
+            error_code=(
+                error_code
+                if error_code in _ERROR_CODES or error_code == "PROVIDER_NOT_CONFIGURED"
+                else None
+            ),
+        )
+    return result
 
 
-class SourceListView(APIView):
+class SourceListView(ContractAPIView):
     authentication_classes: tuple[()] = ()
     permission_classes: tuple[()] = ()
 
@@ -58,34 +92,83 @@ class SourceListView(APIView):
 
 
 @method_decorator(csrf_protect, name="dispatch")
-class SourceTestView(APIView):
+class SourceTestView(ContractAPIView):
     authentication_classes: tuple[()] = ()
     permission_classes: tuple[()] = ()
 
     def post(self, request: Request, source_id: str) -> Response:
-        del request
         provider = source_id.upper()
         if provider not in _PROVIDERS:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Unsupported market-data provider.",
+                http_status=400,
+            )
+        if provider == "ALPACA":
+            raw_key = request.headers.get("Idempotency-Key", "")
+            try:
+                key = UUID(raw_key)
+            except ValueError:
+                return problem(
+                    kind="validation-error",
+                    title="Validation error",
+                    detail="Idempotency-Key must be a UUID.",
+                    http_status=400,
+                )
+            if not isinstance(request.data, dict) or request.data:
+                return problem(
+                    kind="validation-error",
+                    title="Validation error",
+                    detail="The source test request must be an empty object.",
+                    http_status=400,
+                )
+            try:
+                accepted = accept_source_test(
+                    feed=settings.MARKET_DATA_ALPACA_FEED,
+                    configured=settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"],
+                    idempotency_key=key,
+                )
+            except LookupError:
+                return problem(
+                    kind="provider-not-configured",
+                    title="Provider not configured",
+                    detail="The Alpaca data source is not configured.",
+                    http_status=503,
+                )
+            except ValueError as exc:
+                if str(exc) != "idempotency-conflict":
+                    raise
+                return problem(
+                    kind="idempotency-conflict",
+                    title="Idempotency conflict",
+                    detail="The Idempotency-Key was already used with a different request.",
+                    http_status=409,
+                )
+            job = accepted.job
+            status_url = f"/api/v1/system/jobs/{job.pk}"
             return Response(
                 {
-                    "type": "urn:traiding:error:validation-error",
-                    "title": "Validation error",
-                    "status": status.HTTP_400_BAD_REQUEST,
-                    "detail": "Unsupported market-data provider.",
-                    "errors": [
-                        {
-                            "field": "source_id",
-                            "code": "invalid_choice",
-                            "message": "Unsupported market-data provider.",
-                        }
-                    ],
+                    "job_id": str(job.pk),
+                    "generation": job.generation,
+                    "status": job.status,
+                    "status_url": status_url,
                 },
-                status=status.HTTP_400_BAD_REQUEST,
-                content_type="application/problem+json",
+                status=status.HTTP_202_ACCEPTED,
+                headers={"Location": status_url, "Cache-Control": "no-store"},
             )
+        if settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]:
+            return problem(
+                kind="unsupported-capability",
+                title="Unsupported capability",
+                detail="This provider's connectivity test is not available in MVP-1A.",
+                http_status=400,
+            )
+        # Preserve the existing unconfigured Twelve Data response only; it is
+        # not a successful provider probe.
         result = _source(provider)
-        result["tested"] = True
-        result["test_status"] = "READY" if result["configured"] else "NOT_CONFIGURED"
+        result["tested"] = False
+        result["test_status"] = "NOT_CONFIGURED"
         response = Response(result)
         response["Cache-Control"] = "no-store"
         return response
