@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { components } from "../src/generated/marketApi";
 
 type Job = components["schemas"]["Job"];
@@ -13,26 +13,39 @@ type Feed = components["schemas"]["MarketFeed"];
 const instrument = process.env.E2E_MARKET_INSTRUMENT_ID;
 const feed = process.env.E2E_MARKET_FEED;
 
-async function createImport(request: APIRequestContext, route: Feed) {
-  const csrf = await request.get("/api/v1/system/csrf");
-  expect(csrf.ok()).toBe(true);
-  const { csrf_token } = (await csrf.json()) as { csrf_token: string };
-  const response = await request.post("/api/v1/imports", {
-    headers: {
-      "X-CSRFToken": csrf_token,
-      "Idempotency-Key": randomUUID(),
+async function createImport(page: Page, route: Feed) {
+  // Use Chromium's same-origin CSRF handling, as the real form does.
+  await page.goto("/");
+  const response = await page.evaluate(
+    async ({ instrument_id, feed, key }) => {
+      const csrf = await fetch("/api/v1/system/csrf");
+      if (!csrf.ok) throw new Error(`CSRF request returned ${csrf.status}`);
+      const { csrf_token } = (await csrf.json()) as { csrf_token: string };
+      const response = await fetch("/api/v1/imports", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrf_token,
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify({
+          instrument_id,
+          interval: "1D",
+          from_date: "2025-01-06T00:00:00Z",
+          to_date: "2025-01-09T00:00:00Z",
+          feed,
+          adjustment: "raw",
+        }),
+      });
+      return {
+        status: response.status,
+        payload: (await response.json()) as Accepted,
+      };
     },
-    data: {
-      instrument_id: instrument,
-      interval: "1D",
-      from_date: "2025-01-06T00:00:00Z",
-      to_date: "2025-01-09T00:00:00Z",
-      feed: route,
-      adjustment: "raw",
-    },
-  });
-  expect(response.status()).toBe(202);
-  return (await response.json()) as Accepted;
+    { instrument_id: instrument, feed: route, key: randomUUID() },
+  );
+  expect(response.status).toBe(202);
+  return response.payload;
 }
 
 test("reports a missing import job from the real status API", async ({
@@ -133,7 +146,6 @@ test.describe("live market import monitor", () => {
 
   test("shows a real worker failure and retries the same job in a new generation", async ({
     page,
-    request,
   }) => {
     // Alpaca must reject the opposite feed rather than silently switching.
     const accepted = await createImport(
