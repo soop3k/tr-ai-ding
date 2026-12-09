@@ -7,19 +7,19 @@ tasks:
   build:
     desc: Build runtime images
     cmds:
-      - "docker compose build"
+      - "bash tasks/docker-guard.sh shared docker compose build"
   build-checks:
     desc: Build development check images
     cmds:
-      - "docker compose --profile checks build backend-check frontend-check e2e-check"
+      - "bash tasks/docker-guard.sh shared docker compose --profile checks build backend-check frontend-check e2e-check"
   up:
     desc: Start development application explicitly
     cmds:
-      - "docker compose up -d --build"
+      - "bash tasks/docker-guard.sh runtime docker compose up -d --build"
   down:
     desc: Stop development stack without deleting volumes
     cmds:
-      - "docker compose down"
+      - "bash tasks/docker-guard.sh stop docker compose down"
   ps:
     desc: Show stack status
     cmds:
