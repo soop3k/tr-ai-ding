@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .models import Inbox, Job, JobAttempt, JobStep, Outbox
 from .worker import CONSUMER_NAME
+from market_data.import_job import resolve_failed_import_run
 
 
 JOB_RETENTION_DAYS = 30
@@ -46,6 +47,9 @@ def reap_expired_leases(*, now: Any | None = None) -> int:
                 error_code="LEASE_EXPIRED",
                 error_message="Worker lease expired",
             )
+            is_market = job.job_type == "MARKET_IMPORT"
+            if is_market:
+                resolve_failed_import_run(job.id, now=current, error_code="LEASE_EXPIRED")
             job.status = Job.Status.INTERRUPTED
             job.finished_at = current
             job.heartbeat_at = None
@@ -77,7 +81,9 @@ def reap_expired_leases(*, now: Any | None = None) -> int:
                 message_key=str(job.id),
                 payload={
                     "message_id": str(event_id),
-                    "message_type": "SystemDiagnosticInterrupted",
+                    "message_type": "MarketImportInterrupted"
+                    if is_market
+                    else "SystemDiagnosticInterrupted",
                     "message_kind": "EVENT",
                     "schema_version": 1,
                     "correlation_id": str(job.correlation_id),

@@ -169,12 +169,17 @@ def test_production_command_crosses_real_kafka_and_completes_job(
         await consumer.start()
         await producer.start()
         try:
-            await producer.send_and_wait(
+            sent = await producer.send_and_wait(
                 "system.commands",
                 json.dumps(command.payload).encode("utf-8"),
                 key=str(command.message_key).encode("utf-8"),
             )
-            message = await asyncio.wait_for(consumer.getone(), timeout=10)
+            # The session broker may contain another scenario's earlier records.
+            async with asyncio.timeout(10):
+                while True:
+                    message = await consumer.getone()
+                    if (message.partition, message.offset) == (sent.partition, sent.offset):
+                        break
             delivery = KafkaDelivery(message=message)
             await JobConsumerAdapter(JobWorker(worker_id="kafka-integration-worker")).handle(
                 json.loads(message.value), delivery

@@ -7,7 +7,6 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
-from datetime import datetime, timezone as dt_timezone
 from typing import Any, Literal
 
 from django.db import transaction
@@ -16,8 +15,21 @@ from django.utils import timezone
 from asgiref.sync import sync_to_async
 from opentelemetry import trace
 
-from .application import policy_for
+from .application import enqueue_job_command, policy_for
 from .models import Inbox, Job, JobAttempt, JobStep, Outbox
+from market_data.import_flow import (
+    FetchedMarketImport,
+    MARKET_IMPORT_STEP,
+    MarketImportFailure,
+    fetch_market_import,
+)
+from market_data.import_job import (
+    load_import_request,
+    persist_fetched_import,
+    resolve_failed_import_run,
+    start_import_run,
+)
+from market_data.provider_port import CapabilityError, ProviderErrorCode
 from telemetry.propagation import outbox_headers, trace_id_from_headers
 from telemetry.runtime import configure_telemetry
 
@@ -26,6 +38,14 @@ CONSUMER_NAME = "worker-system-diagnostics"
 FLOW_TIMEOUT_SECONDS = 60
 # Leave startup/scheduling margin between the bounded Flow and lease fencing.
 LEASE_SECONDS = FLOW_TIMEOUT_SECONDS + 30
+MARKET_FINALIZATION_GRACE_SECONDS = 15
+MARKET_TRANSIENT_ERRORS = frozenset(
+    {
+        ProviderErrorCode.PROVIDER_UNAVAILABLE.value,
+        ProviderErrorCode.RATE_LIMITED.value,
+        "FLOW_STEP_TIMEOUT",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -40,7 +60,7 @@ class ClaimedAttempt:
     correlation_id: uuid.UUID
     trace_id: str
     job_type: str
-    command_payload: dict[str, Any]
+    headers: dict[str, str]
 
 
 def _worker_id() -> str:
@@ -63,13 +83,21 @@ class JobWorker:
         headers: dict[str, str] | None = None,
     ) -> ClaimedAttempt | Literal[False] | None:
         """Claim work, return False for unresolved work or None for a no-op."""
-        now = timezone.now()
         with transaction.atomic():
             outbox = Outbox.objects.select_for_update().filter(message_id=message_id).first()
             if outbox is None or outbox.topic != "system.commands":
                 return None
-            command_body = body if body is not None else outbox.payload
+            command_body = outbox.payload
             command = command_body.get("payload", {})
+            if body is not None and (
+                body.get("message_type") != command_body["message_type"]
+                or any(
+                    str(body.get("payload", {}).get(key)) != str(command.get(key))
+                    for key in ("job_id", "generation", "attempt_in_generation")
+                )
+            ):
+                # A nonmatching delivery cannot consume the persisted command.
+                return None
             job_id = command.get("job_id")
             job = Job.objects.select_for_update().filter(pk=job_id).first()
             # Check the inbox after locking the job so concurrent finalization
@@ -97,7 +125,12 @@ class JobWorker:
                 )
                 return None
 
+            now = timezone.now()
             execution_id = uuid.uuid4()
+            is_market = job.job_type == "MARKET_IMPORT"
+            step_id = MARKET_IMPORT_STEP if is_market else "diagnostic_checksum"
+            command_headers = headers or outbox.headers or {}
+            trace_id = trace_id_from_headers(command_headers)
             attempt_in_generation = int(command.get("attempt_in_generation", 1))
             attempt_number = job.attempt_count + 1
             JobAttempt.objects.create(
@@ -117,23 +150,27 @@ class JobWorker:
                     )
                 ),
                 worker_id=self.worker_id,
-                trace_id=trace_id_from_headers(headers or outbox.headers or {}),
+                trace_id=trace_id,
             )
             JobStep.objects.create(
                 execution_id=execution_id,
                 job=job,
-                step_id="diagnostic_checksum",
+                step_id=step_id,
                 step_type="PYTHON",
                 attempt_number=attempt_number,
                 heartbeat_at=now,
-                trace_id=trace_id_from_headers(headers or outbox.headers or {}),
+                trace_id=trace_id,
             )
             job.status = Job.Status.RUNNING
             job.progress = 10
-            job.current_step = "diagnostic_checksum"
+            job.current_step = step_id
             job.started_at = job.started_at or now
             job.heartbeat_at = now
-            job.lease_until = now + timedelta(seconds=LEASE_SECONDS)
+            job.lease_until = now + timedelta(
+                seconds=policy_for(job.job_type).lease_seconds if is_market else LEASE_SECONDS
+            )
+            if is_market:
+                start_import_run(job.id, now)
             job.worker_id = self.worker_id
             job.active_execution_id = execution_id
             job.attempt_count = attempt_number
@@ -164,9 +201,9 @@ class JobWorker:
                 attempt_in_generation=attempt_in_generation,
                 mode=str(command.get("mode", "SUCCESS")),
                 correlation_id=job.correlation_id,
-                trace_id=trace_id_from_headers(headers or outbox.headers or {}),
+                trace_id=trace_id,
                 job_type=job.job_type,
-                command_payload=dict(command),
+                headers=command_headers,
             )
 
     async def process_message(
@@ -183,9 +220,11 @@ class JobWorker:
         with self.tracer.start_as_current_span(
             "worker.process", record_exception=False, set_status_on_exception=False
         ) as span:
-            span.set_attribute("job.type", "SYSTEM_DIAGNOSTIC")
+            span.set_attribute("job.type", claimed.job_type)
             span.set_attribute("job.attempt", claimed.attempt_number)
             started = time.monotonic()
+            if claimed.job_type == "MARKET_IMPORT":
+                return await self._process_market_import(claimed, started)
             mode = (
                 "DIAGNOSTIC_SIMULATED_FAILURE"
                 if claimed.mode == "FAILURE_ALWAYS"
@@ -193,26 +232,17 @@ class JobWorker:
                 else "DIAGNOSTIC"
             )
             try:
-                if claimed.job_type == "MARKET_IMPORT":
-                    outcome = await self._run_market_import(claimed)
-                else:
-                    outcome = await self._run_flow(
-                        mode, trace_id=claimed.trace_id, correlation_id=str(claimed.correlation_id)
-                    )
+                outcome = await self._run_flow(
+                    mode, trace_id=claimed.trace_id, correlation_id=str(claimed.correlation_id)
+                )
             except Exception:
                 outcome = {"status": "FAILED", "error_code": "FLOW_STEP_FAILED"}
             duration_ms = int((time.monotonic() - started) * 1000)
             try:
                 if outcome.get("status") == "SUCCEEDED":
-                    result = (
-                        {key: str(value) for key, value in outcome.items() if key != "status"}
-                        if claimed.job_type == "MARKET_IMPORT"
-                        else None
-                    )
-                    if result is None:
-                        from diagnostics.flow import EXPECTED_CHECKSUM
+                    from diagnostics.flow import EXPECTED_CHECKSUM
 
-                        result = {"check": "SHA256", "checksum": EXPECTED_CHECKSUM}
+                    result: dict[str, object] = {"check": "SHA256", "checksum": EXPECTED_CHECKSUM}
                     finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
                         claimed,
                         result,
@@ -233,7 +263,11 @@ class JobWorker:
 
     def run_once(self) -> bool:
         command = (
-            Outbox.objects.filter(topic="system.commands", claimed_at__isnull=True)
+            Outbox.objects.filter(
+                topic="system.commands",
+                claimed_at__isnull=True,
+                payload__message_type="RunSystemDiagnostic",
+            )
             .order_by("created_at", "message_id")
             .first()
         )
@@ -301,67 +335,47 @@ class JobWorker:
             if value is not None
         }
 
-    async def _run_market_import(self, claimed: ClaimedAttempt) -> dict[str, Any]:
-        return await sync_to_async(self._run_market_import_sync, thread_sensitive=True)(claimed)
+    async def _process_market_import(self, claimed: ClaimedAttempt, started: float) -> bool | None:
+        try:
+            outcome = await self._run_market_import(claimed)
+        except CapabilityError as error:
+            outcome = MarketImportFailure(error.code.value)
+        except TimeoutError:
+            outcome = MarketImportFailure("FLOW_STEP_TIMEOUT")
+        duration_ms = int((time.monotonic() - started) * 1000)
+        if isinstance(outcome, FetchedMarketImport):
+            finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
+                claimed, {}, duration_ms=duration_ms, fetched=outcome
+            )
+        else:
+            finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+                claimed, outcome.code, duration_ms=duration_ms
+            )
+        return True if finalized else None
 
-    def _run_market_import_sync(self, claimed: ClaimedAttempt) -> dict[str, Any]:
-        from market_data.models import ImportRun
-        from market_data.provider_port import (
-            Adjustment,
-            DataRequest,
-            Feed,
-            Instrument as ProviderInstrument,
-        )
-        from market_data.provider_port import InstrumentType, Interval
-        from market_data.providers.alpaca import AlpacaStockHistoricalAdapter
-        from market_data.service import MarketDataService
-
-        run = ImportRun.objects.select_related("instrument").get(job_id=claimed.job_id)
-        payload = claimed.command_payload
-        start = (
-            datetime.fromisoformat(str(payload.get("from") or payload.get("from_")))
-            if payload.get("from") or payload.get("from_")
-            else datetime.now(dt_timezone.utc) - timedelta(days=30)
-        )
-        end = (
-            datetime.fromisoformat(str(payload["to"]))
-            if payload.get("to")
-            else datetime.now(dt_timezone.utc)
-        )
-        instrument_type = InstrumentType(run.instrument.instrument_type)
-        request = DataRequest(
-            instrument=ProviderInstrument(
-                run.instrument.ticker,
-                run.instrument.exchange,
-                instrument_type,
-                run.instrument.currency,
-                run.instrument.timezone,
-            ),
-            interval=Interval(run.interval),
-            start=start.astimezone(dt_timezone.utc),
-            end=end.astimezone(dt_timezone.utc),
-            feed=Feed(run.feed),
-            adjustment=Adjustment(run.adjustment),
-        )
-        adapter = AlpacaStockHistoricalAdapter(feed=request.feed)
-        service = MarketDataService([adapter])
-        route = service.select_route(request)
-        result = route.provider.historical_bars(request)
-        summary = service.upsert_candles(run.instrument, run.interval, result)
-        service.finalize_import_run(
-            run,
-            inserted=summary.inserted,
-            updated=summary.updated,
-            actual_from=result.candles[0].open_time if result.candles else None,
-            actual_to=result.candles[-1].close_time if result.candles else None,
-            selected_route=route.as_dict(),
-        )
-        return {
-            "status": "SUCCEEDED",
-            "inserted": str(summary.inserted),
-            "updated": str(summary.updated),
-            "candles": str(len(result.candles)),
-        }
+    async def _run_market_import(
+        self, claimed: ClaimedAttempt
+    ) -> FetchedMarketImport | MarketImportFailure:
+        policy = policy_for(claimed.job_type)
+        async with asyncio.timeout(policy.timeout_seconds):
+            request = await sync_to_async(load_import_request, thread_sensitive=True)(
+                claimed.job_id
+            )
+            fetch = asyncio.create_task(fetch_market_import(request))
+            try:
+                while True:
+                    completed, _ = await asyncio.wait({fetch}, timeout=policy.heartbeat_seconds)
+                    if completed:
+                        return fetch.result()
+                    if not await sync_to_async(self.heartbeat, thread_sensitive=True)(claimed):
+                        return MarketImportFailure("LEASE_EXPIRED")
+            finally:
+                if not fetch.done():
+                    fetch.cancel()
+                    try:
+                        await fetch
+                    except asyncio.CancelledError:
+                        pass
 
     def heartbeat(self, claimed: ClaimedAttempt) -> bool:
         """Renew an active attempt without extending it beyond its flow deadline."""
@@ -375,8 +389,16 @@ class JobWorker:
             ).first()
             if attempt is None:
                 return False
-            deadline = attempt.started_at + timedelta(seconds=FLOW_TIMEOUT_SECONDS)
-            lease_until = min(now + timedelta(seconds=LEASE_SECONDS), deadline)
+            is_market = job.job_type == "MARKET_IMPORT"
+            policy = policy_for(job.job_type)
+            timeout = (
+                policy.timeout_seconds + MARKET_FINALIZATION_GRACE_SECONDS
+                if is_market
+                else FLOW_TIMEOUT_SECONDS
+            )
+            deadline = attempt.started_at + timedelta(seconds=timeout)
+            lease = policy.lease_seconds if is_market else LEASE_SECONDS
+            lease_until = min(now + timedelta(seconds=lease), deadline)
             if lease_until <= now:
                 return False
             job.heartbeat_at = now
@@ -391,16 +413,22 @@ class JobWorker:
     def finalize_success(
         self,
         claimed: ClaimedAttempt,
-        result: dict[str, str],
+        result: dict[str, object],
         *,
         step_result: dict[str, Any] | None = None,
         duration_ms: int = 0,
+        fetched: FetchedMarketImport | None = None,
     ) -> bool:
         now = timezone.now()
         with transaction.atomic():
             job = Job.objects.select_for_update().filter(pk=claimed.job_id).first()
             if job is None or not self._owns(job, claimed):
                 return False
+            is_market = job.job_type == "MARKET_IMPORT"
+            if is_market:
+                if fetched is None:
+                    return False
+                result = persist_fetched_import(job.id, fetched)
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.COMPLETED,
                 finished_at=now,
@@ -443,7 +471,13 @@ class JobWorker:
                 consumer_name=CONSUMER_NAME,
                 outcome=Inbox.Outcome.COMPLETED,
             )
-            self._terminal_event(job, claimed, "SystemDiagnosticCompleted", result, now)
+            self._terminal_event(
+                job,
+                claimed,
+                "MarketImportCompleted" if is_market else "SystemDiagnosticCompleted",
+                result,
+                now,
+            )
             return True
 
     def finalize_failure(
@@ -459,20 +493,21 @@ class JobWorker:
             job = Job.objects.select_for_update().filter(pk=claimed.job_id).first()
             if job is None or not self._owns(job, claimed):
                 return False
-            if job.job_type == "MARKET_IMPORT":
-                from market_data.models import ImportRun
-
-                ImportRun.objects.filter(job=job).update(
-                    status=ImportRun.Status.FAILED,
-                    finished_at=now,
-                    issues=[error_code[:64]],
+            is_market = job.job_type == "MARKET_IMPORT"
+            message = "Market import Flow failed" if is_market else "Diagnostic Flow failed"
+            will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
+                not is_market or error_code in MARKET_TRANSIENT_ERRORS
+            )
+            if is_market:
+                resolve_failed_import_run(
+                    job.id, now=now, error_code=error_code, will_retry=will_retry
                 )
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.FAILED,
                 finished_at=now,
                 heartbeat_at=now,
                 error_code=error_code[:64],
-                error_message="Diagnostic Flow failed"[:512],
+                error_message=message,
                 duration_ms=max(duration_ms, 0),
             )
             JobStep.objects.filter(
@@ -482,10 +517,10 @@ class JobWorker:
                 finished_at=now,
                 heartbeat_at=now,
                 error_code=error_code[:64],
-                error_message="Diagnostic Flow failed",
+                error_message=message,
                 result=step_result,
             )
-            if claimed.attempt_in_generation < policy_for(job.job_type).max_attempts:
+            if will_retry:
                 next_message_id = uuid.uuid4()
                 next_attempt = claimed.attempt_in_generation + 1
                 job.status = Job.Status.RETRYING
@@ -496,7 +531,7 @@ class JobWorker:
                 job.heartbeat_at = None
                 job.lease_until = None
                 job.error_code = error_code[:64]
-                job.error_message = "Diagnostic Flow failed"
+                job.error_message = message
                 job.save(
                     update_fields=[
                         "status",
@@ -511,36 +546,11 @@ class JobWorker:
                         "updated_at",
                     ]
                 )
-                command_type = (
-                    "ImportMarketData" if job.job_type == "MARKET_IMPORT" else "RunSystemDiagnostic"
-                )
-                command_source = "market-data" if job.job_type == "MARKET_IMPORT" else "system"
-                command_payload = (
-                    {**job.payload}
-                    if job.job_type == "MARKET_IMPORT"
-                    else {"mode": job.payload["mode"]}
-                )
-                Outbox.objects.create(
-                    message_id=next_message_id,
-                    topic="system.commands",
-                    message_key=str(job.id),
-                    payload={
-                        "message_id": str(next_message_id),
-                        "message_type": command_type,
-                        "message_kind": "COMMAND",
-                        "schema_version": 1,
-                        "correlation_id": str(job.correlation_id),
-                        "causation_id": str(claimed.message_id),
-                        "timestamp": timezone.now().isoformat(),
-                        "source": command_source,
-                        "payload": {
-                            "job_id": str(job.id),
-                            "generation": job.generation,
-                            "attempt_in_generation": next_attempt,
-                            **command_payload,
-                        },
-                    },
-                    headers=outbox_headers(str(job.correlation_id)),
+                enqueue_job_command(
+                    job,
+                    attempt=next_attempt,
+                    causation_id=claimed.message_id,
+                    headers=claimed.headers if is_market else None,
                 )
                 Inbox.objects.create(
                     message_id=claimed.message_id,
@@ -554,7 +564,7 @@ class JobWorker:
             job.lease_until = None
             job.active_execution_id = None
             job.error_code = error_code[:64]
-            job.error_message = "Diagnostic Flow failed"
+            job.error_message = message
             job.save(
                 update_fields=[
                     "status",
@@ -572,7 +582,14 @@ class JobWorker:
                 consumer_name=CONSUMER_NAME,
                 outcome=Inbox.Outcome.FAILED,
             )
-            self._terminal_event(job, claimed, "SystemDiagnosticFailed", None, now, error_code)
+            self._terminal_event(
+                job,
+                claimed,
+                "MarketImportFailed" if is_market else "SystemDiagnosticFailed",
+                None,
+                now,
+                error_code,
+            )
             return True
 
     @staticmethod
@@ -592,7 +609,7 @@ class JobWorker:
         job: Job,
         claimed: ClaimedAttempt,
         message_type: str,
-        result: dict[str, str] | None,
+        result: dict[str, object] | None,
         now: Any,
         error_code: str | None = None,
     ) -> None:
@@ -605,7 +622,7 @@ class JobWorker:
             "correlation_id": str(job.correlation_id),
             "causation_id": str(claimed.message_id),
             "timestamp": timezone.now().isoformat(),
-            "source": "system",
+            "source": "market-data" if job.job_type == "MARKET_IMPORT" else "system",
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,
@@ -613,7 +630,10 @@ class JobWorker:
             },
         }
         if result is not None:
-            payload["payload"]["result"] = result
+            if job.job_type == "MARKET_IMPORT":
+                payload["payload"]["result_ref"] = result["import_id"]
+            else:
+                payload["payload"]["result"] = result
         if error_code is not None:
             payload["payload"]["error_code"] = error_code
         Outbox.objects.create(
