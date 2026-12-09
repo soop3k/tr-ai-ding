@@ -43,7 +43,15 @@ def test_candle_read_returns_provenance_and_lossless_decimal_values() -> None:
         quality_flags=["DELAYED"],
     )
 
-    response = APIClient().get(f"/api/v1/instruments/{instrument.id}/candles?interval=1D&limit=10")
+    response = APIClient().get(
+        f"/api/v1/instruments/{instrument.id}/candles",
+        {
+            "interval": "1D",
+            "limit": 10,
+            "from": "2026-01-02T00:00:00Z",
+            "to": "2026-01-03T00:00:00Z",
+        },
+    )
 
     assert response.status_code == 200
     assert response.data["candles"][0]["close"] == "100.7500000000"

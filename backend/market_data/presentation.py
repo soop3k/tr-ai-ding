@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from datetime import datetime, timezone
 from typing import Any
+from uuid import UUID
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
@@ -12,9 +13,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from jobs.models import Job
 from jobs.presentation import ContractAPIView, problem
 
 from .models import Candle, ImportRun, Instrument
+from .provider_port import MAX_RANGE, Adjustment, Feed, Interval, ProviderErrorCode
 
 
 _PROVIDERS: dict[str, dict[str, str]] = {
@@ -39,8 +42,8 @@ def _source(provider: str) -> dict[str, Any]:
 
 
 class SourceListView(APIView):
-    authentication_classes: tuple = ()
-    permission_classes: tuple = ()
+    authentication_classes: tuple[()] = ()
+    permission_classes: tuple[()] = ()
 
     def get(self, request: Request) -> Response:
         del request
@@ -56,8 +59,8 @@ class SourceListView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class SourceTestView(APIView):
-    authentication_classes: tuple = ()
-    permission_classes: tuple = ()
+    authentication_classes: tuple[()] = ()
+    permission_classes: tuple[()] = ()
 
     def post(self, request: Request, source_id: str) -> Response:
         del request
@@ -88,16 +91,50 @@ class SourceTestView(APIView):
         return response
 
 
+# Only internal codes are public; provider messages and arbitrary JSON are not.
+_QUALITY_CODES = frozenset({"DELAYED", "STALE", "PARTIAL_RANGE", "MISSING_BARS"})
+_ERROR_CODES = frozenset(ProviderErrorCode) | {
+    "IMPORT_FAILED",
+    "IMPORT_TIMEOUT",
+    "FLOW_STEP_FAILED",
+    "FLOW_STEP_TIMEOUT",
+    "LEASE_EXPIRED",
+    "RECOVERY_EXHAUSTED",
+}
+
+
+def _safe_codes(value: object, allowed: frozenset[str]) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return sorted({code for code in value if isinstance(code, str) and code in allowed})
+
+
 def _iso(value: datetime | None) -> str | None:
-    return value.isoformat().replace("+00:00", "Z") if value else None
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if value else None
+
+
+def _safe_route_timestamp(value: object) -> str | None:
+    if isinstance(value, str):
+        try:
+            return _iso(_parse_datetime(value))
+        except (OverflowError, ValueError):
+            pass
+    return None
 
 
 def _import_payload(run: ImportRun) -> dict[str, Any]:
+    job = run.job
+    route = run.selected_route if isinstance(run.selected_route, dict) else {}
+    observations = run.request_observations if isinstance(run.request_observations, dict) else {}
+    error_code = job.error_code if job.error_code in _ERROR_CODES else None
+    if error_code is None and job.status in {Job.Status.FAILED, Job.Status.INTERRUPTED}:
+        error_code = "IMPORT_FAILED"
     return {
         "id": str(run.id),
         "job_id": str(run.job_id),
         "instrument_id": str(run.instrument_id),
-        "status": run.status,
+        "status": job.status,
+        "error_code": error_code,
         "interval": run.interval,
         "requested_from": _iso(run.requested_from),
         "requested_to": _iso(run.requested_to),
@@ -106,21 +143,30 @@ def _import_payload(run: ImportRun) -> dict[str, Any]:
         "inserted_count": run.inserted_count,
         "updated_count": run.updated_count,
         "missing_count": run.missing_count,
-        "selected_route": run.selected_route,
-        "issues": run.issues,
+        "selected_route": {
+            "provider": run.provider,
+            "provider_symbol": run.provider_symbol,
+            "feed": run.feed,
+            "adjustment": run.adjustment,
+            "delayed": route["delayed"] if isinstance(route.get("delayed"), bool) else None,
+            "stale": route["stale"] if isinstance(route.get("stale"), bool) else None,
+            "fetched_at": _safe_route_timestamp(route.get("fetched_at")),
+        },
+        "quality_flags": _safe_codes(observations.get("quality_flags"), _QUALITY_CODES),
+        "issues": _safe_codes(run.issues, _QUALITY_CODES | _ERROR_CODES),
         "created_at": _iso(run.created_at),
-        "started_at": _iso(run.started_at),
-        "finished_at": _iso(run.finished_at),
+        "started_at": _iso(run.started_at or job.started_at),
+        "finished_at": _iso(job.finished_at),
     }
 
 
 class ImportStatusView(ContractAPIView):
-    authentication_classes: tuple = ()
-    permission_classes: tuple = ()
+    authentication_classes: tuple[()] = ()
+    permission_classes: tuple[()] = ()
 
     def get(self, request: Request, import_id: UUID) -> Response:
         del request
-        run = ImportRun.objects.filter(pk=import_id).first()
+        run = ImportRun.objects.select_related("job").filter(pk=import_id).first()
         if run is None:
             return problem(
                 kind="import-not-found",
@@ -128,27 +174,27 @@ class ImportStatusView(ContractAPIView):
                 detail="The requested import does not exist.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
-        response = Response(_import_payload(run))
-        response["Cache-Control"] = "no-store"
-        return response
+        return Response(_import_payload(run), headers={"Cache-Control": "no-store"})
 
 
 class CandleListView(ContractAPIView):
-    authentication_classes: tuple = ()
-    permission_classes: tuple = ()
-    max_range = timedelta(days=366)
+    authentication_classes: tuple[()] = ()
+    permission_classes: tuple[()] = ()
     max_limit = 500
 
     def get(self, request: Request, instrument_id: UUID) -> Response:
-        instrument = Instrument.objects.filter(pk=instrument_id).first()
-        if instrument is None:
+        if not Instrument.objects.filter(pk=instrument_id).exists():
             return problem(
                 kind="instrument-not-found",
                 title="Instrument not found",
                 detail="The requested instrument does not exist.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
-        interval = str(request.query_params.get("interval", "")).strip()
+
+        params = request.query_params
+        interval = params.get("interval")
+        feed = params.get("feed")
+        adjustment = params.get("adjustment")
         if not interval:
             return problem(
                 kind="validation-error",
@@ -156,64 +202,111 @@ class CandleListView(ContractAPIView):
                 detail="The interval query parameter is required.",
                 http_status=status.HTTP_400_BAD_REQUEST,
             )
+        if (
+            interval not in {value.value for value in Interval}
+            or (feed is not None and feed not in {value.value for value in Feed})
+            or (adjustment is not None and adjustment not in {value.value for value in Adjustment})
+        ):
+            return problem(
+                kind="unsupported-capability",
+                title="Unsupported capability",
+                detail="The requested interval, feed or adjustment is unsupported.",
+                http_status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
-            limit = min(int(request.query_params.get("limit", "100")), self.max_limit)
-            if limit < 1:
+            limit = int(params.get("limit", "100"))
+            if not 1 <= limit <= self.max_limit:
                 raise ValueError
-            start = _parse_datetime(request.query_params.get("from"))
-            end = _parse_datetime(request.query_params.get("to"))
-            if start and end and (start >= end or end - start > self.max_range):
+            raw_start, raw_end = params.get("from"), params.get("to")
+            if raw_start is None and raw_end is None:
+                end = datetime.now(timezone.utc)
+                start = end - MAX_RANGE
+            elif raw_start is not None and raw_end is not None:
+                start, end = _parse_datetime(raw_start), _parse_datetime(raw_end)
+            else:
                 raise ValueError
-        except (TypeError, ValueError):
+            if start >= end or end - start > MAX_RANGE:
+                raise ValueError
+            cursor = params.get("cursor")
+            after = _parse_cursor(cursor) if cursor is not None else None
+        except (OverflowError, ValueError):
             return problem(
                 kind="validation-error",
                 title="Validation error",
-                detail="Candle range, interval or limit is invalid or exceeds the bounded range.",
+                detail="Candle range, limit or cursor is invalid.",
                 http_status=status.HTTP_400_BAD_REQUEST,
             )
-        candles = Candle.objects.filter(instrument=instrument, interval=interval)
-        if start:
-            candles = candles.filter(open_time__gte=start)
-        if end:
-            candles = candles.filter(open_time__lt=end)
-        rows = list(candles.order_by("open_time")[:limit])
-        data = [
-            {
-                "id": candle.id,
-                "instrument_id": str(instrument.id),
-                "interval": candle.interval,
-                "open_time": _iso(candle.open_time),
-                "close_time": _iso(candle.close_time),
-                "open": str(candle.open),
-                "high": str(candle.high),
-                "low": str(candle.low),
-                "close": str(candle.close),
-                "volume": str(candle.volume) if candle.volume is not None else None,
-                "currency": candle.currency,
-                "price_basis": candle.price_basis,
-                "provider": candle.provider,
-                "provider_symbol": candle.provider_symbol,
-                "feed": candle.feed,
-                "adjustment": candle.adjustment,
-                "delayed": candle.delayed,
-                "stale": candle.stale,
-                "fetched_at": _iso(candle.fetched_at),
-                "is_closed": candle.is_closed,
-                "quality_flags": candle.quality_flags,
-            }
-            for candle in rows
-        ]
-        response = Response(
-            {"instrument": str(instrument.id), "interval": interval, "candles": data}
+
+        candles = Candle.objects.filter(
+            instrument_id=instrument_id, interval=interval, open_time__gte=start, open_time__lt=end
         )
-        response["Cache-Control"] = "no-store"
-        return response
+        if feed is not None:
+            candles = candles.filter(feed=feed)
+        if adjustment is not None:
+            candles = candles.filter(adjustment=adjustment)
+        if after is not None:
+            after_time, after_id = after
+            candles = candles.filter(
+                Q(open_time__gt=after_time) | Q(open_time=after_time, pk__gt=after_id)
+            )
+        rows = list(candles.order_by("open_time", "pk")[: limit + 1])
+        next_cursor = (
+            f"{_iso(rows[limit - 1].open_time)}/{rows[limit - 1].pk}" if len(rows) > limit else None
+        )
+        return Response(
+            {
+                "instrument": str(instrument_id),
+                "interval": interval,
+                "candles": [_candle_payload(candle) for candle in rows[:limit]],
+                "next_cursor": next_cursor,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
 
-def _parse_datetime(value: str | None) -> datetime | None:
-    if not value:
-        return None
+def _candle_payload(candle: Candle) -> dict[str, Any]:
+    return {
+        "id": candle.pk,
+        "instrument_id": str(candle.instrument_id),
+        "interval": candle.interval,
+        "open_time": _iso(candle.open_time),
+        "close_time": _iso(candle.close_time),
+        "open": format(candle.open, "f"),
+        "high": format(candle.high, "f"),
+        "low": format(candle.low, "f"),
+        "close": format(candle.close, "f"),
+        "volume": format(candle.volume, "f") if candle.volume is not None else None,
+        "currency": candle.currency,
+        "price_basis": candle.price_basis,
+        "provider": candle.provider,
+        "provider_symbol": candle.provider_symbol,
+        "feed": candle.feed,
+        "adjustment": candle.adjustment,
+        "delayed": candle.delayed,
+        "stale": candle.stale,
+        "fetched_at": _iso(candle.fetched_at),
+        "is_closed": candle.is_closed,
+        "quality_flags": _safe_codes(candle.quality_flags, _QUALITY_CODES),
+    }
+
+
+def _parse_datetime(value: str) -> datetime:
+    if len(value) > 40 or "T" not in value:
+        raise ValueError
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         raise ValueError
     return parsed.astimezone(timezone.utc)
+
+
+def _parse_cursor(value: str) -> tuple[datetime, int]:
+    if len(value) > 61:
+        raise ValueError
+    timestamp, candle_id = value.split("/", maxsplit=1)
+    if not candle_id.isascii() or not candle_id.isdecimal():
+        raise ValueError
+    position = int(candle_id)
+    if not 1 <= position <= 2**63 - 1:
+        raise ValueError
+    return _parse_datetime(timestamp), position
