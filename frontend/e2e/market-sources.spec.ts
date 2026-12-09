@@ -60,7 +60,7 @@ test("uses live Alpaca metadata to discover the canonical instrument", async ({
     "Requires configured Alpaca Assets credentials on the isolated stack.",
   );
   await page.goto("/settings/sources");
-  await page.getByLabelText("Symbol instrumentu").fill(symbol!);
+  await page.getByLabel("Symbol instrumentu").fill(symbol!);
   const searched = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/v1/instruments/search",
