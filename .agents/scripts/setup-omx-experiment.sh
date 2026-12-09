@@ -11,7 +11,7 @@ case "${1:-}" in
   -h|--help)
     echo "Usage: $0 [--resume|--restart]"
     echo "Default: resume saved stages; require a clean checkout for first run."
-    echo "--resume: allow an already modified experiment checkout (including older interrupted setup)."
+    echo "--resume: allow an already modified project checkout (including older interrupted setup)."
     echo "--restart: discard setup checkpoints and rerun all stages; preserve files and data."
     exit 0 ;;
   *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -22,8 +22,8 @@ for cmd in git codex openspec python3 npm npx omx tmux flock; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd; see .agents/OMX_EXPERIMENT.md" >&2; exit 1; }
 done
 case "$(git branch --show-current)" in
-  experiment/omx-openspec-skills|omx-trial*) ;;
-  *) echo "Use a dedicated OMX experiment branch/worktree." >&2; exit 1 ;;
+  main|mvp-*|experiment/omx-openspec-skills|omx-trial*) ;;
+  *) echo "Use main, a dedicated MVP branch, or an OMX trial worktree." >&2; exit 1 ;;
 esac
 
 # Per-worktree checkpoints outside the tracked checkout and OMX's managed state.
