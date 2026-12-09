@@ -5,7 +5,7 @@ Status: 50 decyzji produktowych zatwierdzonych w warsztacie. Szczegółowe propo
 | ID | Opcja | Zatwierdzona decyzja |
 |---|---|---|
 | 1.01 | B | Pierwsza działająca analiza instrumentu: rzeczywiste dane, Python, AI, monitoring. |
-| 1.02 | C | Yahoo Finance i Twelve Data za wspólną abstrakcją, primary/fallback. |
+| 1.02 | C | Alpaca Markets i Twelve Data za wspólną abstrakcją; capability routing. |
 | 1.03 | B | OHLCV, aktualna cena z czasem źródła, podstawowe fundamenty, kapitalizacja, sektor, branża. Bez newsów i makro. |
 | 1.04 | B | 5m, 15m, 1h, 1D w granicach możliwości źródeł. |
 | 1.05 | B | Akcje USA, Europy, Polski, ETF; rozszerzalny model instrumentów. |
@@ -53,8 +53,32 @@ Status: 50 decyzji produktowych zatwierdzonych w warsztacie. Szczegółowe propo
 | 1.47 | B | Działająca aplikacja na VPS + manualne scenariusze odbioru; E2E nadal obowiązkowe wg zakresu. |
 | 1.48 | B | Szczegółowa specyfikacja i kontrakty; agenci projektują plan implementacyjny, nie zakres produktu. |
 | 1.49 | B | Specyfikacja teraz, przed implementacją uzgodnienie z realnym kodem MVP-0; bez przebudowy fundamentów. |
-| 1.50 | A | Ograniczyć zakres do rzeczywistych możliwości Yahoo Finance i Twelve Data; brak obowiązku pełnego pokrycia rynków/interwałów/historii. Nie dokupować usług ani dodawać dostawców bez odrębnej decyzji. |
+| 1.50 | A | Ograniczyć zakres do rzeczywistych możliwości Alpaca Markets i Twelve Data; brak obowiązku pełnego pokrycia rynków/interwałów/historii. Nie dokupować usług ani dodawać dostawców bez odrębnej decyzji. |
 
 Reguła nadrzędna 1.50: celowane rynki, interwały i okresy są konfiguracją żądaną, a nie gwarancją danych. Weryfikuj capability per dostawca/instrument/plan; ujawniaj braki, nie generuj fikcyjnych danych. Fallback 1.09 pozostaje obowiązkowy tam, gdzie drugi dostawca ma zgodne dane. Ograniczenia źródła nie są same w sobie defektem implementacji. Brak jakiejkolwiek rzeczywistej demonstracji obowiązkowej funkcji pozostaje blockerem odbioru.
 
 Wcześniejsze zatwierdzenie z 2026-12-04: wszystkie aplikacyjne zadania workerów przez CrewAI Flow, w tym Python-only; Crews tylko dla AI; jeden trwały monitoring kroków Python/AI. Zachowane w BACKEND.md.
+
+
+## Amendment approved 2026-12-09 — provider architecture
+
+The following provider decisions supersede only the conflicting parts of 1.02 and 1.50; all other approved decisions remain in force:
+
+| ID | Decision |
+|---|---|
+| 1.02-A | Alpaca Markets is primary for US stocks and ETFs. Twelve Data is optional/configurable. Both use one capability-based provider port. |
+| 1.02-B | Routing is per instrument, exchange/MIC, data type, timeframe, historical coverage, freshness, feed, adjustment policy, quota, availability, cost and batch capability. |
+| 1.02-C | Alpaca Market Data API only. No brokerage integration, account management or order execution. |
+| 1.02-D | **Approved 2026-12-09:** free Alpaca development defaults to explicitly labelled IEX data. SIP is entitlement-gated and never implied by an IEX result. |
+| 1.02-E | Fallback may not silently mix feed, adjustment, currency, timezone or methodology. Incompatible fallback is a typed outcome or a separately identified series. |
+| 1.50-A | Zero paid market-data subscription is the default target. Capability and licensing limits are exposed; unsupported data is not fabricated. |
+
+Additional approvals recorded 2026-12-09:
+
+- IEX and SIP may coexist as separate explicitly identified series; they are never silently mixed.
+- Versioned YAML stores non-secret routing priorities and policies; `.env` stores credentials and enablement.
+- Yahoo Finance is removed from the provider architecture and is not an implemented, configured or fallback provider.
+- Twelve Data Basic is accepted for non-commercial/internal use, subject to its documented limits and capability checks.
+- MVP-1 capacity target is 1,000 instruments; 5,000 and 10,000 instruments remain future capacity studies.
+
+This amendment authorizes preparation of the implementation change; it does not authorize deployment or merge.

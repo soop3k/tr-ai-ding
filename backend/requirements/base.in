@@ -1,4 +1,5 @@
 Django==5.2.17
+alpaca-py==0.45.0
 djangorestframework==3.18.2
 psycopg[binary]==3.2.3
 crewai==1.15.50

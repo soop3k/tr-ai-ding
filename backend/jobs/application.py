@@ -4,6 +4,7 @@ import hashlib
 import json
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from django.utils import timezone
 
 from django.db import transaction
@@ -34,6 +35,7 @@ class JobTypePolicy:
 
 JOB_REGISTRY: dict[str, JobTypePolicy] = {
     "SYSTEM_DIAGNOSTIC": JobTypePolicy("SYSTEM_DIAGNOSTIC"),
+    "MARKET_IMPORT": JobTypePolicy("MARKET_IMPORT", timeout_seconds=300, lease_seconds=360),
 }
 
 
@@ -54,6 +56,86 @@ class AcceptedJob:
 def request_hash(mode: str) -> str:
     canonical = json.dumps({"mode": mode}, separators=(",", ":"), sort_keys=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def market_import_request_hash(payload: dict[str, object]) -> str:
+    canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@transaction.atomic
+def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UUID) -> AcceptedJob:
+    """Accept a validated import command without performing provider I/O."""
+    from market_data.models import ImportRun, Instrument
+
+    instrument_id = payload.get("instrument_id")
+    instrument = Instrument.objects.filter(pk=instrument_id).first()
+    if instrument is None:
+        raise LookupError("instrument-not-found")
+    digest = market_import_request_hash(payload)
+    existing = (
+        Job.objects.select_for_update().filter(request_idempotency_key=idempotency_key).first()
+    )
+    if existing is not None:
+        if existing.request_hash != digest:
+            raise ValueError("idempotency-conflict")
+        return AcceptedJob(existing, replay=True)
+
+    message_id = uuid.uuid4()
+    job = Job.objects.create(
+        job_type="MARKET_IMPORT",
+        status=Job.Status.PENDING,
+        payload=payload,
+        correlation_id=uuid.uuid4(),
+        active_message_id=message_id,
+        request_idempotency_key=idempotency_key,
+        request_hash=digest,
+        config_snapshot={"max_attempts": MAX_ATTEMPTS, "market_import": payload},
+    )
+    requested_from = payload.get("from")
+    requested_to = payload.get("to")
+    if isinstance(requested_from, str):
+        requested_from = datetime.fromisoformat(requested_from)
+    if isinstance(requested_to, str):
+        requested_to = datetime.fromisoformat(requested_to)
+    ImportRun.objects.create(
+        job=job,
+        instrument=instrument,
+        interval=str(payload["interval"]),
+        provider=str(payload.get("provider", "ALPACA")),
+        feed=str(payload.get("feed", "iex")),
+        adjustment=str(payload.get("adjustment", "raw")),
+        requested_from=requested_from,
+        requested_to=requested_to,
+        selected_route={
+            "provider": payload.get("provider", "ALPACA"),
+            "feed": payload.get("feed", "iex"),
+            "adjustment": payload.get("adjustment", "raw"),
+        },
+    )
+    Outbox.objects.create(
+        message_id=message_id,
+        topic="system.commands",
+        message_key=str(job.id),
+        payload={
+            "message_id": str(message_id),
+            "message_type": "ImportMarketData",
+            "message_kind": "COMMAND",
+            "schema_version": 1,
+            "correlation_id": str(job.correlation_id),
+            "causation_id": None,
+            "timestamp": timezone.now().isoformat(),
+            "source": "market-data",
+            "payload": {
+                "job_id": str(job.id),
+                "generation": job.generation,
+                "attempt_in_generation": 1,
+                **payload,
+            },
+        },
+        headers=outbox_headers(str(job.correlation_id)),
+    )
+    return AcceptedJob(job, replay=False)
 
 
 @transaction.atomic

@@ -40,6 +40,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Links'
+  /api/v1/sources:
+    get:
+      operationId: listMarketDataSources
+      responses:
+        '200':
+          description: Configured market-data providers without credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceList'
+  /api/v1/sources/{source_id}/test:
+    post:
+      operationId: testMarketDataSource
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [ALPACA, TWELVE_DATA]
+      responses:
+        '200':
+          description: Provider configuration test result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/system/diagnostics/jobs:
     post:
       operationId: createDiagnosticJob
@@ -343,6 +372,28 @@ components:
         jaeger: { type: string, format: uri, nullable: true }
         kafka_ui: { type: string, format: uri, nullable: true }
         swagger: { type: string, format: uri }
+    Source:
+      type: object
+      required: [id, name, role, status, configured, primary]
+      additionalProperties: false
+      properties:
+        id: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        name: { type: string }
+        role: { type: string, enum: [primary, optional] }
+        status: { type: string, enum: [CONFIGURED, NOT_CONFIGURED] }
+        configured: { type: boolean }
+        primary: { type: boolean }
+        tested: { type: boolean }
+        test_status: { type: string, enum: [READY, NOT_CONFIGURED] }
+    SourceList:
+      type: object
+      required: [primary, sources]
+      additionalProperties: false
+      properties:
+        primary: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/Source' }
     Health:
       type: object
       required: [status, checked_at, version, components]

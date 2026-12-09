@@ -77,6 +77,41 @@ class DiagnosticCommand(BaseModel):
     payload: DiagnosticPayload
 
 
+class MarketImportPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: UUID
+    generation: int
+    attempt_in_generation: int
+    instrument_id: UUID
+    interval: Literal["5m", "15m", "1h", "1D"]
+    feed: Literal["iex", "sip"] = "iex"
+    adjustment: Literal["raw", "split", "dividend", "all"] = "raw"
+    from_: str | None = None
+    to: str | None = None
+
+    @classmethod
+    def model_validate(cls, obj: Any, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(obj, dict) and "from" in obj:
+            obj = {**obj, "from_": obj["from"]}
+            del obj["from"]
+        return super().model_validate(obj, *args, **kwargs)
+
+
+class MarketImportCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: UUID
+    message_type: Literal["ImportMarketData"]
+    message_kind: Literal["COMMAND"]
+    schema_version: Literal[1]
+    correlation_id: UUID
+    causation_id: UUID | None
+    timestamp: datetime
+    source: Literal["market-data"]
+    payload: MarketImportPayload
+
+
 def _header_strings(headers: Any) -> dict[str, str]:
     return {
         str(key).lower(): value.decode("utf-8") if isinstance(value, bytes) else str(value)
@@ -94,7 +129,10 @@ class JobConsumerAdapter:
     async def handle(self, body: dict[str, Any], message: Any) -> None:
         headers = _header_strings(getattr(message, "headers", {}) or {})
         try:
-            command = DiagnosticCommand.model_validate(body)
+            if body.get("message_type") == "ImportMarketData":
+                command = MarketImportCommand.model_validate(body)
+            else:
+                command = DiagnosticCommand.model_validate(body)
         except ValidationError:
             # The Kafka offset is the durable resolution for an unrecoverable
             # record. Never log the body: it may contain credentials or raw input.

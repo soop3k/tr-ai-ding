@@ -1,0 +1,76 @@
+# MVP-1A progress
+
+## 2026-12-09 — preparation and dependency boundary
+
+- Branch: `mvp-1a-first-market-import`, based on current OMX experiment
+  revision `0f21b8f`; existing dirty MVP-1 edits were preserved.
+- OpenSpec plan: `mvp-1a-first-market-import`, strict validation PASS.
+- Task 1.1 PASS: read-only inventory found only partial market-data source
+  presentation, no production models/ports/adapters/migrations, and an
+  unapproved Tiingo/synchronous source-test drift. Host Python tooling is not
+  installed; Docker-backed checks are the supported runner.
+- Task 1.2 PASS: Alpaca client `alpaca-py==0.45.0` added through the native
+  dependency files; `sseclient-py` reconciled to `1.9.0`; credentials remain
+  environment-only; provider configuration is Alpaca primary with optional
+  Twelve Data and explicit IEX/SIP feed.
+- Verification: `docker compose build backend` PASS; `pip check` PASS; `python
+  manage.py check` PASS; `task docker:config` PASS; `git diff --check` PASS.
+- Task 2.1 PASS: typed provider-neutral request/result/capability/provenance
+  contracts added in `backend/market_data/provider_port.py`; focused provider
+  tests pass (6 tests), including capability, compatibility, bounds and error
+  sanitization behavior.
+- Task 2.2 PASS: additive `market_data` Django app, ORM models and initial
+  migration added for instruments, mappings, source status/capability, candles
+  and import runs. Focused ORM/provider tests pass (11 tests); migration dry-run
+  and Django system check pass; Ruff lint/format pass. Migration tests verify
+  market-data migration ordering and rollback isolation.
+- Verification: `docker compose --profile checks run --rm --no-deps -T
+  backend-check python -m pytest -q tests/market_data_provider_port_test.py
+  tests/market_data/test_models.py` PASS; `python manage.py makemigrations
+  --check --dry-run` PASS; `python manage.py check` PASS.
+- Next ready tasks: 3.1 Alpaca adapter and 3.2 provider routing/upsert. Task
+  3.3 real-provider smoke remains credential-dependent and is not yet claimed.
+- Task 3.1 PASS: Alpaca historical stock adapter added with explicit feed and
+  adjustment, bounded pagination, deterministic normalization, and sanitized
+  auth/rate-limit/timeout/malformed-response translation. No brokerage APIs are
+  imported.
+- Task 3.2 PASS: capability route selection, idempotent candle upsert and
+  terminal import-run finalization added with duplicate-page, retry/partial
+  range, provenance and incompatible-route tests.
+- Task 3.3 PASS: loaded credentials from `~/work/.env` without exposing them
+  and ran a live bounded AAPL daily-bars request against Alpaca. The request
+  returned 3 candles in one request using the configured IEX feed, raw
+  adjustment and `alpaca-py-0.45.0`; the adapter reports delayed provenance.
+- Verification: focused market-data suite `21 passed`; Ruff check and format
+  check pass; `git diff --check` passes.
+- Continued task 4.3 implementation locally: added bounded import-status and
+  candle-read REST views with Problem Details not-found/validation responses,
+  UTC filtering, 366-day range and 500-row limits, decimal-safe OHLCV output,
+  and provenance fields. Focused presentation tests pass (3 tests); the task
+  remains open until its OpenAPI/contract coverage is completed.
+- Continued task 4.1 implementation locally: added validated asynchronous
+  `POST /api/v1/imports` acceptance with idempotency, canonical instrument
+  lookup, `MARKET_IMPORT` job/ImportRun creation and committed outbox command.
+  The worker/consumer execution and retry/fencing portions remain open.
+  Contract and idempotency tests pass; no task checkbox has been marked until
+  the durable consumer path is verified end to end.
+- Continued the durable command path: the FastStream consumer now validates
+  `ImportMarketData` envelopes, the worker executes bounded Python-only Alpaca
+  imports through the provider port/service, and retry payloads preserve market
+  import inputs instead of diagnostic-only fields. Import failures are fenced
+  through the existing job lease/Inbox path and mark the ImportRun failed.
+  Verification: jobs/messaging suite `56 passed`; focused contract and market
+  data suite remains green. Tasks 4.1/4.2 stay open pending real end-to-end
+  broker/worker and stale-attempt integration evidence.
+- Live runtime demonstration with credentials from `~/work/.env` completed a
+  real bounded MSFT import through `accept_market_import` and
+  `JobWorker.process_message`: the job and ImportRun reached `COMPLETED`, three
+  candles were persisted/updated idempotently, and the final job result exposed
+  inserted/updated/candle counts. A retry-path run exposed and fixed a timezone
+  bug and diagnostic-result leakage in market-import completion.
+- Resume attempt: native worker dispatch is currently blocked by the runtime
+  thread limit (`collab spawn failed: agent thread limit reached`). OMX Team
+  status also refuses launch because the leader workspace contains preserved
+  uncommitted user/MVP edits (`leader_workspace_dirty_for_worktrees`); no stash,
+  commit, reset, or cleanup was performed. Current market-data/REST contract
+  verification remains green: `36 passed` and `git diff --check` passes.

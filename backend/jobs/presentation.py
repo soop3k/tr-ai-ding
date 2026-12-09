@@ -19,12 +19,88 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .application import accept_diagnostic, retry_diagnostic
+from .application import accept_diagnostic, accept_market_import, retry_diagnostic
 from .models import Job, JobAttempt, JobStep
 
 
 class DiagnosticRequestSerializer(serializers.Serializer[dict[str, Any]]):
     mode = serializers.ChoiceField(choices=("SUCCESS", "FAILURE_ONCE", "FAILURE_ALWAYS"))
+
+
+class MarketImportRequestSerializer(serializers.Serializer[dict[str, Any]]):
+    instrument_id = serializers.UUIDField()
+    interval = serializers.ChoiceField(choices=("5m", "15m", "1h", "1D"))
+    from_date = serializers.DateTimeField(required=False, source="from")
+    to_date = serializers.DateTimeField(required=False, source="to")
+    feed = serializers.ChoiceField(choices=("iex", "sip"), default="iex")
+    adjustment = serializers.ChoiceField(choices=("raw", "split", "dividend", "all"), default="raw")
+
+
+class MarketImportJobCreateView(APIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def post(self, request: Request) -> Response:
+        raw_key = request.headers.get("Idempotency-Key")
+        if not raw_key:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key is required.",
+                http_status=400,
+            )
+        try:
+            idempotency_key = uuid.UUID(raw_key)
+        except (ValueError, AttributeError):
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key must be a UUID.",
+                http_status=400,
+            )
+        serializer = MarketImportRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="The import request is invalid.",
+                http_status=400,
+                errors=_validation_errors(serializer.errors),
+            )
+        payload = dict(serializer.validated_data)
+        payload["instrument_id"] = str(payload["instrument_id"])
+        for key in ("from", "to"):
+            if key in payload:
+                payload[key] = payload[key].isoformat()
+        try:
+            accepted = accept_market_import(payload=payload, idempotency_key=idempotency_key)
+        except LookupError:
+            return problem(
+                kind="instrument-not-found",
+                title="Instrument not found",
+                detail="The requested instrument does not exist.",
+                http_status=404,
+            )
+        except ValueError as exc:
+            if str(exc) == "idempotency-conflict":
+                return problem(
+                    kind="idempotency-conflict",
+                    title="Idempotency conflict",
+                    detail="The Idempotency-Key was already used with a different request.",
+                    http_status=409,
+                )
+            raise
+        job = accepted.job
+        return Response(
+            {
+                "job_id": str(job.id),
+                "generation": job.generation,
+                "status": job.status,
+                "status_url": f"/api/v1/system/jobs/{job.id}",
+            },
+            status=202,
+            headers={"Location": f"/api/v1/system/jobs/{job.id}", "Cache-Control": "no-store"},
+        )
 
 
 class RetryRequestSerializer(serializers.Serializer[dict[str, Any]]):

@@ -6,6 +6,8 @@
 #
 aiofiles==24.1.0
     # via crewai
+alpaca-py==0.45.0
+    # via -r base.in
 aiohappyeyeballs==2.7.1
     # via aiohttp
 aiohttp==3.14.5
@@ -198,6 +200,8 @@ multidict==7.2.1
 numpy==2.5.5
     # via
     #   lancedb
+pandas==3.1.2
+    # via alpaca-py
     #   qdrant-client
 oauthlib==4.0.1
     # via crewai
@@ -322,6 +326,8 @@ python-dotenv==1.2.4
     #   pydantic-settings
 python-multipart==0.0.34
     # via mcp
+sseclient-py==1.9.0
+    # via alpaca-py
 pyyaml==6.0.4
     # via
     #   cel-python
@@ -433,5 +439,7 @@ uv==0.13.13
     # via crewai-cli
 uvicorn==0.55.0
     # via mcp
+websockets==17.4
+    # via alpaca-py
 yarl==1.25.1
     # via aiohttp

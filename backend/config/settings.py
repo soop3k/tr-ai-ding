@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "jobs",
+    "market_data",
 ]
 TEMPLATES: list[dict[str, object]] = []
 WSGI_APPLICATION = "config.wsgi.application"
@@ -74,6 +75,38 @@ USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 APP_VERSION = os.getenv("APP_VERSION", "0.1.0")
+
+# Market-data credentials are deliberately read only from the environment.  The
+# presentation layer uses these booleans to describe configuration state; it
+# never receives or serializes the credential values themselves.
+MARKET_DATA_PROVIDER_CHOICES = ("ALPACA", "TWELVE_DATA")
+MARKET_DATA_PRIMARY_PROVIDER = os.getenv("MARKET_DATA_PRIMARY_PROVIDER", "ALPACA").strip().upper()
+if MARKET_DATA_PRIMARY_PROVIDER not in MARKET_DATA_PROVIDER_CHOICES:
+    raise ImproperlyConfigured(
+        "MARKET_DATA_PRIMARY_PROVIDER must be one of: " + ", ".join(MARKET_DATA_PROVIDER_CHOICES)
+    )
+MARKET_DATA_ALPACA_API_KEY = os.getenv("APCA_API_KEY_ID", os.getenv("ALPACA_API_KEY", "")).strip()
+MARKET_DATA_ALPACA_API_SECRET = os.getenv(
+    "APCA_API_SECRET_KEY", os.getenv("ALPACA_API_SECRET", "")
+).strip()
+MARKET_DATA_ALPACA_FEED = os.getenv("ALPACA_DATA_FEED", "iex").strip().lower()
+if MARKET_DATA_ALPACA_FEED not in {"iex", "sip"}:
+    raise ImproperlyConfigured("ALPACA_DATA_FEED must be one of: iex, sip")
+MARKET_DATA_TWELVE_DATA_API_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()
+
+
+def _market_data_provider_configured(provider: str) -> bool:
+    if provider == "ALPACA":
+        return bool(MARKET_DATA_ALPACA_API_KEY and MARKET_DATA_ALPACA_API_SECRET)
+    if provider == "TWELVE_DATA":
+        return bool(MARKET_DATA_TWELVE_DATA_API_KEY)
+    return False
+
+
+MARKET_DATA_PROVIDER_CONFIGURED = {
+    provider: _market_data_provider_configured(provider)
+    for provider in MARKET_DATA_PROVIDER_CHOICES
+}
 try:
     HEALTH_DATABASE_CONNECT_TIMEOUT = int(os.getenv("HEALTH_DATABASE_CONNECT_TIMEOUT", "1"))
 except ValueError as exc:

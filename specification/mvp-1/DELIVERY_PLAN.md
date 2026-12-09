@@ -4,7 +4,7 @@ Plan produktowy z 1.45–1.49. Każdy przyrost dostarcza działającą ścieżk�
 
 | ID | Zależność | Przyrost | Główne deliverables |
 |---|---|---|---|
-| 1A | zaakceptowany MVP-0 | Pierwszy realny import | Native CrewAI Python-only Flow, first provider (propozycja Yahoo), test source, ręczny import jednego instrumentu, zapis świec, minimalny UI-16/19, step registry, Kafka/outbox/inbox, podstawowy retry/timeout/cancel/recovery i trace; dowód zero LLM |
+| 1A | zaakceptowany MVP-0 | Pierwszy realny import | Native CrewAI Python-only Flow, Alpaca primary for US stocks/ETFs with explicit IEX/SIP capability, test source, ręczny import jednego instrumentu, zapis świec, minimalny UI-16/19, step registry, Kafka/outbox/inbox, podstawowy retry/timeout/cancel/recovery i trace; dowód zero LLM |
 | 1B | akceptacja 1A | Dwa źródła | Twelve Data, wspólny provider port, discovery/search/register, fallback, quote/fundamentals, session-aware gap/quality/upsert, capability matrix, oba źródła testowane w rzeczywistym zakresie |
 | 1C | akceptacja 1B | Technika | Wskaźniki SMA/EMA/RSI/MACD/ATR/volume/support/resistance, immutable input snapshots, TechnicalAnalysisFlow, konfiguracja per run, UI wynik i dowody |
 | 1D | akceptacja 1C | AI i pełna analiza | LiteLLM router, YAML agents/tasks, trzy role i równoległość, AI i FullAnalysisFlow, Pydantic validation, provenance, pełna historia, sanitized call telemetry, atomic global budget przed pierwszym płatnym call, minimalne limity/fallback |
@@ -27,3 +27,8 @@ Zasady przekrojowe od pierwszego użycia: nie odkładać obowiązkowej idempoten
 
 ## Handoff
 Parent rozpoczyna od weryfikacji MVP-0 i zakresu 1A, nie od generowania wszystkich planów A–E ani nowej infrastruktury. Dobiera istniejących specjalistów dla konkretnych materiałowych zadań (backend/market adapter, frontend, independent test, code/security review) odpowiednio do rzeczywistego ryzyka. Wykorzystuje istniejące artifacts i aktualny kod, nie tworzy zastępczych bibliotek. Wszystkie nieuzgodnione szczegóły kontraktów (provider capability, dokładne schema, budget amounts, model choices, algorithm defaults, limits, timeout) weryfikuje w uzgodnieniu OpenSpec i planu; nie blokuje niezależnej pracy hipotetycznymi zależnościami.
+
+
+## Provider architecture sequencing amendment
+
+1A must establish the provider port, canonical instrument/mapping, capability records, explicit feed/adjustment provenance and Alpaca US stock/ETF path before broader provider work. 1B adds capability routing and optional Twelve Data without assuming equivalent coverage. MVP-3 scheduling consumes the same request ledger, quotas, checkpoints and market calendars; it must not create one request per instrument per cycle. MVP-5 may use market quotes/news only with freshness/provenance checks and must keep market data separate from execution.

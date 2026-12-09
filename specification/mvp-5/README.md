@@ -12,3 +12,7 @@ Każdy etap: uruchomienie z Docker Compose, migracje, test integracyjny REST, te
 
 ## Poza zakresem
 Funkcjonalności późniejszych etapów. Brak backtestingu, CFD, automatycznej realizacji rzeczywistych zleceń.
+
+
+## Market-data dependency
+Portfolio and impact views consume quotes/news only with explicit source, feed, freshness and stale/unknown states. Alpaca market-data access is not brokerage access; paper/real execution remains governed by this MVP and never by the market-data adapter.
