@@ -233,3 +233,10 @@ frontend/dist/
 
 # Local Codex debug artifacts are preserved user state, not repository inputs.
 /codex-debug/
+
+# Local OMX state and experiment runtime artifacts (not product code).
+/.omx/
+/.codex/auth.json
+/.codex/sessions/
+/.codex/log/
+/.codex/history.jsonl

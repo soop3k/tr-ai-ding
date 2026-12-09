@@ -1,11 +1,3 @@
-# Framework 2.0
+# Retired workflow — compatibility link only
 
-One delivery loop, no mode selection or task gates.
-
-- [implement.md](implement.md): analyze, approve scope + plan once, implement, run, verify, integrate, repeat.
-- [fix.md](fix.md): bounded defect correction.
-- [resume.md](resume.md): preserve and continue current work.
-- [quality.md](quality.md): feature acceptance and final MVP acceptance.
-- [delegation.md](delegation.md): specialists, ownership and Git.
-
-Old entrypoints/shared steps are compatibility redirects for existing plans and sessions, not additional procedures. Old templates remain only as minimal references. Existing approved product requirements and history are retained.
+The former custom framework is removed on this branch. See [project instructions](../../AGENTS.md), [OMX setup](../OMX_EXPERIMENT.md) and [OpenSpec–OMX integration](../skills/openspec-omx/SKILL.md). Approved product requirements and recorded acceptance criteria still apply. This file defines no execution procedure or extra approval gate.

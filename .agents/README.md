@@ -1,11 +1,7 @@
-# Application-first multi-agent framework 2.0
+# OMX + OpenSpec experiment
 
-Start Codex from the repository root. Read AGENTS.md, PROJECT_CONTEXT.md and the five files in [workflows](workflows/README.md). The root session orchestrates; native specialists in .codex/agents implement and review scoped tasks. Skills are reusable task-specific guidance, not workflow phases. All agents independently select relevant skills by description and request other specialists through the parent when helpful. No fixed skill-to-agent mapping; load only skills needed by the assignment.
+This branch uses Oh My Codex instead of the removed hand-built multi-agent workflow. Use [the experiment runbook](OMX_EXPERIMENT.md). Existing application, specifications, OpenSpec history and technical specialist TOMLs are retained. The old orchestration roles, workflow templates, validators and setup tasks are removed. A few inert redirects preserve links in historical specifications. The root AGENTS.md is the project policy; OMX supplies coordination mechanics. Do not run both orchestration processes for the same task. Use $openspec-omx for implement/resume/apply; its read-only handoff script transfers native OpenSpec task/context data to OMX without a second plan. OMX Team is the default for independent ready bundles, with initially at most three concurrent workers; use native named agents only for indivisible work or explicitly reported fallback. Monitor actual Team workers with OMX HUD and team status.
 
-## Setup
-Use supported installed Codex and OpenSpec versions. For a new environment only, run `bash .agents/scripts/setup.sh` (preserves profiles and existing OpenSpec). Optional CLI smoke: `bash .agents/scripts/smoke-openspec.sh`. These scripts are setup checks, not feature gates. No reinstall or smoke on every task.
+Install selected upstream technology skills at project scope using the setup script; they remain reusable across roles. No static skill-to-agent mapping. Use the existing UI/UX skills, and local CrewAI/FastStream guidance until better verified upstream replacements are selected. Do not install unrelated plugins or skills.
 
-## Usage
-Ask "Implement MVP-0", "Implement feature X", "Fix defect X", or "Resume current work". Approve one OpenSpec scope and plan per change (Git revision or exact snapshot); approve material changes, stage acceptance, merge and deployment separately when needed. Use one progress record and native Codex history. No unattended scheduler.
-
-Framework 2.0 supersedes the old mode and gate process. Existing approvals and completed work are preserved. Optional old paths redirect to the current instructions. Product specifications and mandatory tests remain. No automatic push/deploy. Actual running behavior is the deliverable.
+The framework is adopted via main; existing VPS installations are not changed by the merge. Use an isolated worktree/session when testing setup; actual OMX team execution still requires local verification.
