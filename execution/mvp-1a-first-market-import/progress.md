@@ -68,6 +68,22 @@
   candles were persisted/updated idempotently, and the final job result exposed
   inserted/updated/candle counts. A retry-path run exposed and fixed a timezone
   bug and diagnostic-result leakage in market-import completion.
+- Tasks 4.1/4.2 PASS after Team worker integration: durable command acceptance,
+  FastStream envelope validation, real PostgreSQL/Kafka consumption, retry and
+  stale-worker fencing, rate-limit/timeout handling, duplicate intent and
+  duplicate-effect protection are covered by the worker's 10-test integration
+  suite and the leader's merged regression run.
+- Task 4.3 PASS after Team worker integration: job/import lifecycle projection,
+  bounded cursor candle reads, provenance/quality fields, Problem Details and
+  OpenAPI contract coverage completed. Worker reported 79 PostgreSQL-backed
+  contract/market/job/architecture tests; leader rerun passed 118 tests across
+  contracts, market data, jobs, messaging and import integration.
+- Team integration commits: `f1ddc2e` (read contracts) and `4509173`
+  (durable worker), merged on leader as `78e2415`.
+- Known inherited verification limitations remain outside these tasks:
+  historical MVP-0 OpenAPI parity comparison and pre-existing strict mypy
+  errors in checkpoint modules. No credentials, network-security settings or
+  unrelated runtime state were changed.
 - Resume attempt: native worker dispatch is currently blocked by the runtime
   thread limit (`collab spawn failed: agent thread limit reached`). OMX Team
   status also refuses launch because the leader workspace contains preserved

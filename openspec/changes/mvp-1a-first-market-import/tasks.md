@@ -18,9 +18,9 @@
 
 ## 4. Deliver the durable MARKET_IMPORT flow
 
-- [ ] 4.1 Add validated `MARKET_IMPORT` command/job creation through existing REST, Outbox/Inbox, Kafka/FastStream and Python-only Flow boundaries; verify HTTP 202, trace propagation, no inline execution and zero LLM calls.
-- [ ] 4.2 Add import worker retry/timeout, lease/fencing, idempotency-key and duplicate-effect behavior using existing MVP-0 primitives; verify broker interruption, transient provider failure, stale completion and bounded retry with real PostgreSQL/Kafka integration tests.
-- [ ] 4.3 Add import status/result and bounded candle read contracts with Problem Details error codes and secret-safe telemetry; verify OpenAPI/contract tests and completed/failed/unsupported polling scenarios.
+- [x] 4.1 Add validated `MARKET_IMPORT` command/job creation through existing REST, Outbox/Inbox, Kafka/FastStream and Python-only Flow boundaries; verify HTTP 202, trace propagation, no inline execution and zero LLM calls.
+- [x] 4.2 Add import worker retry/timeout, lease/fencing, idempotency-key and duplicate-effect behavior using existing MVP-0 primitives; verify broker interruption, transient provider failure, stale completion and bounded retry with real PostgreSQL/Kafka integration tests.
+- [x] 4.3 Add import status/result and bounded candle read contracts with Problem Details error codes and secret-safe telemetry; verify OpenAPI/contract tests and completed/failed/unsupported polling scenarios.
 
 ## 5. Expose the first user slice
 
