@@ -1,15 +1,12 @@
-"""Bounded access to authoritative mappings already recorded by the application.
-
-Alpaca historical bars do not independently attest listing venue or subtype.
-A client-supplied identity therefore never creates a new mapping in MVP-1A.
-"""
+"""Canonical Alpaca instrument discovery and fail-closed registration."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
 
-from django.db.models import F, Q, QuerySet
+from django.conf import settings
+from django.db.models import F, QuerySet
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
@@ -19,8 +16,10 @@ from rest_framework.response import Response
 from jobs.presentation import ContractAPIView, problem
 
 from .models import Instrument, ProviderMapping
+from .provider_port import ProviderError, ProviderErrorCode
+from .providers.alpaca_assets import SYMBOL_PATTERN, AlpacaAssetsAdapter
 
-_SYMBOL = r"[A-Za-z0-9][A-Za-z0-9._/-]{0,31}"
+_SYMBOL = SYMBOL_PATTERN
 _VENUE = r"[A-Za-z0-9]{2,8}"
 
 
@@ -43,6 +42,31 @@ def _invalid_request() -> Response:
     )
 
 
+def _asset_catalog() -> AlpacaAssetsAdapter:
+    return AlpacaAssetsAdapter(
+        settings.MARKET_DATA_ALPACA_API_KEY,
+        settings.MARKET_DATA_ALPACA_API_SECRET,
+    )
+
+
+def _not_configured() -> Response:
+    return problem(
+        kind="provider-not-configured",
+        title="Provider not configured",
+        detail="The Alpaca data source is not configured.",
+        http_status=503,
+    )
+
+
+def _provider_problem(error: ProviderError) -> Response:
+    return problem(
+        kind=error.code.value.lower().replace("_", "-"),
+        title="Alpaca Assets unavailable",
+        detail="Instrument metadata could not be verified.",
+        http_status=429 if error.code == ProviderErrorCode.RATE_LIMITED else 503,
+    )
+
+
 class InstrumentSearchView(ContractAPIView):
     authentication_classes = ()
     permission_classes = ()
@@ -61,31 +85,43 @@ class InstrumentSearchView(ContractAPIView):
             or int(raw_limit) > 50
         ):
             return _invalid_request()
-        mappings = _verified_mappings().filter(
-            Q(provider_symbol__startswith=q.upper()) | Q(instrument__ticker__startswith=q.upper())
-        )
-        if venue is not None:
-            mappings = mappings.filter(venue=venue.upper())
-        if subtype is not None:
-            mappings = mappings.filter(instrument__instrument_type=subtype)
-        matches = mappings.order_by("provider_symbol", "venue", "pk")[: int(raw_limit)]
-        return Response(
-            {
-                "results": [
-                    {
-                        "symbol": row.provider_symbol,
-                        "exchange": row.venue,
-                        "currency": row.instrument.currency,
-                        "type": row.instrument.instrument_type,
-                        "name": row.instrument.name,
-                        "provider": row.provider,
-                        "capability": "HISTORICAL_BARS",
-                    }
-                    for row in matches
-                ]
-            },
-            headers={"Cache-Control": "no-store"},
-        )
+        if not settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"]:
+            return _not_configured()
+        try:
+            assets = _asset_catalog().search(
+                q.upper(), exchange=venue.upper() if venue else None
+            )
+        except ProviderError as error:
+            return _provider_problem(error)
+
+        # Alpaca's us_equity class covers both stocks and ETFs. Only an
+        # existing verified canonical mapping can supply the narrower type.
+        mappings = _verified_mappings().filter(provider_symbol__startswith=q.upper())
+        known = {
+            (row.provider_symbol, row.venue): row.instrument.instrument_type
+            for row in mappings
+        }
+        results = []
+        for asset in assets:
+            instrument_type = known.get((asset.symbol, asset.exchange))
+            if subtype is not None and instrument_type != subtype:
+                continue
+            results.append(
+                {
+                    "symbol": asset.symbol,
+                    "exchange": asset.exchange,
+                    "currency": "USD",
+                    "type": instrument_type,
+                    "name": asset.name,
+                    "provider": "ALPACA",
+                    "capability": "HISTORICAL_BARS" if instrument_type else None,
+                    "asset_class": asset.asset_class,
+                    "status": asset.status,
+                }
+            )
+            if len(results) >= int(raw_limit):
+                break
+        return Response({"results": results}, headers={"Cache-Control": "no-store"})
 
 
 class RegisterInstrumentSerializer(serializers.Serializer[dict[str, Any]]):
@@ -112,16 +148,30 @@ class InstrumentRegisterView(ContractAPIView):
         if not serializer.is_valid():
             return _invalid_request()
         values = serializer.validated_data
-        mapping = _verified_mappings().filter(
-            provider_symbol=values["provider_symbol"].upper(),
-            venue=values["exchange"].upper(),
-            instrument__instrument_type=values["type"],
-        ).first()
+        if not settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"]:
+            return _not_configured()
+        symbol = values["provider_symbol"].upper()
+        exchange = values["exchange"].upper()
+        try:
+            asset = _asset_catalog().verify(symbol, exchange)
+        except ProviderError as error:
+            return _provider_problem(error)
+        mapping = (
+            _verified_mappings()
+            .filter(
+                provider_symbol=asset.symbol,
+                venue=asset.exchange,
+                instrument__instrument_type=values["type"],
+            )
+            .first()
+            if asset is not None
+            else None
+        )
         if mapping is None:
             return problem(
                 kind="unsupported-capability",
                 title="Unsupported capability",
-                detail="No verified Alpaca mapping matches the requested symbol, venue and type.",
+                detail="The active Alpaca symbol, venue and canonical stock or ETF type could not be verified.",
                 http_status=400,
             )
         item = mapping.instrument

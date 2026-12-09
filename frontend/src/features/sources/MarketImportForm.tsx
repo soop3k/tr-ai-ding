@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import type { components } from "../../generated/marketApi";
 import { ApiError, mutate } from "../../shared/api";
 import { makeIdempotencyKey } from "../../shared/formatting";
+import { InstrumentPicker } from "./InstrumentPicker";
 
 type ImportRequest = components["schemas"]["MarketImportRequest"];
 type Accepted = components["schemas"]["JobAccepted"];
@@ -13,10 +14,6 @@ const INTERVALS = [
   "15m",
   "5m",
 ] as const satisfies readonly ImportRequest["interval"][];
-const FEEDS = ["iex", "sip"] as const satisfies readonly NonNullable<
-  ImportRequest["feed"]
->[];
-
 function importError(error: unknown) {
   if (error instanceof ApiError) {
     switch (error.status) {
@@ -34,10 +31,15 @@ function importError(error: unknown) {
   return "Nie udało się potwierdzić zlecenia. Spróbuj ponownie.";
 }
 
-export function MarketImportForm({ available }: { available: boolean }) {
-  const [instrument, setInstrument] = useState("");
+export function MarketImportForm({
+  available,
+  feed = "iex",
+}: {
+  available: boolean;
+  feed?: NonNullable<ImportRequest["feed"]>;
+}) {
+  const [instrument, setInstrument] = useState<string | null>(null);
   const [interval, setInterval] = useState<ImportRequest["interval"]>("1D");
-  const [feed, setFeed] = useState<NonNullable<ImportRequest["feed"]>>("iex");
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -50,16 +52,10 @@ export function MarketImportForm({ available }: { available: boolean }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!available || submitting || jobId) return;
-    if (!UUID.test(instrument.trim())) {
-      setError(
-        "Podaj poprawny identyfikator UUID zarejestrowanego instrumentu.",
-      );
-      return;
-    }
+    if (!available || submitting || jobId || !instrument) return;
 
     const request: ImportRequest = {
-      instrument_id: instrument.trim().toLowerCase(),
+      instrument_id: instrument,
       interval,
       feed,
       adjustment: "raw",
@@ -101,20 +97,16 @@ export function MarketImportForm({ available }: { available: boolean }) {
           Import wymaga potwierdzonej konfiguracji źródła.
         </p>
       )}
+      <InstrumentPicker
+        available={available && !submitting}
+        onRegister={(id) => {
+          setInstrument(id);
+          resetResult();
+        }}
+      />
       <form onSubmit={(event) => void submit(event)} aria-busy={submitting}>
         <fieldset className="filter-row" disabled={!available || submitting}>
           <legend className="label">Parametry importu</legend>
-          <label htmlFor="market-instrument">Identyfikator instrumentu</label>
-          <input
-            id="market-instrument"
-            required
-            maxLength={36}
-            value={instrument}
-            onChange={(event) => {
-              setInstrument(event.target.value);
-              resetResult();
-            }}
-          />
           <label htmlFor="market-interval">Interwał</label>
           <select
             id="market-interval"
@@ -131,29 +123,12 @@ export function MarketImportForm({ available }: { available: boolean }) {
               <option key={value}>{value}</option>
             ))}
           </select>
-          <label htmlFor="market-feed">Kanał danych</label>
-          <select
-            id="market-feed"
-            value={feed}
-            onChange={(event) => {
-              const selected = FEEDS.find(
-                (value) => value === event.target.value,
-              );
-              if (selected) setFeed(selected);
-              resetResult();
-            }}
-          >
-            {FEEDS.map((value) => (
-              <option value={value} key={value}>
-                {value.toUpperCase()}
-              </option>
-            ))}
-          </select>
+          <span>Kanał danych: {feed.toUpperCase()}</span>
         </fieldset>
         <button
           type="submit"
           className="primary-action"
-          disabled={!available || submitting || !!jobId}
+          disabled={!available || !instrument || submitting || !!jobId}
         >
           Zleć import
         </button>
