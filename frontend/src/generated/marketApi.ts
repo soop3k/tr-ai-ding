@@ -92,7 +92,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Type is null until verified by an existing canonical mapping. Results do not imply feed entitlement. */
+    /** @description Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Results use US_EQUITY unless an existing verified canonical mapping identifies a stock or ETF. Results do not imply feed entitlement. */
     get: operations["searchMarketInstruments"];
     put?: never;
     post?: never;
@@ -111,7 +111,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Verify the active Alpaca symbol and venue and resolve an existing verified canonical mapping idempotently. Alpaca does not distinguish stocks from ETFs; unresolved types are not registered. */
+    /** @description Verify the active Alpaca symbol and venue and register the canonical mapping idempotently. Register an unmapped asset as US_EQUITY because Alpaca does not distinguish stocks from ETFs. STOCK and ETF require an existing verified canonical mapping. */
     post: operations["registerMarketInstrument"];
     delete?: never;
     options?: never;

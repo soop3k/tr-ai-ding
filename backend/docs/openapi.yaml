@@ -94,7 +94,7 @@ paths:
   /api/v1/instruments/search:
     get:
       operationId: searchMarketInstruments
-      description: Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Type is null until verified by an existing canonical mapping. Results do not imply feed entitlement.
+      description: Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Results use US_EQUITY unless an existing verified canonical mapping identifies a stock or ETF. Results do not imply feed entitlement.
       parameters:
         - name: q
           in: query
@@ -130,7 +130,7 @@ paths:
   /api/v1/instruments:
     post:
       operationId: registerMarketInstrument
-      description: Verify the active Alpaca symbol and venue and resolve an existing verified canonical mapping idempotently. Alpaca does not distinguish stocks from ETFs; unresolved types are not registered.
+      description: Verify the active Alpaca symbol and venue and register the canonical mapping idempotently. Register an unmapped asset as US_EQUITY because Alpaca does not distinguish stocks from ETFs. STOCK and ETF require an existing verified canonical mapping.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
