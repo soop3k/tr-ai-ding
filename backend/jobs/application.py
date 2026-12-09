@@ -209,9 +209,7 @@ def _lock_source_test_intent(digest: str) -> None:
 
 
 @transaction.atomic
-def accept_source_test(
-    *, feed: str, configured: bool, idempotency_key: uuid.UUID
-) -> AcceptedJob:
+def accept_source_test(*, feed: str, configured: bool, idempotency_key: uuid.UUID) -> AcceptedJob:
     payload: dict[str, object] = {"provider": "ALPACA", "feed": feed}
     digest = market_import_request_hash(payload)
     _lock_create_key(idempotency_key)
@@ -299,9 +297,12 @@ def retry_job(*, job_id: uuid.UUID, idempotency_key: uuid.UUID) -> AcceptedJob:
         raise LookupError("job-not-found")
     if job.status not in (Job.Status.FAILED, Job.Status.INTERRUPTED):
         raise ValueError("job-not-retryable")
-    if source_digest is not None and Job.objects.filter(
-        job_type="SOURCE_TEST", request_hash=source_digest, status__in=ACTIVE_JOB_STATES
-    ).exists():
+    if (
+        source_digest is not None
+        and Job.objects.filter(
+            job_type="SOURCE_TEST", request_hash=source_digest, status__in=ACTIVE_JOB_STATES
+        ).exists()
+    ):
         raise ValueError("job-not-retryable")
 
     if market_run is not None:
