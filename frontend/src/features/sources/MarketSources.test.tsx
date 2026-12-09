@@ -51,17 +51,35 @@ describe("Źródła danych", () => {
     ).toBe(true);
   });
 
-  it("does not mistake the configuration check for a provider connection", async () => {
-    const configured = { ...source, configured: true, status: "CONFIGURED" };
+  it("waits for the accepted source test and refreshes the real probe status", async () => {
+    const configured = { ...source, configured: true, status: "UNKNOWN" };
+    const job = "68f965e3-71a8-459d-a5a2-f674e08d5428";
+    let finish!: (response: Response) => void;
+    let completed = false;
     const calls = openSources(async (path) => {
       if (path === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
-      if (path === `${API}/ALPACA/test`)
-        return reply({ ...configured, tested: true, test_status: "READY" });
-      return reply(list(configured));
+      if (path === `${API}/ALPACA/test`) return reply({ job_id: job }, 202);
+      if (path === `/api/v1/system/jobs/${job}`)
+        return new Promise((resolve) => {
+          finish = (response) => {
+            completed = true;
+            resolve(response);
+          };
+        });
+      return reply(
+        list(completed ? { ...configured, status: "UP" } : configured),
+      );
     });
     await screen.findByText("Skonfigurowano");
     fireEvent.click(screen.getByRole("button", { name: "Testuj połączenie" }));
-    expect(await screen.findByText(/nie sprawdziło połączenia/i)).toBeTruthy();
+    expect(
+      (
+        await screen.findByRole("link", { name: "Sprawdź postęp testu" })
+      ).getAttribute("href"),
+    ).toBe(`/agents?job=${job}`);
+    expect(screen.queryByText("Dostępne")).toBeNull();
+    finish(reply({ status: "COMPLETED" }));
+    expect(await screen.findByText("Dostępne")).toBeTruthy();
     expect(calls).toHaveBeenCalledWith(
       `${API}/ALPACA/test`,
       expect.objectContaining({
@@ -77,6 +95,19 @@ describe("Źródła danych", () => {
     let posts = 0;
     const calls = openSources(async (path) => {
       if (path === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
+      if (path.startsWith("/api/v1/instruments/search?"))
+        return reply({
+          results: [
+            {
+              symbol: "AAPL",
+              exchange: "XNAS",
+              type: "STOCK",
+              provider: "ALPACA",
+              name: "Apple Inc.",
+            },
+          ],
+        });
+      if (path === "/api/v1/instruments") return reply({ id: instrument });
       if (path === "/api/v1/imports") {
         if (posts++ === 0) throw new Error("offline");
         return reply({ job_id: job, status: "PENDING" }, 202);
@@ -84,9 +115,26 @@ describe("Źródła danych", () => {
       return reply(list({ ...source, configured: true, status: "CONFIGURED" }));
     });
     await screen.findByText("Skonfigurowano");
-    fireEvent.change(screen.getByLabelText("Identyfikator instrumentu"), {
-      target: { value: instrument },
+    fireEvent.change(screen.getByLabelText("Symbol instrumentu"), {
+      target: { value: "AAPL" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Szukaj instrumentu" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /AAPL.*XNAS/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Zarejestruj instrument" }),
+    );
+    expect(await screen.findByText("Zarejestrowano AAPL.")).toBeTruthy();
+    expect(
+      calls.mock.calls.find(([url]) => url === "/api/v1/instruments")?.[1]
+        ?.body,
+    ).toBe(
+      JSON.stringify({
+        provider: "ALPACA",
+        provider_symbol: "AAPL",
+        exchange: "XNAS",
+        type: "STOCK",
+      }),
+    );
     const create = screen.getByRole("button", { name: "Zleć import" });
     fireEvent.click(create);
     expect(
@@ -115,6 +163,52 @@ describe("Źródła danych", () => {
         adjustment: "raw",
       }),
     );
+  });
+
+  it("displays discovery results without promoting an unknown subtype", async () => {
+    const calls = openSources(async (url) => {
+      if (url.startsWith("/api/v1/instruments/search?"))
+        return reply({
+          results: [
+            {
+              symbol: "SPY",
+              exchange: "ARCX",
+              type: null,
+              asset_class: "us_equity",
+              status: "active",
+              provider: "ALPACA",
+              name: "SPDR S&P 500 ETF Trust",
+            },
+          ],
+        });
+      return reply(list({ ...source, configured: true, status: "UNKNOWN" }));
+    });
+    await screen.findByText("Skonfigurowano");
+    fireEvent.change(screen.getByLabelText("Symbol instrumentu"), {
+      target: { value: "spy" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Szukaj instrumentu" }));
+    expect(
+      (
+        (await screen.findByRole("radio", {
+          name: /SPY.*Niezweryfikowany typ/,
+        })) as HTMLInputElement
+      ).disabled,
+    ).toBe(true);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Zarejestruj instrument",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Zleć import" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      calls.mock.calls.some(([, options]) => options?.method === "POST"),
+    ).toBe(false);
   });
 
   it("retains the last source status as stale after a failed refresh", async () => {

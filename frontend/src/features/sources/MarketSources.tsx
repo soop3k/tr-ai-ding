@@ -8,6 +8,21 @@ type Source = components["schemas"]["Source"];
 type SourceList = components["schemas"]["SourceList"];
 
 const SOURCES = "/api/v1/sources";
+const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const SOURCE_STATUS: Record<Source["status"], string> = {
+  CONFIGURED: "Niepotwierdzona",
+  NOT_CONFIGURED: "Brak kluczy",
+  UNKNOWN: "Niepotwierdzona",
+  UP: "Dostępne",
+  DEGRADED: "Ograniczone",
+  DOWN: "Niedostępne",
+};
+const SOURCE_ERRORS: Record<string, string> = {
+  AUTHENTICATION_FAILED: "Alpaca odrzuciła uwierzytelnienie.",
+  RATE_LIMITED: "Limit żądań Alpaca. Spróbuj ponownie później.",
+  PROVIDER_UNAVAILABLE:
+    "Alpaca jest niedostępna lub przekroczono czas oczekiwania.",
+};
 
 function requestError(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
@@ -24,7 +39,7 @@ export function MarketSources() {
   const [refresh, setRefresh] = useState(0);
   const [readError, setReadError] = useState<string | null>(null);
   const [test, setTest] = useState<{
-    result?: Source;
+    jobId?: string;
     error?: string;
     pending: boolean;
   }>({ pending: false });
@@ -60,25 +75,92 @@ export function MarketSources() {
     setRefresh((value) => value + 1);
   }
 
+  const testJob = test.pending ? test.jobId : undefined;
+  useEffect(() => {
+    if (!testJob) return;
+    const controller = new AbortController();
+    const deadline = Date.now() + 120000;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      let error: string | undefined;
+      try {
+        const job = await json<components["schemas"]["Job"]>(
+          await fetch(`/api/v1/system/jobs/${testJob}`, {
+            credentials: "same-origin",
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(10000),
+            ]),
+          }),
+        );
+        if (controller.signal.aborted) return;
+        if (
+          job.status === "COMPLETED" ||
+          job.status === "FAILED" ||
+          job.status === "INTERRUPTED"
+        ) {
+          setTest({
+            pending: false,
+            jobId: testJob,
+            error:
+              job.status === "COMPLETED"
+                ? undefined
+                : (SOURCE_ERRORS[job.error_code ?? ""] ??
+                  "Test połączenia nie powiódł się."),
+          });
+          setLoading(true);
+          setReadError(null);
+          setRefresh((value) => value + 1);
+          return;
+        }
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        if (
+          failure instanceof ApiError &&
+          [401, 403, 404].includes(failure.status ?? 0)
+        ) {
+          error = requestError(failure, "Nie odnaleziono zlecenia testowego.");
+        }
+      }
+      if (error || Date.now() >= deadline) {
+        setTest({
+          pending: false,
+          jobId: testJob,
+          error: error ?? "Nie potwierdzono wyniku testu w wyznaczonym czasie.",
+        });
+        return;
+      }
+      timer = setTimeout(() => void poll(), 1000);
+    }
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [testJob]);
+
   async function testSource() {
     if (!alpaca?.configured || loading || readError || test.pending) return;
     const key = testKey.current ?? makeIdempotencyKey();
     testKey.current = key;
-    setTest((value) => ({ result: value.result, pending: true }));
+    setTest({ pending: true });
     try {
-      const result = await mutate<Source>(`${SOURCES}/ALPACA/test`, key, {});
-      setTest({ pending: false, result });
+      const result = await mutate<components["schemas"]["JobAccepted"]>(
+        `${SOURCES}/ALPACA/test`,
+        key,
+        {},
+      );
+      if (!UUID.test(result.job_id)) throw new Error("Unconfirmed job");
       testKey.current = null;
-      reload();
+      setTest({ pending: true, jobId: result.job_id });
     } catch (error) {
-      setTest((value) => ({
-        ...value,
+      setTest({
         pending: false,
         error: requestError(
           error,
-          "Nie udało się wykonać testu źródła. Spróbuj ponownie.",
+          "Nie udało się zlecić testu źródła. Spróbuj ponownie.",
         ),
-      }));
+      });
     }
   }
 
@@ -132,7 +214,31 @@ export function MarketSources() {
                 {alpaca.configured ? "Skonfigurowano" : "Brak konfiguracji"}
               </dd>
               <dt>Dostępność połączenia</dt>
-              <dd>Niepotwierdzona</dd>
+              <dd>
+                {SOURCE_STATUS[alpaca.status]}
+                {(alpaca.stale || readError) && " (nieaktualne)"}
+              </dd>
+              <dt>Sprawdzono</dt>
+              <dd>
+                {alpaca.checked_at
+                  ? new Date(alpaca.checked_at).toLocaleString("pl-PL")
+                  : "—"}
+              </dd>
+              {alpaca.feed && (
+                <>
+                  <dt>Kanał</dt>
+                  <dd>{alpaca.feed.toUpperCase()}</dd>
+                </>
+              )}
+              {alpaca.error_code && (
+                <>
+                  <dt>Stan testu</dt>
+                  <dd>
+                    {SOURCE_ERRORS[alpaca.error_code] ??
+                      "Test nie potwierdził dostępności."}
+                  </dd>
+                </>
+              )}
             </dl>
             <button
               type="button"
@@ -154,16 +260,10 @@ export function MarketSources() {
                 {test.error}
               </p>
             )}
-            {test.result && (
-              <p
-                className={test.error ? "stale-message" : "muted"}
-                role="status"
-              >
-                {test.error && "Ostatni wynik: "}
-                {test.result.test_status === "READY"
-                  ? "API potwierdziło konfigurację, ale nie sprawdziło połączenia z dostawcą."
-                  : "Test nie potwierdził konfiguracji źródła."}
-              </p>
+            {test.jobId && (
+              <a className="text-link" href={`/agents?job=${test.jobId}`}>
+                Sprawdź postęp testu
+              </a>
             )}
           </>
         )}
@@ -173,6 +273,7 @@ export function MarketSources() {
       </section>
       <MarketImportForm
         available={!!alpaca?.configured && !loading && !readError}
+        feed={alpaca?.feed}
       />
     </>
   );

@@ -94,7 +94,7 @@ paths:
   /api/v1/instruments/search:
     get:
       operationId: searchMarketInstruments
-      description: Search the existing verified Alpaca mappings by symbol prefix. Results do not imply feed entitlement.
+      description: Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Type is null until verified by an existing canonical mapping. Results do not imply feed entitlement.
       parameters:
         - name: q
           in: query
@@ -111,7 +111,7 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
       responses:
         '200':
-          description: Matching verified instruments.
+          description: Matching Alpaca assets and the verified canonical type, when known.
           content:
             application/json:
               schema:
@@ -123,10 +123,14 @@ paths:
                     items: { $ref: '#/components/schemas/InstrumentSearchMatch' }
         '400':
           $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
   /api/v1/instruments:
     post:
       operationId: registerMarketInstrument
-      description: Resolve an already-verified mapping idempotently; new identity onboarding is unavailable without an authoritative reference.
+      description: Verify the active Alpaca symbol and venue and resolve an existing verified canonical mapping idempotently. Alpaca does not distinguish stocks from ETFs; unresolved types are not registered.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -143,6 +147,10 @@ paths:
         '400':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
           $ref: '#/components/responses/Problem'
   /api/v1/imports:
     post:
@@ -713,15 +721,17 @@ components:
     InstrumentSearchMatch:
       type: object
       additionalProperties: false
-      required: [symbol, exchange, currency, type, name, provider, capability]
+      required: [symbol, exchange, currency, type, name, provider, capability, asset_class, status]
       properties:
         symbol: { type: string }
         exchange: { type: string }
         currency: { type: string, enum: [USD] }
-        type: { type: string, enum: [STOCK, ETF] }
+        type: { type: string, nullable: true, enum: [STOCK, ETF, null] }
         name: { type: string }
         provider: { type: string, enum: [ALPACA] }
-        capability: { type: string, enum: [HISTORICAL_BARS] }
+        capability: { type: string, nullable: true, enum: [HISTORICAL_BARS, null] }
+        asset_class: { type: string, enum: [us_equity] }
+        status: { type: string, enum: [active] }
     RegisterInstrumentRequest:
       type: object
       additionalProperties: false
