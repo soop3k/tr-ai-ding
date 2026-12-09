@@ -131,10 +131,11 @@ quality flags.
 
 The first import flow SHALL use no LLM or brokerage operation, and credentials
 MUST remain environment-only and absent from API responses, logs, traces and
-durable market-data records. The market-data worker MAY use a dedicated
-outbound Docker network solely for external Alpaca market-data and read-only
-Assets API calls; existing internal runtime isolation and public ports SHALL
-remain unchanged.
+durable market-data records. Only the backend and market-data worker
+components that require external Alpaca market-data or read-only Assets API
+calls MAY use a dedicated outbound Docker network; they retain the existing
+internal runtime network, while unrelated services remain internal and public
+ports SHALL remain unchanged.
 
 #### Scenario: Import without LLM credentials
 

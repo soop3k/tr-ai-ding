@@ -25,7 +25,7 @@
 ## 5. Expose the first user slice
 
 - [ ] 5.1 Implement UI-19 source status/test and single-instrument selection/register/import interaction against the real REST API, using read-only Alpaca Assets metadata for authoritative exchange, asset class and status verification, including unconfigured/error/stale states and no mock success; verify component tests and a real browser interaction.
-- [ ] 5.2 Extend UI-16 job/import progress and result presentation with source/provenance/counts and trace link using existing job polling patterns; verify loading, retry/error and completed states through Playwright against the running stack with only the market-data worker granted dedicated outbound Alpaca egress while internal runtime isolation and public ports remain unchanged.
+- [ ] 5.2 Extend UI-16 job/import progress and result presentation with source/provenance/counts and trace link using existing job polling patterns; verify loading, retry/error and completed states through Playwright against the running stack with dedicated outbound Alpaca egress granted only to the backend and market-data worker components that require it, while retaining internal runtime isolation and unchanged public ports.
 
 ## 6. 1A integration acceptance
 

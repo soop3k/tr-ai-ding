@@ -75,9 +75,11 @@ calendars. Unknown capability is unsupported for 1A.
 Provider credentials are read from environment-backed settings only. The
 adapter returns sanitized typed errors and bounded metadata; raw responses,
 headers and secrets never enter jobs, logs, traces or database records.
-The market-data worker receives a dedicated outbound Docker network for Alpaca
-API egress. Other runtime services remain on the existing internal network,
-and no additional public ports are exposed.
+The backend and market-data worker receive a dedicated outbound Docker network
+for the Alpaca calls they require, while retaining the existing internal
+runtime network. Other runtime services remain internal and no additional
+public ports are exposed. Credentials are passed only from environment-backed
+runtime configuration to those components.
 
 ## Risks / Trade-offs
 
