@@ -81,7 +81,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         return (
             ProviderCapability(
                 provider=self.name,
-                instruments=(InstrumentType.STOCK, InstrumentType.ETF),
+                instruments=(InstrumentType.STOCK, InstrumentType.ETF, InstrumentType.US_EQUITY),
                 intervals=tuple(_INTERVAL_TIMEFRAMES),
                 feeds=(Feed.IEX, Feed.SIP),
                 adjustments=_SUPPORTED_ADJUSTMENTS,

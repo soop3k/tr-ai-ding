@@ -105,7 +105,7 @@ paths:
           schema: { type: string, minLength: 2, maxLength: 8 }
         - name: type
           in: query
-          schema: { type: string, enum: [STOCK, ETF] }
+          schema: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
@@ -726,10 +726,10 @@ components:
         symbol: { type: string }
         exchange: { type: string }
         currency: { type: string, enum: [USD] }
-        type: { type: string, nullable: true, enum: [STOCK, ETF, null] }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         name: { type: string }
         provider: { type: string, enum: [ALPACA] }
-        capability: { type: string, nullable: true, enum: [HISTORICAL_BARS, null] }
+        capability: { type: string, enum: [HISTORICAL_BARS] }
         asset_class: { type: string, enum: [us_equity] }
         status: { type: string, enum: [active] }
     RegisterInstrumentRequest:
@@ -740,7 +740,7 @@ components:
         provider: { type: string, enum: [ALPACA] }
         provider_symbol: { type: string, minLength: 1, maxLength: 32 }
         exchange: { type: string, minLength: 2, maxLength: 8 }
-        type: { type: string, enum: [STOCK, ETF] }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
     RegisteredInstrument:
       type: object
       additionalProperties: false
@@ -750,7 +750,7 @@ components:
         ticker: { type: string }
         exchange: { type: string }
         currency: { type: string, enum: [USD] }
-        type: { type: string, enum: [STOCK, ETF] }
+        type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         name: { type: string }
         timezone: { type: string }
         provider_mapping:
@@ -778,7 +778,7 @@ components:
         feed: { type: string, enum: [iex, sip] }
         instrument_types:
           type: array
-          items: { type: string, enum: [STOCK, ETF] }
+          items: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         intervals:
           type: array
           items: { type: string, enum: [5m, 15m, 1h, 1D] }

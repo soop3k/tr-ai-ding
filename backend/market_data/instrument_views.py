@@ -6,8 +6,10 @@ import re
 from typing import Any
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import F, QuerySet
 from django.utils.decorators import method_decorator
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
 from rest_framework.request import Request
@@ -17,7 +19,7 @@ from jobs.presentation import ContractAPIView, problem
 
 from .models import Instrument, ProviderMapping
 from .provider_port import ProviderError, ProviderErrorCode
-from .providers.alpaca_assets import SYMBOL_PATTERN, AlpacaAssetsAdapter
+from .providers.alpaca_assets import SYMBOL_PATTERN, AlpacaAsset, AlpacaAssetsAdapter
 
 _SYMBOL = SYMBOL_PATTERN
 _VENUE = r"[A-Za-z0-9]{2,8}"
@@ -31,6 +33,57 @@ def _verified_mappings() -> QuerySet[ProviderMapping]:
         instrument__currency="USD",
         instrument__instrument_type__in=Instrument.InstrumentType.values,
     )
+
+
+class _MappingConflict(Exception):
+    """Registration must not overwrite an existing provider mapping."""
+
+
+def _register_verified_mapping(asset: AlpacaAsset, requested_type: str) -> ProviderMapping | None:
+    lookup = {"provider": "ALPACA", "provider_symbol": asset.symbol, "venue": asset.exchange}
+    mappings = ProviderMapping.objects.select_related("instrument").filter(**lookup)
+    try:
+        with transaction.atomic():
+            if mappings.exists() or requested_type != Instrument.InstrumentType.US_EQUITY:
+                return (
+                    _verified_mappings()
+                    .filter(
+                        **lookup,
+                        instrument__instrument_type=requested_type,
+                    )
+                    .first()
+                )
+
+            item, _ = Instrument.objects.get_or_create(
+                ticker=asset.symbol,
+                exchange=asset.exchange,
+                instrument_type=Instrument.InstrumentType.US_EQUITY,
+                defaults={
+                    "currency": "USD",
+                    "name": asset.name,
+                    "timezone": "America/New_York",
+                },
+            )
+            if item.currency != "USD":
+                raise _MappingConflict
+            mapping, _ = ProviderMapping.objects.get_or_create(
+                instrument=item,
+                provider="ALPACA",
+                venue=asset.exchange,
+                defaults={
+                    "provider_symbol": asset.symbol,
+                    "verification_status": ProviderMapping.VerificationStatus.VERIFIED,
+                    "verified_at": timezone.now(),
+                },
+            )
+            if (
+                mapping.provider_symbol != asset.symbol
+                or mapping.verification_status != ProviderMapping.VerificationStatus.VERIFIED
+            ):
+                raise _MappingConflict
+            return mapping
+    except _MappingConflict:
+        return None
 
 
 def _invalid_request() -> Response:
@@ -88,9 +141,7 @@ class InstrumentSearchView(ContractAPIView):
         if not settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"]:
             return _not_configured()
         try:
-            assets = _asset_catalog().search(
-                q.upper(), exchange=venue.upper() if venue else None
-            )
+            assets = _asset_catalog().search(q.upper(), exchange=venue.upper() if venue else None)
         except ProviderError as error:
             return _provider_problem(error)
 
@@ -98,12 +149,13 @@ class InstrumentSearchView(ContractAPIView):
         # existing verified canonical mapping can supply the narrower type.
         mappings = _verified_mappings().filter(provider_symbol__startswith=q.upper())
         known = {
-            (row.provider_symbol, row.venue): row.instrument.instrument_type
-            for row in mappings
+            (row.provider_symbol, row.venue): row.instrument.instrument_type for row in mappings
         }
         results = []
         for asset in assets:
-            instrument_type = known.get((asset.symbol, asset.exchange))
+            instrument_type = known.get(
+                (asset.symbol, asset.exchange), Instrument.InstrumentType.US_EQUITY
+            )
             if subtype is not None and instrument_type != subtype:
                 continue
             results.append(
@@ -114,7 +166,7 @@ class InstrumentSearchView(ContractAPIView):
                     "type": instrument_type,
                     "name": asset.name,
                     "provider": "ALPACA",
-                    "capability": "HISTORICAL_BARS" if instrument_type else None,
+                    "capability": "HISTORICAL_BARS",
                     "asset_class": asset.asset_class,
                     "status": asset.status,
                 }
@@ -156,22 +208,12 @@ class InstrumentRegisterView(ContractAPIView):
             asset = _asset_catalog().verify(symbol, exchange)
         except ProviderError as error:
             return _provider_problem(error)
-        mapping = (
-            _verified_mappings()
-            .filter(
-                provider_symbol=asset.symbol,
-                venue=asset.exchange,
-                instrument__instrument_type=values["type"],
-            )
-            .first()
-            if asset is not None
-            else None
-        )
+        mapping = _register_verified_mapping(asset, values["type"]) if asset is not None else None
         if mapping is None:
             return problem(
                 kind="unsupported-capability",
                 title="Unsupported capability",
-                detail="The active Alpaca symbol, venue and canonical stock or ETF type could not be verified.",
+                detail="The active Alpaca symbol, venue and canonical type could not be verified.",
                 http_status=400,
             )
         item = mapping.instrument

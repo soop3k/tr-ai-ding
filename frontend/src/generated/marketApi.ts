@@ -508,13 +508,13 @@ export interface components {
       exchange: string;
       /** @enum {string} */
       currency: "USD";
-      /** @enum {string|null} */
-      type: "STOCK" | "ETF" | null;
+      /** @enum {string} */
+      type: "STOCK" | "ETF" | "US_EQUITY";
       name: string;
       /** @enum {string} */
       provider: "ALPACA";
-      /** @enum {string|null} */
-      capability: "HISTORICAL_BARS" | null;
+      /** @enum {string} */
+      capability: "HISTORICAL_BARS";
       /** @enum {string} */
       asset_class: "us_equity";
       /** @enum {string} */
@@ -526,7 +526,7 @@ export interface components {
       provider_symbol: string;
       exchange: string;
       /** @enum {string} */
-      type: "STOCK" | "ETF";
+      type: "STOCK" | "ETF" | "US_EQUITY";
     };
     RegisteredInstrument: {
       id: components["schemas"]["Uuid"];
@@ -535,7 +535,7 @@ export interface components {
       /** @enum {string} */
       currency: "USD";
       /** @enum {string} */
-      type: "STOCK" | "ETF";
+      type: "STOCK" | "ETF" | "US_EQUITY";
       name: string;
       timezone: string;
       provider_mapping: {
@@ -568,7 +568,7 @@ export interface components {
       market?: "US";
       /** @enum {string} */
       feed?: "iex" | "sip";
-      instrument_types?: ("STOCK" | "ETF")[];
+      instrument_types?: ("STOCK" | "ETF" | "US_EQUITY")[];
       intervals?: ("5m" | "15m" | "1h" | "1D")[];
       adjustments?: ("raw" | "split" | "dividend" | "all")[];
       /** Format: date-time */
@@ -765,7 +765,7 @@ export interface operations {
       query: {
         q: string;
         exchange?: string;
-        type?: "STOCK" | "ETF";
+        type?: "STOCK" | "ETF" | "US_EQUITY";
         limit?: number;
       };
       header?: never;
