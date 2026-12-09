@@ -59,10 +59,11 @@ provider symbol, freshness, request/checkpoint and quality observations.
 ### Use Alpaca Assets only for authoritative identity discovery
 
 The instrument discovery/register path uses the Alpaca Assets API in read-only
-mode to obtain exchange, asset class and status. It accepts only active US
-stock/ETF identities compatible with the market-data adapter, translates
-provider failures into sanitized typed errors, and never imports order or
-brokerage functionality.
+mode to obtain exchange, asset class and status. It accepts only active
+`us_equity` identities compatible with the market-data adapter and represents
+an Assets result that lacks a STOCK/ETF distinction as canonical `US_EQUITY`;
+it never guesses a narrower subtype. Provider failures become sanitized typed
+errors, and no order or brokerage functionality is imported.
 
 ### Treat feed and adjustment as compatibility constraints
 
