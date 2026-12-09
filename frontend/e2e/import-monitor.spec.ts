@@ -72,10 +72,7 @@ test.describe("live market import monitor", () => {
     page,
     request,
   }) => {
-    const accepted = await createImport(
-      request,
-      feed === "sip" ? "sip" : "iex",
-    );
+    const accepted = await createImport(page, feed === "sip" ? "sip" : "iex");
     // Delay and drop the first read without replacing any successful API data.
     let releaseRead!: () => void;
     const waitForRead = new Promise<void>((resolve) => {
@@ -148,10 +145,7 @@ test.describe("live market import monitor", () => {
     page,
   }) => {
     // Alpaca must reject the opposite feed rather than silently switching.
-    const accepted = await createImport(
-      request,
-      feed === "sip" ? "iex" : "sip",
-    );
+    const accepted = await createImport(page, feed === "sip" ? "iex" : "sip");
     await page.goto(`/agents?job=${accepted.job_id}`);
     const status = page.getByRole("region", { name: "Status zadania importu" });
     await expect(status.getByText("FAILED", { exact: true })).toBeVisible();
