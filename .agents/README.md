@@ -4,4 +4,4 @@ This branch uses Oh My Codex instead of the removed hand-built multi-agent workf
 
 Install selected upstream technology skills at project scope using the setup script; they remain reusable across roles. No static skill-to-agent mapping. Use the existing UI/UX skills, and local CrewAI/FastStream guidance until better verified upstream replacements are selected. Do not install unrelated plugins or skills.
 
-The experiment is not a migration of a live VPS. Run it in an isolated worktree/session and evaluate actual agent execution before adopting it on main.
+The framework is adopted via main; existing VPS installations are not changed by the merge. Use an isolated worktree/session when testing setup; actual OMX team execution still requires local verification.

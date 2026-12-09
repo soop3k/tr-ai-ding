@@ -1,4 +1,4 @@
-# tr[A]d[I]ng — OMX experiment
+# tr[A]d[I]ng — OMX + OpenSpec
 
 Deliver working application increments. Product scope and architecture: specification/; change requirements and tasks: OpenSpec. Read .agents/PROJECT_CONTEXT.md and applicable approved specifications. Preserve existing production code and active work.
 

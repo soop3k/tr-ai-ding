@@ -7,6 +7,8 @@
 - Install full upstream skill folders (including references) rather than hand-written summaries. Codex chooses relevant skills by metadata. React rules are applicable to React/Vite; skip Next.js-only rules.
 
 ## Setup on a separate Linux VPS worktree
+
+After adoption on main, the same installer supports main and mvp-* branches. For a new MVP, follow the project Git policy and start from the accepted, merged predecessor. Use a clean checkout for first setup, or explicitly resume expected setup modifications. Do not initialize a second competing runtime.
 Run outside the active Codex session, with a clean experiment worktree. Never switch/reset the active implementation checkout.
 ```bash
 git fetch origin
