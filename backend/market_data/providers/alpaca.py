@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import os
+from time import monotonic
 from typing import Any, Callable
 
 from market_data.provider_port import (
@@ -34,6 +35,8 @@ _INTERVAL_TIMEFRAMES = {
     Interval.HOUR_1: ("Hour", 1),
     Interval.DAY: ("Day", 1),
 }
+_HTTP_TIMEOUT_SECONDS = 10.0
+_HTTP_BATCH_DEADLINE_SECONDS = 60.0
 _SUPPORTED_ADJUSTMENTS = (Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL)
 
 
@@ -72,6 +75,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         self._client = client
         self._request_factory = request_factory
         self._max_pages = max_pages
+        self._transport_deadline = 0.0
 
     def capabilities(self) -> tuple[ProviderCapability, ...]:
         return (
@@ -106,6 +110,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
             code = getattr(exc, "code", ProviderErrorCode.UNSUPPORTED_CAPABILITY)
             raise ProviderError(code, str(exc), provider=self.name) from exc
 
+        self._transport_deadline = monotonic() + _HTTP_BATCH_DEADLINE_SECONDS
         client = self._get_client()
         page_token: str | None = None
         candles: list[Candle] = []
@@ -168,7 +173,22 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         try:
             from alpaca.data.historical import StockHistoricalDataClient
 
-            self._client = StockHistoricalDataClient(self._api_key, self._api_secret)
+            adapter = self
+
+            class BoundedStockHistoricalDataClient(StockHistoricalDataClient):
+                # The approved SDK exposes no timeout on the historical client.
+                # Apply the deadline at its HTTP hook, including SDK pagination.
+                def _one_request(
+                    self, method: str, url: str, opts: dict[str, Any], retry: int
+                ) -> Any:
+                    remaining = adapter._transport_deadline - monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("Alpaca acquisition deadline exceeded")
+                    options = {**opts, "timeout": min(_HTTP_TIMEOUT_SECONDS, remaining)}
+                    # The durable registry owns retries, including HTTP 429.
+                    return super()._one_request(method, url, options, retry=0)
+
+            self._client = BoundedStockHistoricalDataClient(self._api_key, self._api_secret)
             return self._client
         except Exception as exc:
             raise self._translate_error(exc) from exc
@@ -243,7 +263,17 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                     "Alpaca bar contains a non-finite value",
                     provider=self.name,
                 )
-            result.append(Candle(open_time, open_time + duration, *values, volume=volume))
+            result.append(
+                Candle(
+                    open_time,
+                    open_time + duration,
+                    values[0],
+                    values[1],
+                    values[2],
+                    values[3],
+                    volume=volume,
+                )
+            )
         return result
 
     @staticmethod

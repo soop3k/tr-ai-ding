@@ -19,7 +19,7 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .application import accept_diagnostic, accept_market_import, retry_diagnostic
+from .application import accept_diagnostic, accept_market_import, retry_job
 from .models import Job, JobAttempt, JobStep
 
 
@@ -35,7 +35,19 @@ class MarketImportRequestSerializer(serializers.Serializer[dict[str, Any]]):
     feed = serializers.ChoiceField(choices=("iex", "sip"), default="iex")
     adjustment = serializers.ChoiceField(choices=("raw", "split", "dividend", "all"), default="raw")
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        from market_data.provider_port import MAX_RANGE
 
+        start = attrs.get("from")
+        end = attrs.get("to")
+        if (start is None) != (end is None):
+            raise serializers.ValidationError("from_date and to_date must be supplied together.")
+        if start is not None and end is not None and (end <= start or end - start > MAX_RANGE):
+            raise serializers.ValidationError("The range must be increasing and at most 366 days.")
+        return attrs
+
+
+@method_decorator(csrf_protect, name="dispatch")
 class MarketImportJobCreateView(APIView):
     authentication_classes = ()
     permission_classes = ()
@@ -520,7 +532,7 @@ class JobRetryView(ContractAPIView):
                 errors=_validation_errors(serializer.errors),
             )
         try:
-            accepted = retry_diagnostic(job_id=job_id, idempotency_key=idempotency_key)
+            accepted = retry_job(job_id=job_id, idempotency_key=idempotency_key)
         except LookupError:
             return problem(
                 kind="job-not-found",
