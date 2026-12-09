@@ -22,6 +22,8 @@ REST batch acquisition.
   attempt fencing observable and testable.
 - Demonstrate a real Alpaca smoke path when environment credentials are
   available, while keeping deterministic tests independent of external quota.
+- Discover and verify canonical instrument metadata through Alpaca's read-only
+  Assets API, without adding orders, trading, or other brokerage behavior.
 
 **Non-Goals:**
 
@@ -54,6 +56,14 @@ separate. Candle uniqueness includes instrument, interval, open time, feed and
 adjustment basis. Import runs retain selected route, requested/actual range,
 provider symbol, freshness, request/checkpoint and quality observations.
 
+### Use Alpaca Assets only for authoritative identity discovery
+
+The instrument discovery/register path uses the Alpaca Assets API in read-only
+mode to obtain exchange, asset class and status. It accepts only active US
+stock/ETF identities compatible with the market-data adapter, translates
+provider failures into sanitized typed errors, and never imports order or
+brokerage functionality.
+
 ### Treat feed and adjustment as compatibility constraints
 
 The resolver filters unsupported capability combinations before fetching. It
@@ -65,6 +75,9 @@ calendars. Unknown capability is unsupported for 1A.
 Provider credentials are read from environment-backed settings only. The
 adapter returns sanitized typed errors and bounded metadata; raw responses,
 headers and secrets never enter jobs, logs, traces or database records.
+The market-data worker receives a dedicated outbound Docker network for Alpaca
+API egress. Other runtime services remain on the existing internal network,
+and no additional public ports are exposed.
 
 ## Risks / Trade-offs
 

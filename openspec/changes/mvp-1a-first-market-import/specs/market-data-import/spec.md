@@ -31,6 +31,8 @@ returning credentials.
 
 The system SHALL register an instrument only with a verified canonical ticker,
 venue, instrument type, currency, and provider-symbol mapping, idempotently.
+For Alpaca-backed discovery, verification SHALL use the read-only Alpaca Assets
+API; no order-execution or other brokerage operation is in scope.
 
 #### Scenario: Register supported instrument
 
@@ -38,6 +40,13 @@ venue, instrument type, currency, and provider-symbol mapping, idempotently.
   and type
 - **THEN** the system returns the canonical instrument and mapping without
   creating a duplicate identity
+
+#### Scenario: Discover authoritative Alpaca metadata
+
+- **WHEN** a client searches Alpaca instruments or registers an unmapped symbol
+- **THEN** the system reads the Alpaca Assets API and uses its exchange, asset
+  class and active/status metadata to verify the canonical identity before
+  creating an idempotent mapping
 
 #### Scenario: Reject ambiguous identity
 
@@ -122,7 +131,10 @@ quality flags.
 
 The first import flow SHALL use no LLM or brokerage operation, and credentials
 MUST remain environment-only and absent from API responses, logs, traces and
-durable market-data records.
+durable market-data records. The market-data worker MAY use a dedicated
+outbound Docker network solely for external Alpaca market-data and read-only
+Assets API calls; existing internal runtime isolation and public ports SHALL
+remain unchanged.
 
 #### Scenario: Import without LLM credentials
 
