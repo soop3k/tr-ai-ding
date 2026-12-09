@@ -320,6 +320,7 @@ services:
       - ALL
     networks:
       - runtime
+      - market_data_egress
     depends_on:
       postgres:
         condition: service_healthy
@@ -508,6 +509,9 @@ networks:
   runtime:
     internal: true
   edge:
+  # Only jobs-worker needs outbound access for Alpaca market-data and Assets reads.
+  market_data_egress:
+    driver: bridge
 
 volumes:
   postgres_data:
