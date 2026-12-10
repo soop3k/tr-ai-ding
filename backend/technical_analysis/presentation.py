@@ -87,8 +87,10 @@ class TechnicalRunSerializer(serializers.Serializer[dict[str, Any]]):
             history_days = attrs.get("history_days", 90)
             start = end - timedelta(days=history_days)
             attrs["history_days"] = history_days
-        elif start is not None and end is not None and (
-            end <= start or end - start > timedelta(days=366) or end > timezone.now()
+        elif (
+            start is not None
+            and end is not None
+            and (end <= start or end - start > timedelta(days=366) or end > timezone.now())
         ):
             raise serializers.ValidationError(
                 "The range must be increasing, at most 366 days, and not in the future."
