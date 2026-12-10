@@ -32,7 +32,8 @@ class OffsetDateTimeField(serializers.DateTimeField):
     def enforce_timezone(self, value: datetime) -> datetime:
         if timezone.is_naive(value):
             raise serializers.ValidationError(
-                "Timestamp must include a UTC offset.", code="timezone_required"
+                "Timestamp must include a UTC offset.",
+                code="timezone_required",
             )
         return super().enforce_timezone(value)
 
@@ -44,13 +45,14 @@ class TechnicalRunSerializer(serializers.Serializer[dict[str, Any]]):
     from_date = OffsetDateTimeField(required=False, source="from")
     to_date = OffsetDateTimeField(required=False, source="to")
     indicators = serializers.DictField(
-        child=serializers.DictField(child=JsonIntegerField()), required=False
+        child=serializers.DictField(child=JsonIntegerField()),
+        required=False,
     )
 
     def to_internal_value(self, data: Any) -> dict[str, Any]:
         if isinstance(data, Mapping) and set(data) - set(self.fields):
             raise serializers.ValidationError(
-                {"non_field_errors": ["Unrecognized technical-run fields."]}
+                {"non_field_errors": ["Unrecognized technical-run fields."]},
             )
         # DRF's base serializer stub erases this serializer's validated-data type.
         return cast(dict[str, Any], super().to_internal_value(data))
