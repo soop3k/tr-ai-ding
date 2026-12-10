@@ -1,9 +1,9 @@
 # Experiment: Oh My Codex + OpenSpec + upstream skills
 
 ## What changes
-- OMX coordinates tmux-based teams by default for independent approved task bundles; native named agents are used for indivisible tasks or explicitly reported fallback. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
+- OMX Team is the sole execution mechanism for substantive work, including a single worker. The leader does not implement or launch native subagents. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
 - OpenSpec and approved product specs remain authoritative. No new planning or approval gates. Keep approved requirements, tests and review.
-- Use the retained technical specialist TOMLs if compatible; OMX setup adds its own native roles. Verify discovery and choose appropriate roles by description. Do not duplicate backend/Python work. Independent owners can request help through the leader.
+- Use only the installed OMX Team roles. The former 34 project-specific specialist TOMLs are retired; keep native OMX-managed roles and native configuration. Specify specialist responsibilities in task handoffs; workers discover and load relevant technology skills. Do not duplicate backend/Python work. Independent owners can request help through the leader.
 - Install full upstream skill folders (including references) rather than hand-written summaries. Codex chooses relevant skills by metadata. React rules are applicable to React/Vite; skip Next.js-only rules.
 
 ## Setup on a separate Linux VPS worktree
@@ -12,7 +12,7 @@ After adoption on main, the same installer supports main and mvp-* branches. For
 Run outside the active Codex session, with a clean experiment worktree. Never switch/reset the active implementation checkout.
 ```bash
 git fetch origin
-git worktree add -b omx-trial ../traiding-omx origin/experiment/omx-openspec-skills
+git worktree add -b omx-trial ../traiding-omx origin/main
 cd ../traiding-omx
 # Inspect upstream packages and selected skill sources before installing.
 npm install -g oh-my-codex
@@ -40,6 +40,10 @@ bash .agents/scripts/setup-omx-experiment.sh --restart
 ```
 Restart removes only setup checkpoints, not the checkout, installed files, OpenSpec history or application data. It repeats upstream install/setup operations, which may update their generated files. Use outside a running Codex/OMX session after reviewing local changes. Do not reset or clean the checkout. Concurrent installer runs in the same worktree are rejected.
 
+## Migration from the former custom agent catalog
+
+Apply the framework PR to the intended checkout after preserving and integrating active worker results. Restart the leader session so it loads the current AGENTS.md and integration skill. Git removes only the 34 tracked legacy profile files when integrating this change; no installer action deletes an agent directory. Do not delete `.codex/agents/` wholesale: locally generated OMX roles, unrelated user profiles and global Codex configuration may be present. Review local modifications and stale copies individually; do not reset or discard them. Normal upgrades do not require reinstalling skills or OMX. If native roles are actually missing, inspect the installed version and use its supported project setup after reviewing any generated instruction changes. Recheck that setup has not replaced the project policy. Verify a real Team worker launches, reads the applicable project/skill instructions and returns its result before using the workflow for further implementation. A generic executor with an appropriate specialist handoff is valid; installed skills alone do not prove their use.
+
 ## Skill sources
 - [Vercel agent-skills](https://github.com/vercel-labs/agent-skills): vercel-react-best-practices, vercel-composition-patterns.
 - [wshobson/agents](https://github.com/wshobson/agents): python-code-style, python-type-safety, python-project-structure, python-design-patterns, async-python-patterns, python-testing-patterns, architecture-patterns, typescript-advanced-types.
@@ -55,7 +59,7 @@ python3 .agents/scripts/openspec-omx.py <change-id>
 python3 .agents/scripts/openspec-omx.py <change-id> --task <native-id>
 ```
 
-The first command exposes the real remaining tasks and context; the second scopes a handoff to selected incomplete task IDs. The helper is read-only, exits on blocked state or invalid IDs, and never starts work or marks completion. OMX Team executes independent bundles by default; a native named agent is an exception for indivisible tasks or explicitly reported Team failure. the leader checks results and alone updates tasks.md. Re-read apply data on resume. No second plan, copied task ledger or automatic archive. See `.agents/skills/openspec-omx/SKILL.md` for the precise integration. Run from a checkout with the active approved change available. The installed OpenSpec version must expose native apply JSON; Python 3 is required for the helper.
+The first command exposes the real remaining tasks and context; the second scopes a handoff to selected incomplete task IDs. The helper is read-only, exits on blocked state or invalid IDs, and never starts work or marks completion. OMX Team executes every substantive bundle, including one-worker tasks. The leader checks results and alone updates tasks.md. Re-read apply data on resume. No second plan, copied task ledger or automatic archive. The leader may create reviewed local WIP checkpoints of approved work before Team launches without publishing them or marking unfinished tasks complete. Preserve unrelated edits and secrets; no blanket staging, stash/reset/clean or premature push. Reclaim finished legacy native agent threads after collecting their results; release completed Teams only after preserving their work. Reuse suitable idle workers and retain the three-worker limit. See AGENTS.md and the integration skill for the recovery rules. Final explicit full-MVP acceptance triggers commit, non-force push and creation or reuse of a ready-for-review PR from the current MVP branch to main; report the verified link and head SHA. Merge/deployment remain separately approved. The leader must not directly edit application files, even for small fixes. See `.agents/skills/openspec-omx/SKILL.md` for the precise integration. Run from a checkout with the active approved change available. The installed OpenSpec version must expose native apply JSON; Python 3 is required for the helper.
 
 ## Launch and evaluate
 ```bash
@@ -63,10 +67,10 @@ omx doctor
 openspec list --json
 OMX_AUTO_UPDATE=0 omx
 ```
-Inside a new session, check skill discovery (native /skills if available) and actual agent roster. If project-scoped CODEX_HOME is required, follow the installed OMX version's setup output and upstream guide. Use a small approved real MVP slice, not new scaffolding. Use OMX Team by default for independent approved OpenSpec bundles, with at most three concurrent workers initially across active teams (including requested specialists); reduce concurrency under memory pressure. Request concrete support dynamically (e.g. complex Python algorithm or ORM performance) rather than launching every agent. Use the installed Team skill or Team command with the specific approved OpenSpec IDs, handoff and nonoverlapping bundles; follow the integration skill. Observe actual workers with `omx team status <team-name>` and `omx hud --watch` in another terminal. Do not start a competing team for the same files. A single native named agent is acceptable for an indivisible task. Report any Team launch failure and native-agent fallback explicitly; native subagents are not Team workers in the HUD.
+Inside a new session, check skill discovery (native /skills if available) and actual agent roster. If project-scoped CODEX_HOME is required, follow the installed OMX version's setup output and upstream guide. Use a small approved real MVP slice, not new scaffolding. Use OMX Team for every substantive OpenSpec bundle, with at most three concurrent workers initially across active teams (including requested specialists); reduce concurrency under memory pressure. Request concrete support dynamically (e.g. complex Python algorithm or ORM performance) rather than launching every agent. Use the installed Team skill or Team command with the specific approved OpenSpec IDs, handoff and nonoverlapping bundles; follow the integration skill. Observe actual workers with `omx team status <team-name>` and `omx hud --watch` in another terminal. Do not start a competing team for the same files. Use one Team worker for an indivisible task. Recover actual Team launch errors or report the blocker; never spawn native subagents as fallback.
 
 Success: actual agent launches and separate results, appropriate skill selection, executable application changes, independent review, reasonable context/time, no redundant setup loops. Check native status/history and git diff; do not create a custom telemetry/evidence harness. If an agent or skill is unavailable, inspect the real error and installed configuration. A skill catalog does not guarantee automatic invocation or a team split; evaluate actual behavior.
 
-The trial worktree has no live secrets or database by default. Use authorized isolated test services and approved credentials only when needed. The leader alone uses guarded Taskfile Docker commands; never start a second application stack even on different ports. Stop the development stack explicitly before isolated tests, retain volumes, keep Guacamole running. See tasks/README.md. Do not use production data. Compare results with current framework before deciding to adopt. Keep experiment branch separate; no automatic main merge.
+The trial worktree has no live secrets or database by default. Use authorized isolated test services and approved credentials only when needed. The leader alone uses guarded Taskfile Docker commands; never start a second application stack even on different ports. Stop the development stack explicitly before isolated tests, retain volumes, keep Guacamole running. See tasks/README.md. Do not use production data. Keep existing user work and approved MVP scope intact. Framework PR merge and deployment require explicit approval.
 
 Upstream references: https://github.com/Yeachan-Heo/oh-my-codex ; https://github.com/vercel-labs/skills/blob/main/docs/commands.md ; https://github.com/vercel-labs/skills/blob/main/docs/agents.md

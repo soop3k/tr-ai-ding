@@ -8,7 +8,7 @@ This file configures development execution only. The product specification is au
 - Change specifications: openspec/.
 - Execution records: execution/<change-id>/; overall progress: execution/<requested-stage>/progress.md.
 - Development integration: .agents/skills/openspec-omx/ and .agents/scripts/openspec-omx.py. OMX setup: .agents/OMX_EXPERIMENT.md.
-- Native configuration: .codex/config.toml and .codex/agents/.
+- Native configuration: .codex/config.toml; OMX-managed roles are supplied by the installed runtime/setup. No repository-maintained custom agent TOMLs. Historical execution records may name retired roles; these are evidence, not live dispatch configuration.
 - Application: backend/, frontend/, infrastructure/, one compose.yml; all application dependencies in Docker. Application scripts may be introduced separately under scripts/ as required by the product specification.
 - Polish UI; English code and engineering docs.
 - Preserve existing orchestration files and user modifications during bootstrap; do not regenerate them.
@@ -17,7 +17,7 @@ This file configures development execution only. The product specification is au
 
 Use the applicable approved testing specification and the actual commands defined in the repository (Taskfile.yml and tasks/*.yml, package scripts, Docker Compose and test configuration). Use Go Task v3 as the common development entrypoint; discover tasks with `task --list-all` and verify their actual container runners before execution. See tasks/README.md. Never use a missing runner or placeholder as passing evidence. If required commands are missing, include their creation in the implementation plan. Record exact commands and results; never claim an unexecuted check passed. Run application checks in isolated containers as appropriate.
 
-On this experiment branch, the openspec-omx skill is the single execution integration; the old framework is retired; remaining workflow files are redirects only. Existing approved product quality criteria apply. Existing product thresholds and stage approvals remain unchanged.
+The openspec-omx skill is the single execution integration. All substantive work uses actual OMX Team workers, including single-task execution; the leader does not directly implement or dispatch native subagents; the old framework is retired; remaining workflow files are redirects only. Existing approved product quality criteria apply. Existing product thresholds and stage approvals remain unchanged.
 
 Production source placement: backend reusable behavior belongs in the approved backend application packages (domain/application/infrastructure/presentation as applicable); React/TypeScript runtime behavior belongs in frontend/src or the approved existing frontend source root. Test directories and colocated test files contain verification, fixtures and test-only helpers, never reusable runtime implementations. Preserve approved package layout; do not create arbitrary new top-level modules just to satisfy this rule.
 
