@@ -3,14 +3,15 @@ from __future__ import annotations
 import json
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlencode, urlparse
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.core.paginator import EmptyPage, Paginator
+from django.core.paginator import Paginator
 from django.middleware.csrf import get_token
+from django.utils.dateparse import parse_datetime
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from opentelemetry.trace import get_current_span
@@ -387,43 +388,125 @@ def _page_params(request: Request) -> tuple[int, int] | Response:
     return page, page_size
 
 
+JOB_HISTORY_MAX_PAGE = 1000
+
+
+class JobHistoryDateTimeField(serializers.DateTimeField):
+    def to_internal_value(self, value: Any) -> datetime:
+        try:
+            parsed = parse_datetime(value) if isinstance(value, str) else None
+        except ValueError:
+            parsed = None
+        if parsed is None or parsed.utcoffset() is None:
+            raise serializers.ValidationError(
+                "Provide an ISO 8601 date-time with a UTC offset.", code="invalid"
+            )
+        return parsed
+
+
+class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
+    page = serializers.IntegerField(min_value=1, max_value=JOB_HISTORY_MAX_PAGE, default=1)
+    page_size = serializers.IntegerField(min_value=1, max_value=100, default=20)
+    status = serializers.ChoiceField(choices=Job.Status.choices, required=False)
+    type = serializers.ChoiceField(
+        choices=("SYSTEM_DIAGNOSTIC", "MARKET_IMPORT", "SOURCE_TEST"), required=False
+    )
+    instrument = serializers.UUIDField(required=False)
+    from_date = JobHistoryDateTimeField(required=False, source="from")
+    to = JobHistoryDateTimeField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        start, end = attrs.get("from"), attrs.get("to")
+        if (start is None) != (end is None):
+            raise serializers.ValidationError("Supply both from and to.")
+        if start is not None and end is not None and not 0 < (end - start).total_seconds() <= (
+            timedelta(days=366).total_seconds()
+        ):
+            raise serializers.ValidationError("The range must increase and be at most 366 days.")
+        return attrs
+
+
+def serialize_job_summary(job: Job) -> dict[str, object]:
+    run = getattr(job, "market_import", None)
+    return {
+        "id": str(job.id),
+        "job_type": job.job_type,
+        "status": job.status,
+        "progress": job.progress,
+        "attempt_count": job.attempt_count,
+        "instrument": (
+            {
+                "id": str(run.instrument_id),
+                "ticker": run.instrument.ticker,
+                "exchange": run.instrument.exchange,
+            }
+            if run is not None
+            else None
+        ),
+        "status_url": f"/api/v1/system/jobs/{job.id}",
+        "result_url": (
+            f"/api/v1/imports/{run.pk}" if run is not None and run.status == "COMPLETED" else None
+        ),
+        "created_at": _iso(job.created_at),
+        "updated_at": _iso(job.updated_at),
+        "started_at": _iso(job.started_at),
+        "finished_at": _iso(job.finished_at),
+    }
+
+
 class JobListView(ContractAPIView):
     authentication_classes = ()
     permission_classes = ()
 
     def get(self, request: Request) -> Response:
-        params = _page_params(request)
-        if isinstance(params, Response):
-            return params
-        page, page_size = params
-        status_filter = request.query_params.get("status")
-        valid_statuses = {choice[0] for choice in Job.Status.choices}
-        if status_filter and status_filter not in valid_statuses:
+        raw = request.query_params
+        values = raw.dict()
+        values.pop("from_date", None)
+        if "from" in values:
+            values["from_date"] = values.pop("from")
+        serializer = JobHistoryQuery(data=values)
+        valid = serializer.is_valid()
+        if not valid or any(len(values) != 1 for _, values in raw.lists()):
             return problem(
                 kind="validation-error",
                 title="Validation error",
-                detail="status is not a valid job status.",
+                detail="Invalid or repeated job-history query parameters.",
                 http_status=400,
+                errors=[
+                    {**error, "field": "from" if error["field"] == "from_date" else error["field"],
+                     "message": "Invalid filter or pagination value."}
+                    for error in _validation_errors(serializer.errors)
+                ],
             )
-        queryset = Job.objects.all().order_by("-created_at", "-id")
-        if status_filter:
-            queryset = queryset.filter(status=status_filter)
-        paginator = Paginator(queryset, page_size)
-        try:
-            current = paginator.page(page)
-        except EmptyPage:
-            current = paginator.page(paginator.num_pages or 1)
-        response = Response(
-            _page_payload(
-                request,
-                current,
-                paginator,
-                [serialize_job(job) for job in current.object_list],
-                status_filter=status_filter,
-            )
+        query = serializer.validated_data
+        queryset = Job.objects.order_by("-created_at", "-id")
+        for parameter, field in (
+            ("status", "status"),
+            ("type", "job_type"),
+            ("instrument", "market_import__instrument_id"),
+            ("from", "created_at__gte"),
+            ("to", "created_at__lt"),
+        ):
+            if parameter in query:
+                queryset = queryset.filter(**{field: query[parameter]})
+        queryset = queryset.select_related("market_import__instrument").only(
+            "id", "job_type", "status", "progress", "attempt_count",
+            "created_at", "updated_at", "started_at", "finished_at",
+            "market_import__id", "market_import__job_id", "market_import__status",
+            "market_import__instrument__ticker", "market_import__instrument__exchange",
         )
-        response["Cache-Control"] = "no-store"
-        return response
+        paginator = Paginator(queryset, query["page_size"])
+        current = paginator.get_page(query["page"])
+        filters = {
+            field: raw[field]
+            for field in ("status", "type", "instrument", "from", "to")
+            if field in query
+        }
+        payload = _page_payload(
+            request, current, paginator, [serialize_job_summary(job) for job in current.object_list],
+            filters=filters, max_page=JOB_HISTORY_MAX_PAGE,
+        )
+        return Response(payload, headers={"Cache-Control": "no-store"})
 
 
 def serialize_attempt(attempt: JobAttempt) -> dict[str, object]:
@@ -568,10 +651,8 @@ class JobRetryView(ContractAPIView):
         )
 
 
-def _page_url(request: Request, page: int, page_size: int, status_filter: str | None = None) -> str:
-    query: dict[str, str] = {"page": str(page), "page_size": str(page_size)}
-    if status_filter:
-        query["status"] = status_filter
+def _page_url(request: Request, page: int, page_size: int, filters: dict[str, str]) -> str:
+    query = {"page": str(page), "page_size": str(page_size), **filters}
     return request.build_absolute_uri(f"{request.path}?{urlencode(query)}")
 
 
@@ -581,17 +662,18 @@ def _page_payload(
     paginator: Paginator[Any],
     results: list[dict[str, object]],
     *,
-    status_filter: str | None = None,
+    filters: dict[str, str] | None = None,
+    max_page: int | None = None,
 ) -> dict[str, Any]:
     return {
         "count": paginator.count,
         "next": (
-            _page_url(request, current.next_page_number(), paginator.per_page, status_filter)
-            if current.has_next()
+            _page_url(request, current.next_page_number(), paginator.per_page, filters or {})
+            if current.has_next() and (max_page is None or current.number < max_page)
             else None
         ),
         "previous": (
-            _page_url(request, current.previous_page_number(), paginator.per_page, status_filter)
+            _page_url(request, current.previous_page_number(), paginator.per_page, filters or {})
             if current.has_previous()
             else None
         ),

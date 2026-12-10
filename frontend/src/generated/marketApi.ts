@@ -191,6 +191,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Returns a summary projection without raw input, output or errors. */
     get: operations["listJobs"];
     put?: never;
     post?: never;
@@ -595,13 +596,39 @@ export interface components {
         detail?: string | null;
       }[];
     };
+    JobSummary: {
+      /** Format: uuid */
+      id: string;
+      job_type: string;
+      status: components["schemas"]["JobStatus"];
+      progress: number;
+      attempt_count: number;
+      instrument: {
+        /** Format: uuid */
+        id: string;
+        ticker: string;
+        exchange: string;
+      } | null;
+      /** Format: uri-reference */
+      status_url: string;
+      /** Format: uri-reference */
+      result_url: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** Format: date-time */
+      started_at: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
     JobPage: {
       count: number;
       /** Format: uri */
       next: string | null;
       /** Format: uri */
       previous: string | null;
-      results: components["schemas"]["Job"][];
+      results: components["schemas"]["JobSummary"][];
     };
     ExecutionPage: {
       count: number;
@@ -948,9 +975,17 @@ export interface operations {
   listJobs: {
     parameters: {
       query?: {
-        page?: components["parameters"]["Page"];
+        /** @description For older jobs narrow the filters once the page limit is reached. */
+        page?: number;
         page_size?: components["parameters"]["PageSize"];
         status?: components["schemas"]["JobStatus"];
+        type?: "SYSTEM_DIAGNOSTIC" | "MARKET_IMPORT" | "SOURCE_TEST";
+        /** @description Canonical instrument UUID. */
+        instrument?: string;
+        /** @description Inclusive creation time with UTC offset. Supply with to, at most 366 days apart. */
+        from?: string;
+        /** @description Exclusive creation time with UTC offset. Supply with from, at most 366 days apart. */
+        to?: string;
       };
       header?: never;
       path?: never;

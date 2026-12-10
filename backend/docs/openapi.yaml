@@ -297,13 +297,32 @@ paths:
   /api/v1/system/jobs:
     get:
       operationId: listJobs
+      description: Returns a summary projection without raw input, output or errors.
       parameters:
-        - $ref: '#/components/parameters/Page'
+        - name: page
+          in: query
+          description: For older jobs narrow the filters once the page limit is reached.
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }
         - $ref: '#/components/parameters/PageSize'
         - name: status
           in: query
           schema:
             $ref: '#/components/schemas/JobStatus'
+        - name: type
+          in: query
+          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST] }
+        - name: instrument
+          in: query
+          description: Canonical instrument UUID.
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          description: Inclusive creation time with UTC offset. Supply with to, at most 366 days apart.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Exclusive creation time with UTC offset. Supply with from, at most 366 days apart.
+          schema: { type: string, format: date-time }
       responses:
         '200':
           description: Paginated jobs ordered newest first.
@@ -815,6 +834,31 @@ components:
               status: { type: string, enum: [UP, DOWN, DEGRADED, UNKNOWN] }
               checked_at: { $ref: '#/components/schemas/Timestamp' }
               detail: { type: string, nullable: true }
+    JobSummary:
+      type: object
+      additionalProperties: false
+      required: [id, job_type, status, progress, attempt_count, instrument, status_url, result_url, created_at, updated_at, started_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        job_type: { type: string }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        attempt_count: { type: integer, minimum: 0 }
+        instrument:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, ticker, exchange]
+          properties:
+            id: { type: string, format: uuid }
+            ticker: { type: string }
+            exchange: { type: string }
+        status_url: { type: string, format: uri-reference }
+        result_url: { type: string, format: uri-reference, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        started_at: { type: string, format: date-time, nullable: true }
+        finished_at: { type: string, format: date-time, nullable: true }
     JobPage:
       type: object
       required: [count, next, previous, results]
@@ -824,7 +868,8 @@ components:
         previous: { type: string, format: uri, nullable: true }
         results:
           type: array
-          items: { $ref: '#/components/schemas/Job' }
+          maxItems: 100
+          items: { $ref: '#/components/schemas/JobSummary' }
     ExecutionPage:
       type: object
       required: [count, next, previous, results]
