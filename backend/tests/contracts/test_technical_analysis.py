@@ -28,6 +28,12 @@ def test_configuration_publishes_bounded_versioned_indicators():
         "minimum": 2,
         "maximum": 500,
     }
+    for base in ("sma", "ema"):
+        assert response.data["indicators"][base]["defaults"] == {"period": 20}
+        preset = response.data["indicators"][f"{base}_50"]
+        assert preset["defaults"] == {"period": 50}
+        assert preset["parameters"] == response.data["indicators"][base]["parameters"]
+        assert preset["algorithm_version"] == response.data["indicators"][base]["algorithm_version"]
 
 
 def test_technical_run_validates_and_enqueues_using_existing_job_registry():
@@ -53,6 +59,26 @@ def test_technical_run_validates_and_enqueues_using_existing_job_registry():
         Outbox.objects.get(message_id=job.active_message_id).payload["message_type"]
         == "RunTechnicalAnalysis"
     )
+
+
+def test_technical_run_selects_both_moving_average_periods_when_indicators_are_omitted():
+    instrument = Instrument.objects.create(
+        ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
+    )
+    response = APIClient().post(
+        "/api/v1/analysis/technical-runs",
+        {"instrument_id": str(instrument.pk), "interval": "1D"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert response.status_code == 202
+    selected = Job.objects.get(pk=response.data["job_id"]).payload["indicators"]
+    assert {key: selected[key] for key in ("sma", "sma_50", "ema", "ema_50")} == {
+        "sma": {"period": 20},
+        "sma_50": {"period": 50},
+        "ema": {"period": 20},
+        "ema_50": {"period": 50},
+    }
 
 
 def test_unsupported_indicator_and_bad_period_have_no_side_effects():

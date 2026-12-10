@@ -266,7 +266,9 @@ def _spec(
 
 registry: Mapping[str, IndicatorSpec] = {
     "sma": _spec("sma", {"period": 20}, {"period": _BOUNDS["period"]}, "price", _sma),
+    "sma_50": _spec("sma_50", {"period": 50}, {"period": _BOUNDS["period"]}, "price", _sma),
     "ema": _spec("ema", {"period": 20}, {"period": _BOUNDS["period"]}, "price", _ema_calc),
+    "ema_50": _spec("ema_50", {"period": 50}, {"period": _BOUNDS["period"]}, "price", _ema_calc),
     "rsi": _spec("rsi", {"period": 14}, {"period": _BOUNDS["period"]}, "percent", _rsi),
     "macd": _spec(
         "macd",
