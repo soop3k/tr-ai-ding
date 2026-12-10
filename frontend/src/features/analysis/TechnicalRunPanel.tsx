@@ -557,7 +557,7 @@ export function TechnicalRunPanel() {
                               <Scalar value={entry.value} />
                             </td>
                             <td>
-                              <Scalar value={entry.details} />
+                              <ResultComponents value={entry.components} />
                             </td>
                           </tr>
                         ))}

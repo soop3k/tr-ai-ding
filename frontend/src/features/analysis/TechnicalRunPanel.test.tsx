@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TechnicalRunPanel } from "./TechnicalRunPanel";
@@ -204,4 +205,99 @@ it("discloses the configured candle limit before submission and explains an over
   ).toBeTruthy();
   expect(screen.queryByText("Select a shorter range")).toBeNull();
   expect(submitted).toHaveBeenCalledTimes(1);
+});
+
+it("renders named MACD series and support/resistance levels with pivot timestamps", async () => {
+  const supportPivot = "2026-12-01T00:00:00Z";
+  const resistancePivot = "2026-12-05T00:00:00Z";
+  const resultTime = "2026-12-10T00:00:00Z";
+  const result = {
+    id: runId,
+    job_id: jobId,
+    status: "COMPLETED",
+    snapshot_id: "00000000-0000-4000-8000-000000000004",
+    effective_config: {},
+    results: [
+      {
+        indicator: "macd",
+        algorithm_version: "1.0.0",
+        parameters: { fast_period: 12, slow_period: 26, signal_period: 9 },
+        status: "available",
+        unit: "price",
+        values: [
+          {
+            timestamp: resultTime,
+            value: "2.5",
+            components: { macd: "2.5", signal: "2", histogram: "0.5" },
+          },
+        ],
+        values_truncated: false,
+        evidence_refs: [],
+      },
+      {
+        indicator: "support_resistance",
+        algorithm_version: "1.0.0",
+        parameters: { lookback: 50 },
+        status: "available",
+        unit: "price",
+        values: [
+          {
+            timestamp: resultTime,
+            value: null,
+            components: {
+              support: "95.25",
+              support_timestamp: supportPivot,
+              resistance: "105.75",
+              resistance_timestamp: resistancePivot,
+            },
+          },
+        ],
+        values_truncated: false,
+        evidence_refs: [],
+      },
+    ],
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/analysis/configuration")) return response(config);
+      if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
+      if (url.endsWith("/analysis/technical-runs"))
+        return response({ job_id: jobId }, 202);
+      if (url.endsWith(`/system/jobs/${jobId}`))
+        return response({
+          id: jobId,
+          status: "COMPLETED",
+          result: { analysis_run_id: runId },
+        });
+      if (url.endsWith(`/analysis/runs/${runId}`)) return response(result);
+      if (url.includes(`/analysis/runs/${runId}/snapshot`))
+        return response({ content_hash: "abc", total: 1, candles: [{}] });
+      throw new Error(`Unexpected request: ${url}`);
+    }),
+  );
+
+  render(<TechnicalRunPanel />);
+  await screen.findByText(/Limit analizy/);
+  fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
+  fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
+
+  const macd = within(
+    await screen.findByRole("table", { name: "Wartości macd" }),
+  );
+  expect(macd.getByText("Linia sygnału")).toBeTruthy();
+  expect(macd.getByText("2", { exact: true })).toBeTruthy();
+  expect(macd.getByText("Histogram")).toBeTruthy();
+  expect(macd.getByText("0.5", { exact: true })).toBeTruthy();
+
+  const levels = within(
+    screen.getByRole("table", { name: "Wartości support_resistance" }),
+  );
+  expect(levels.getByText("Wsparcie")).toBeTruthy();
+  expect(levels.getByText("95.25", { exact: true })).toBeTruthy();
+  expect(levels.getByText(supportPivot)).toBeTruthy();
+  expect(levels.getByText("Opór")).toBeTruthy();
+  expect(levels.getByText("105.75", { exact: true })).toBeTruthy();
+  expect(levels.getByText(resistancePivot)).toBeTruthy();
 });
