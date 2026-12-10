@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from django.utils import timezone
@@ -52,7 +52,8 @@ class TechnicalRunSerializer(serializers.Serializer[dict[str, Any]]):
             raise serializers.ValidationError(
                 {"non_field_errors": ["Unrecognized technical-run fields."]}
             )
-        return super().to_internal_value(data)
+        # DRF's base serializer stub erases this serializer's validated-data type.
+        return cast(dict[str, Any], super().to_internal_value(data))
 
     def validate_indicators(self, value: dict[str, dict[str, int]]) -> dict[str, dict[str, int]]:
         if not value or len(value) > len(registry):
