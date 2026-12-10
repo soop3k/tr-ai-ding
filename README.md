@@ -86,7 +86,7 @@ The structure represents the target repository organization. Individual componen
 | `.codex/` | Native Codex configuration; native roles supplied by installed OMX, no custom project agent catalog. |
 | `.agents/` | OMX integration, reusable skills, project context and setup. |
 | `.agents/skills/` | Native reusable agent skills. |
-| `.agents/scripts/` | One-time OMX setup and read-only OpenSpec handoff. |
+| `.agents/scripts/` | One-time OMX setup and optional read-only OpenSpec handoff helper. |
 | `AGENTS.md` | Project policies and integration entrypoint. |
 | `.agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
 
@@ -143,7 +143,7 @@ Implementation must follow approved specifications. Conflicts between specificat
 | Implementation progress | `execution/` |
 | Engineering configuration | `.agents/PROJECT_CONTEXT.md` |
 | Development tooling | `.agents/README.md` |
-| OpenSpec to OMX | `.agents/skills/openspec-omx/SKILL.md` |
+| OMX / OpenSpec integration | `.agents/skills/openspec-omx/SKILL.md` |
 
 ## Running the Application
 
@@ -161,7 +161,7 @@ The application is being rebuilt from a clean implementation baseline. Existing 
 
 ## Development
 
-Development uses OMX Team exclusively with reusable skills and OpenSpec: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
+Development uses native OMX for interview, planning, coordination and review, with actual OMX Team workers for implementation. Reviewed planning output is materialized in OpenSpec before user approval; existing approved changes resume without replanning. Use reusable skills, proportional verification and independent review, and deliver a working increment. Product acceptance remains authoritative.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 
