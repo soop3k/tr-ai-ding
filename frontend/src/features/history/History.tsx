@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { components } from "../../generated/api";
+import type { components as market } from "../../generated/marketApi";
 import { json, mutate } from "../../shared/api";
 import { date, makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
 import { StatusBadge as Badge } from "../../shared/StatusBadge";
@@ -8,10 +9,12 @@ type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
 type Links = components["schemas"]["Links"];
 type Execution = components["schemas"]["Execution"];
-type JobPage = components["schemas"]["JobPage"];
+type JobPage = market["schemas"]["JobPage"];
+type JobSummary = market["schemas"]["JobSummary"];
+type SelectedJob = Job | JobSummary;
 type ExecutionPage = components["schemas"]["ExecutionPage"];
 
-function id(job: Job) {
+function id(job: SelectedJob) {
   return job.id;
 }
 
@@ -27,7 +30,7 @@ export function History({
     [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null),
     [selectedStale, setSelectedStale] = useState(false),
-    [selected, setSelected] = useState<Job | null>(null),
+    [selected, setSelected] = useState<SelectedJob | null>(null),
     [attempts, setAttempts] = useState<Execution[]>([]),
     [executionPage, setExecutionPage] = useState<ExecutionPage | null>(null),
     [retrying, setRetrying] = useState(false);
@@ -112,7 +115,7 @@ export function History({
       );
     }
   };
-  const open = async (item: Job) => {
+  const open = async (item: JobSummary) => {
     detailController.current?.abort();
     executionPageController.current?.abort();
     if (watchTimer.current !== null) window.clearTimeout(watchTimer.current);
@@ -157,7 +160,7 @@ export function History({
   };
   const retry = async () => {
     if (
-      !selected ||
+      !selected || !("generation" in selected) ||
       retrying ||
       !window.confirm("Ponowić to zadanie diagnostyczne?")
     )
@@ -397,22 +400,22 @@ export function History({
               </dd>
               <dt>Generacja / próby</dt>
               <dd>
-                {selected.generation ?? "—"} / {selected.attempt_count ?? "—"}
+                {"generation" in selected ? selected.generation : "—"} / {selected.attempt_count ?? "—"}
               </dd>
               <dt>Aktualny krok</dt>
-              <dd>{selected.current_step ?? "—"}</dd>
+              <dd>{"current_step" in selected ? selected.current_step ?? "—" : "—"}</dd>
               <dt>Utworzono / zmieniono</dt>
               <dd>
                 {date(selected.created_at)} / {date(selected.updated_at)}
               </dd>
             </dl>
-            {selected.error_message && (
+            {"error_message" in selected && selected.error_message && (
               <div className="failure-block">
                 <strong>{selected.error_code}</strong>
                 <p>{selected.error_message}</p>
               </div>
             )}
-            {(selected.status === "FAILED" ||
+            {"generation" in selected && (selected.status === "FAILED" ||
               selected.status === "INTERRUPTED") && (
               <button
                 className="primary-action"

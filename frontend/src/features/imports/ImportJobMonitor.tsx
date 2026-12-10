@@ -3,6 +3,7 @@ import type { components } from "../../generated/marketApi";
 import { ApiError, json, mutate } from "../../shared/api";
 import { makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
 import { StatusBadge } from "../../shared/StatusBadge";
+import { ImportHistory } from "./ImportHistory";
 
 type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
@@ -279,9 +280,12 @@ export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
         </div>
       </div>
       {!jobId ? (
-        <p>Uruchom lub otwórz import ze strony źródeł danych.</p>
+        <ImportHistory />
       ) : UUID.test(jobId) ? (
-        <JobProgress key={jobId.toLowerCase()} jobId={jobId.toLowerCase()} />
+        <>
+          <a className="text-link" href="/agents">Wróć do historii importów</a>
+          <JobProgress key={jobId.toLowerCase()} jobId={jobId.toLowerCase()} />
+        </>
       ) : (
         <p role="alert">Nieprawidłowy identyfikator zadania.</p>
       )}
