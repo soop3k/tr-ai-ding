@@ -69,6 +69,30 @@ def test_unsupported_indicator_and_bad_period_have_no_side_effects():
     assert not Outbox.objects.exists()
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"unknown": "ignored"},
+        {"history_days": "20"},
+        {"indicators": {"sma": {"period": "3"}}},
+    ],
+)
+def test_technical_run_rejects_fields_outside_the_json_contract(changes):
+    instrument = Instrument.objects.create(
+        ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
+    )
+    response = APIClient().post(
+        "/api/v1/analysis/technical-runs",
+        {"instrument_id": str(instrument.pk), "interval": "1D", **changes},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert response.status_code == 400
+    assert response["Content-Type"].startswith("application/problem+json")
+    assert not Job.objects.exists()
+    assert not Outbox.objects.exists()
+
+
 def test_idempotency_key_replay_and_conflict():
     instrument = Instrument.objects.create(
         ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"

@@ -97,14 +97,18 @@ def execute_technical_analysis(
         provenance = {
             "routes": [
                 {
+                    "open_time": row.open_time,
+                    "close_time": row.close_time,
                     "provider": row.provider,
                     "provider_symbol": row.provider_symbol,
                     "feed": row.feed,
                     "adjustment": row.adjustment,
                     "price_basis": row.price_basis,
+                    "currency": row.currency,
                     "delayed": row.delayed,
                     "stale": row.stale,
                     "fetched_at": row.fetched_at,
+                    "adapter_version": row.adapter_version,
                 }
                 for row in market_rows
             ],
@@ -173,7 +177,6 @@ def execute_technical_analysis(
         "outcome": "INSUFFICIENT_DATA" if insufficient else "COMPLETED",
         "analysis_run_id": str(run.pk),
         "snapshot_id": str(snapshot.pk),
-        "status": run.status,
         "result_url": f"/api/v1/analysis/runs/{run.pk}",
         "snapshot_url": f"/api/v1/analysis/runs/{run.pk}/snapshot",
     }
@@ -229,6 +232,11 @@ def snapshot_payload(run_id: UUID, *, offset: int = 0, limit: int = 100) -> dict
     if run is None:
         return None
     snapshot: AnalysisSnapshot = run.input_snapshot
+    page = slice(offset, offset + limit)
+    provenance = dict(snapshot.provenance)
+    routes = provenance.get("routes")
+    if isinstance(routes, list):
+        provenance["routes"] = routes[page]
     return {
         "id": str(snapshot.pk),
         "content_hash": snapshot.content_hash,
@@ -239,11 +247,11 @@ def snapshot_payload(run_id: UUID, *, offset: int = 0, limit: int = 100) -> dict
         "requested_to": snapshot.requested_to.isoformat(),
         "start_time": snapshot.start_time.isoformat() if snapshot.start_time else None,
         "end_time": snapshot.end_time.isoformat() if snapshot.end_time else None,
-        "candles": snapshot.candles[offset : offset + limit],
+        "candles": snapshot.candles[page],
         "offset": offset,
         "limit": limit,
         "total": len(snapshot.candles),
-        "provenance": snapshot.provenance,
+        "provenance": provenance,
         "indicators": snapshot.selected_indicators,
         "algorithm_versions": snapshot.algorithm_versions,
         "config_version": snapshot.config_version,
