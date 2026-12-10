@@ -2,7 +2,7 @@
 
 **Status: decyzje produktowe zatwierdzone 2026-12-07; szczegółowy projekt przygotowany do uzgodnienia w OpenSpec i planie po weryfikacji MVP-0.** Nie jest to zgoda na rozpoczęcie kodowania.
 
-Proces realizacji: [Framework 2.0](../../.agents/workflows/implement.md). Jedna akceptacja zakresu i planu per przyrost, odbiór funkcjonalności i końcowy odbiór MVP; bez dawnych trybów i bramek zadań.
+Proces realizacji: [OMX + OpenSpec](../../.agents/skills/openspec-omx/SKILL.md). Jedna akceptacja zakresu i planu per przyrost, odbiór funkcjonalności i końcowy odbiór MVP; bez dawnych trybów i bramek zadań.
 
 ## Cel
 Użytkownik wyszukuje pojedynczy instrument, uruchamia ręczny import lub analizę, rzeczywiste notowania trafiają do PostgreSQL, Python liczy wskaźniki, CrewAI koordynuje wykonanie i trzech agentów AI tworzy zwalidowane podsumowanie, a UI-16 pokazuje kroki, koszty i wynik. UI-19 pokazuje dostępność skonfigurowanych dostawców i pozwala testować konkretne capability.

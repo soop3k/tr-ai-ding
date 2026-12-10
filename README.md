@@ -48,8 +48,7 @@ traiding/
 ├── execution/
 ├── .agents/
 │   ├── skills/
-│   ├── PROJECT_CONTEXT.md
-│   └── scripts/
+│   └── PROJECT_CONTEXT.md
 ├── .codex/
 │   ├── config.toml
 │   └── agents/              # OMX-managed roles when installed locally
@@ -86,7 +85,6 @@ The structure represents the target repository organization. Individual componen
 | `.codex/` | Native Codex configuration; native roles supplied by installed OMX, no custom project agent catalog. |
 | `.agents/` | OMX integration, reusable skills, project context and setup. |
 | `.agents/skills/` | Native reusable agent skills. |
-| `.agents/scripts/` | One-time OMX setup and optional read-only OpenSpec handoff helper. |
 | `AGENTS.md` | Project policies and integration entrypoint. |
 | `.agents/PROJECT_CONTEXT.md` | Project-specific execution paths, commands and environment constraints; product architecture and quality requirements are defined in the specification. |
 
@@ -165,4 +163,4 @@ Development uses native OMX for interview, planning, coordination and review, wi
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 
-See [.agents/OMX_EXPERIMENT.md](.agents/OMX_EXPERIMENT.md) for the OMX runbook. The former custom workflow is retired.
+See [.agents/README.md](.agents/README.md) for native OMX setup and usage.

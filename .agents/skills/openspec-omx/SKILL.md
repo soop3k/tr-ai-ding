@@ -16,7 +16,7 @@ Read relevant baseline product specifications, existing OpenSpec capability spec
 
 ## Execution and resume
 - Use native OMX Team for implementation, not a separate OpenSpec apply agent. Give workers the active approved change, relevant native plan/context, and task references. Native OMX owns dispatch, dependencies, worker lifecycle and isolation; the project does not prescribe a second scheduler or queue.
-- Read native apply instructions for the actual pending tasks and context when needed: `openspec instructions apply --change <change-id> --json`. This is a read operation, not invocation of an autonomous apply skill. The existing read-only `.agents/scripts/openspec-omx.py` is an optional compatibility helper for task IDs/relative paths, never a required gate or orchestration mechanism.
+- Read native apply instructions for the actual pending tasks and context when needed: `openspec instructions apply --change <change-id> --json`. This is a read operation, not invocation of an autonomous apply skill. Use the returned task IDs and context files directly.
 - Refer to actual task IDs or explicit unambiguous tasks.md references. The leader records completion only after actual verification. CLI readiness is not user approval; all_done is not proof of acceptance. Preserve earlier approved work on resume. Follow project Docker/Git constraints.
 - If implementation reveals a material scope/design conflict, reconcile OpenSpec and affected native plan context and obtain renewed approval for affected work. Don't silently change requirements. Continue independent approved work.
 - Apply independent review and risk-proportionate testing under QG-2. Use real evidence, not agent declarations. Present working functionality and limitations for QG-3.
