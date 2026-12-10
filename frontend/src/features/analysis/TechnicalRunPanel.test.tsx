@@ -301,3 +301,68 @@ it("renders named MACD series and support/resistance levels with pivot timestamp
   expect(levels.getByText("105.75", { exact: true })).toBeTruthy();
   expect(levels.getByText(resistancePivot)).toBeTruthy();
 });
+
+it("offers both API-configured SMA and EMA defaults as distinct selected series", async () => {
+  const submitted = vi.fn();
+  const average = (period: number) => ({
+    algorithm_version: "1.0.0",
+    defaults: { period },
+    parameters: { period: { minimum: 2, maximum: 500 } },
+    unit: "price",
+  });
+  const configWithAverages = {
+    ...config,
+    indicators: {
+      sma: average(20),
+      sma_50: average(50),
+      ema: average(20),
+      ema_50: average(50),
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/analysis/configuration"))
+        return response(configWithAverages);
+      if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
+      if (url.endsWith("/analysis/technical-runs")) {
+        submitted(JSON.parse(String(init?.body)));
+        return response({ job_id: jobId }, 202);
+      }
+      if (url.endsWith(`/system/jobs/${jobId}`))
+        return response({ id: jobId, status: "COMPLETED", result: null });
+      throw new Error(`Unexpected request: ${url}`);
+    }),
+  );
+
+  render(<TechnicalRunPanel />);
+  const indicators = within(
+    screen.getByRole("group", { name: "Wskaźniki i parametry" }),
+  );
+  for (const label of [/^SMA\b/, /^SMA50\b/, /^EMA\b/, /^EMA50\b/]) {
+    expect(
+      await indicators.findByRole("checkbox", { name: label }),
+    ).toHaveProperty("checked", true);
+  }
+  expect(
+    indicators
+      .getAllByRole("spinbutton", { name: "period" })
+      .map((field) => field.getAttribute("value")),
+  ).toEqual(["20", "50", "20", "50"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
+  fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
+  await waitFor(() => {
+    expect(submitted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        indicators: {
+          sma: { period: 20 },
+          sma_50: { period: 50 },
+          ema: { period: 20 },
+          ema_50: { period: 50 },
+        },
+      }),
+    );
+  });
+});

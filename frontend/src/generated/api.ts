@@ -327,6 +327,7 @@ export interface components {
       defaults: {
         [key: string]: unknown;
       };
+      /** @description Moving-average presets sma and ema default to period 20; separate sma_50 and ema_50 presets default to period 50. Each uses its published scalar parameter bounds. */
       indicators: {
         [key: string]: {
           algorithm_version: string;
@@ -353,7 +354,7 @@ export interface components {
       from_date?: components["schemas"]["Timestamp"];
       /** @description Requested range end; candles are included only when their close_time is at or before this instant. */
       to_date?: components["schemas"]["Timestamp"];
-      /** @description Optional. Defaults to every configured indicator with its published default parameters. */
+      /** @description Optional. Omission selects every configured indicator with its published defaults, including sma and ema at period 20 and sma_50 and ema_50 at period 50. To select a subset, send its indicator keys and optional scalar overrides. */
       indicators?: {
         [key: string]: {
           [key: string]: number;
