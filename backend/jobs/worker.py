@@ -334,6 +334,8 @@ class JobWorker:
     async def _process_technical_analysis(
         self, claimed: ClaimedAttempt, started: float
     ) -> bool | None:
+        from technical_analysis.application import TechnicalInputLimitExceeded
+
         try:
             from technical_analysis.flow import execute_technical_flow
 
@@ -343,20 +345,26 @@ class JobWorker:
                 generation=claimed.generation,
                 timeout_seconds=110,
             )
+        except TechnicalInputLimitExceeded:
+            error_code = "TECHNICAL_INPUT_LIMIT_EXCEEDED"
         except TimeoutError:
-            return await sync_to_async(self.finalize_failure, thread_sensitive=True)(
-                claimed, "FLOW_STEP_TIMEOUT", duration_ms=int((time.monotonic() - started) * 1000)
-            )
+            error_code = "FLOW_STEP_TIMEOUT"
         except Exception:
-            return await sync_to_async(self.finalize_failure, thread_sensitive=True)(
-                claimed, "FLOW_STEP_FAILED", duration_ms=int((time.monotonic() - started) * 1000)
+            error_code = "FLOW_STEP_FAILED"
+        else:
+            finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
+                claimed,
+                result,
+                step_result={"step": "technical_calculation", **result},
+                duration_ms=int((time.monotonic() - started) * 1000),
             )
-        return await sync_to_async(self.finalize_success, thread_sensitive=True)(
+            return True if finalized else None
+        finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
             claimed,
-            result,
-            step_result={"step": "technical_calculation", **result},
+            error_code,
             duration_ms=int((time.monotonic() - started) * 1000),
         )
+        return True if finalized else None
 
     async def _run_flow(
         self, command: str, *, trace_id: str, correlation_id: str
@@ -584,6 +592,14 @@ class JobWorker:
             will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
                 not is_market or error_code in MARKET_TRANSIENT_ERRORS
             )
+            if (
+                job.job_type == "TECHNICAL_ANALYSIS"
+                and error_code == "TECHNICAL_INPUT_LIMIT_EXCEEDED"
+            ):
+                from technical_analysis.application import MAX_INPUT_CANDLES
+
+                will_retry = False
+                message = f"Select a shorter range (maximum {MAX_INPUT_CANDLES} closed candles)"
             if is_market:
                 resolve_failed_import_run(
                     job.id, now=now, error_code=error_code, will_retry=will_retry

@@ -21,13 +21,17 @@ from technical_analysis.persistence import (
 )
 
 CONFIG_VERSION = "1"
+MAX_INPUT_CANDLES = 5000
 MAX_RESULT_VALUES = 5000
+
+
+class TechnicalInputLimitExceeded(ValueError):
+    """The requested range contains too many closed candles to analyze as a whole."""
 
 
 def _ensure_compatible_series(rows: list[Candle]) -> None:
     series = {
-        (row.provider, row.feed, row.adjustment, row.price_basis, row.currency)
-        for row in rows
+        (row.provider, row.feed, row.adjustment, row.price_basis, row.currency) for row in rows
     }
     if len(series) > 1:
         raise ValueError("incompatible-candle-series")
@@ -81,8 +85,10 @@ def execute_technical_analysis(
                 is_closed=True,
                 open_time__gte=start,
                 close_time__lte=end,
-            ).order_by("open_time")[:5000]
+            ).order_by("open_time")[: MAX_INPUT_CANDLES + 1]
         )
+        if len(market_rows) > MAX_INPUT_CANDLES:
+            raise TechnicalInputLimitExceeded
         _ensure_compatible_series(market_rows)
         candles = tuple(
             InputCandle(

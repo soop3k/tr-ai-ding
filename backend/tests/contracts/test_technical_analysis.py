@@ -1,9 +1,11 @@
-from uuid import uuid4
+from datetime import timedelta
 from pathlib import Path
-
-import yaml
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
+import yaml
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from jobs.models import Job, Outbox
@@ -132,13 +134,18 @@ def test_history_intent_is_stable_and_distinct_keys_share_active_job():
         "history_days": 20,
         "indicators": {"sma": {"period": 3}},
     }
-    first = client.post("/api/v1/analysis/technical-runs", body, format="json",
-                        HTTP_IDEMPOTENCY_KEY=str(uuid4()))
-    second = client.post("/api/v1/analysis/technical-runs", body, format="json",
-                         HTTP_IDEMPOTENCY_KEY=str(uuid4()))
-    changed = client.post("/api/v1/analysis/technical-runs", {
-        **body, "indicators": {"sma": {"period": 4}}
-    }, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid4()))
+    first = client.post(
+        "/api/v1/analysis/technical-runs", body, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid4())
+    )
+    second = client.post(
+        "/api/v1/analysis/technical-runs", body, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid4())
+    )
+    changed = client.post(
+        "/api/v1/analysis/technical-runs",
+        {**body, "indicators": {"sma": {"period": 4}}},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
     assert first.status_code == second.status_code == changed.status_code == 202
     assert first.data["job_id"] == second.data["job_id"]
     assert changed.data["job_id"] != first.data["job_id"]
@@ -150,30 +157,59 @@ def test_technical_run_rejects_future_range():
     instrument = Instrument.objects.create(
         ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
     )
-    from django.utils import timezone
-    from datetime import timedelta
-
     start = timezone.now() + timedelta(days=2)
     response = APIClient().post(
         "/api/v1/analysis/technical-runs",
-        {"instrument_id": str(instrument.pk), "interval": "1D",
-         "from_date": start.isoformat(), "to_date": (start + timedelta(days=1)).isoformat(),
-         "indicators": {"sma": {"period": 3}}},
-        format="json", HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+        {
+            "instrument_id": str(instrument.pk),
+            "interval": "1D",
+            "from_date": start.isoformat(),
+            "to_date": (start + timedelta(days=1)).isoformat(),
+            "indicators": {"sma": {"period": 3}},
+        },
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
     )
     assert response.status_code == 400
     assert not Job.objects.exists()
 
 
-def test_incompatible_candle_feeds_are_rejected():
-    from types import SimpleNamespace
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        ("2025-01-01T00:00:00", "2025-01-02T00:00:00Z"),
+        ("2025-01-01T00:00:00Z", "2025-01-02T00:00:00"),
+    ],
+)
+def test_technical_run_rejects_offsetless_range(start, end):
+    instrument = Instrument.objects.create(
+        ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
+    )
+    response = APIClient().post(
+        "/api/v1/analysis/technical-runs",
+        {
+            "instrument_id": str(instrument.pk),
+            "interval": "1D",
+            "from_date": start,
+            "to_date": end,
+        },
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert response.status_code == 400
+    assert response["Content-Type"].startswith("application/problem+json")
+    assert not Job.objects.exists()
+    assert not Outbox.objects.exists()
 
-    base = dict(provider="ALPACA", feed="iex", adjustment="raw",
-                price_basis="PROVIDER", currency="USD")
+
+def test_incompatible_candle_feeds_are_rejected():
+    base = dict(
+        provider="ALPACA", feed="iex", adjustment="raw", price_basis="PROVIDER", currency="USD"
+    )
     with pytest.raises(ValueError, match="incompatible-candle-series"):
-        _ensure_compatible_series([
-            SimpleNamespace(**base), SimpleNamespace(**{**base, "feed": "sip"})
-        ])
+        _ensure_compatible_series(
+            [SimpleNamespace(**base), SimpleNamespace(**{**base, "feed": "sip"})]
+        )
 
 
 def test_run_result_series_is_capped_with_truncation_marker():
@@ -183,15 +219,18 @@ def test_run_result_series_is_capped_with_truncation_marker():
 
 
 def test_shared_openapi_job_contract_includes_technical_results():
-    schema = yaml.safe_load(Path(__file__).resolve().parents[2].joinpath(
-        "docs/openapi.yaml"
-    ).read_text())["components"]["schemas"]
+    schema_path = Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml"
+    schema = yaml.safe_load(schema_path.read_text())["components"]["schemas"]
     assert "TECHNICAL_ANALYSIS" in schema["Job"]["properties"]["job_type"]["enum"]
     assert "#/components/schemas/TechnicalAnalysisJobResult" in str(
         schema["Job"]["properties"]["result"]["oneOf"]
     )
     technical_result = schema["TechnicalAnalysisJobResult"]
     assert set(technical_result["required"]) == {
-        "outcome", "analysis_run_id", "snapshot_id", "result_url", "snapshot_url"
+        "outcome",
+        "analysis_run_id",
+        "snapshot_id",
+        "result_url",
+        "snapshot_url",
     }
     assert "INSUFFICIENT_DATA" in technical_result["properties"]["outcome"]["enum"]
