@@ -104,7 +104,7 @@ def reap_expired_leases(*, now: Any | None = None) -> int:
 
 
 def cleanup_terminal_jobs(*, now: Any | None = None, batch_size: int = 100) -> int:
-    """Delete only old terminal jobs whose related outbox work is published."""
+    """Delete old terminal jobs only after publication and without analysis links."""
     current = now or timezone.now()
     cutoff = current - timedelta(days=JOB_RETENTION_DAYS)
     deleted = 0
@@ -114,6 +114,8 @@ def cleanup_terminal_jobs(*, now: Any | None = None, batch_size: int = 100) -> i
         status__in=(Job.Status.COMPLETED, Job.Status.FAILED),
         finished_at__isnull=False,
         finished_at__lt=cutoff,
+        # A run protects the job needed to read its durable analysis evidence.
+        technical_analysis_run__isnull=True,
     ).order_by("finished_at")[:batch_size]
     for job in candidates:
         if Outbox.objects.filter(message_key=str(job.pk), published_at__isnull=True).exists():
@@ -128,6 +130,7 @@ def cleanup_terminal_jobs(*, now: Any | None = None, batch_size: int = 100) -> i
                 or Outbox.objects.filter(
                     message_key=str(job.pk), published_at__isnull=True
                 ).exists()
+                or Job.objects.filter(pk=job.pk, technical_analysis_run__isnull=False).exists()
             ):
                 continue
             locked.delete()
