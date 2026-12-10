@@ -40,8 +40,8 @@ def _source(provider: str) -> dict[str, Any]:
         "configured": configured,
         "primary": provider == settings.MARKET_DATA_PRIMARY_PROVIDER,
     }
-    if provider == "ALPACA":
-        feed = settings.MARKET_DATA_ALPACA_FEED
+    if provider == "ALPACA" or configured:
+        feed = settings.MARKET_DATA_ALPACA_FEED if provider == "ALPACA" else Feed.TWELVE_DATA.value
         recent = (
             SourceStatus.objects.filter(provider=provider, market="US", feed=feed).first()
             if configured
@@ -59,9 +59,12 @@ def _source(provider: str) -> dict[str, Any]:
             ),
             market="US",
             feed=feed,
-            instrument_types=list(InstrumentType),
-            intervals=list(Interval),
-            adjustments=[Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL],
+            instrument_types=list(InstrumentType) if provider == "ALPACA" else [],
+            intervals=list(Interval) if provider == "ALPACA" else [],
+            adjustments=(
+                [Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL]
+                if provider == "ALPACA" else []
+            ),
             checked_at=_iso(checked_at),
             stale=checked_at is not None
             and datetime.now(timezone.utc) - checked_at > _SOURCE_STATUS_MAX_AGE,
@@ -72,6 +75,16 @@ def _source(provider: str) -> dict[str, Any]:
                 else None
             ),
         )
+        if provider == "TWELVE_DATA" and recent and recent.status == "UP" and not result["stale"]:
+            if isinstance(recent.capabilities, dict) and recent.capabilities:
+                result.update(
+                    instrument_types=[InstrumentType.STOCK, InstrumentType.US_EQUITY],
+                    intervals=[Interval.DAY],
+                    adjustments=[Adjustment.RAW],
+                    provider_symbol="AAPL",
+                    coverage_start=_safe_route_timestamp(recent.capabilities.get("coverage_start")),
+                    coverage_end=_safe_route_timestamp(recent.capabilities.get("coverage_end")),
+                )
     return result
 
 
@@ -105,7 +118,7 @@ class SourceTestView(ContractAPIView):
                 detail="Unsupported market-data provider.",
                 http_status=400,
             )
-        if provider == "ALPACA":
+        if provider == "ALPACA" or settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]:
             raw_key = request.headers.get("Idempotency-Key", "")
             try:
                 key = UUID(raw_key)
@@ -125,15 +138,16 @@ class SourceTestView(ContractAPIView):
                 )
             try:
                 accepted = accept_source_test(
-                    feed=settings.MARKET_DATA_ALPACA_FEED,
-                    configured=settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"],
+                    provider=provider,
+                    feed=settings.MARKET_DATA_ALPACA_FEED if provider == "ALPACA" else Feed.TWELVE_DATA.value,
+                    configured=settings.MARKET_DATA_PROVIDER_CONFIGURED[provider],
                     idempotency_key=key,
                 )
             except LookupError:
                 return problem(
                     kind="provider-not-configured",
                     title="Provider not configured",
-                    detail="The Alpaca data source is not configured.",
+                    detail="The market-data source is not configured.",
                     http_status=503,
                 )
             except ValueError as exc:
@@ -157,13 +171,6 @@ class SourceTestView(ContractAPIView):
                 status=status.HTTP_202_ACCEPTED,
                 headers={"Location": status_url, "Cache-Control": "no-store"},
             )
-        if settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]:
-            return problem(
-                kind="unsupported-capability",
-                title="Unsupported capability",
-                detail="This provider's connectivity test is not available in MVP-1A.",
-                http_status=400,
-            )
         # Preserve the existing unconfigured Twelve Data response only; it is
         # not a successful provider probe.
         result = _source(provider)
@@ -175,7 +182,7 @@ class SourceTestView(ContractAPIView):
 
 
 # Only internal codes are public; provider messages and arbitrary JSON are not.
-_QUALITY_CODES = frozenset({"DELAYED", "STALE", "PARTIAL_RANGE", "MISSING_BARS"})
+_QUALITY_CODES = frozenset({"DELAYED", "STALE", "PARTIAL_RANGE", "MISSING_BARS", "SESSION_UNKNOWN", "OPEN_CANDLE"})
 _ERROR_CODES = frozenset(ProviderErrorCode) | {
     "IMPORT_FAILED",
     "IMPORT_TIMEOUT",

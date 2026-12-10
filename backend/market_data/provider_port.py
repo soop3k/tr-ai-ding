@@ -36,6 +36,7 @@ class Interval(StrEnum):
 class Feed(StrEnum):
     IEX = "iex"
     SIP = "sip"
+    TWELVE_DATA = "twelve_data"
 
 
 class Adjustment(StrEnum):
@@ -138,6 +139,11 @@ class ProviderCapability:
     adjustments: tuple[Adjustment, ...] = ()
     configured: bool = True
     entitlement: str | None = None
+    provider_symbol: str | None = None
+    instrument: Instrument | None = None
+    coverage_start: datetime | None = None
+    coverage_end: datetime | None = None
+    session_opens: tuple[datetime, ...] = ()
 
     def supports(self, request: DataRequest) -> bool:
         return (
@@ -146,6 +152,9 @@ class ProviderCapability:
             and request.interval in self.intervals
             and request.feed in self.feeds
             and request.adjustment in self.adjustments
+            and (self.instrument is None or self.instrument == request.instrument)
+            and (self.coverage_start is None or self.coverage_start <= request.start)
+            and (self.coverage_end is None or self.coverage_end >= request.end)
         )
 
 
@@ -171,6 +180,10 @@ def validate_capability(request: DataRequest, capability: ProviderCapability) ->
     if request.feed not in capability.feeds or request.adjustment not in capability.adjustments:
         raise CapabilityError(
             ProviderErrorCode.DATA_INCOMPATIBLE, "feed or adjustment is incompatible"
+        )
+    if not capability.supports(request):
+        raise CapabilityError(
+            ProviderErrorCode.UNSUPPORTED_CAPABILITY, "instrument identity or range is not verified"
         )
 
 
@@ -206,7 +219,7 @@ class ProviderResult:
     next_page_token: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class ProviderError(Exception):
     code: ProviderErrorCode
     message: str
@@ -214,12 +227,10 @@ class ProviderError(Exception):
     retry_after_seconds: int | None = None
 
     def __post_init__(self) -> None:
+        self.message = _sanitize_error(self.message)
         Exception.__init__(self, self.message)
-        object.__setattr__(self, "message", _sanitize_error(self.message))
         if self.retry_after_seconds is not None:
-            object.__setattr__(
-                self, "retry_after_seconds", max(0, min(self.retry_after_seconds, 86_400))
-            )
+            self.retry_after_seconds = max(0, min(self.retry_after_seconds, 86_400))
 
     @classmethod
     def from_exception(
