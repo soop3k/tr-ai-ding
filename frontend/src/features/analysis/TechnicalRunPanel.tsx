@@ -63,6 +63,37 @@ function Scalar({ value }: { value: unknown }) {
   return <code>{JSON.stringify(value)}</code>;
 }
 
+const RESULT_COMPONENT_LABELS = new Map([
+  ["macd", "MACD"],
+  ["signal", "Linia sygnału"],
+  ["histogram", "Histogram"],
+  ["support", "Wsparcie"],
+  ["support_timestamp", "Czas ekstremum wsparcia"],
+  ["resistance", "Opór"],
+  ["resistance_timestamp", "Czas ekstremum oporu"],
+]);
+
+function ResultComponents({ value }: { value: unknown }) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return <>—</>;
+
+  const entries: [string, unknown][] = Object.entries(value);
+  if (!entries.length) return <>—</>;
+
+  return (
+    <ul>
+      {entries.map(([key, component]) => (
+        <li key={key}>
+          <strong>{RESULT_COMPONENT_LABELS.get(key) ?? key}</strong>:{" "}
+          <span>
+            <Scalar value={component} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function TechnicalRunPanel() {
   const [configuration, setConfiguration] = useState<Configuration | null>(
     null,
@@ -515,7 +546,7 @@ export function TechnicalRunPanel() {
                               <Scalar value={entry.value} />
                             </td>
                             <td>
-                              <Scalar value={entry.details} />
+                              <ResultComponents value={entry.components} />
                             </td>
                           </tr>
                         ))}
