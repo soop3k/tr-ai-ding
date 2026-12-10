@@ -15,7 +15,12 @@ type Snapshot = components["schemas"]["AnalysisSnapshot"];
 const symbol = "E2ESMA";
 const scarceSymbol = "E2ESCARCE";
 
-async function chooseInstrumentAndSma(page: Page, ticker: string, period: number) {
+async function chooseInstrumentAndSma(
+  page: Page,
+  ticker: string,
+  period: number,
+  historyDays: number,
+) {
   await page.goto("/agents");
   await expect(
     page.getByRole("heading", { name: "Nowa analiza techniczna" }),
@@ -26,7 +31,7 @@ async function chooseInstrumentAndSma(page: Page, ticker: string, period: number
   await page.getByRole("button", { name: "Zarejestruj instrument" }).click();
   await expect(page.getByText(`Zarejestrowano ${ticker}.`, { exact: true })).toBeVisible();
   await page.getByLabel("Interwał", { exact: true }).selectOption("1D");
-  await page.getByLabel("Liczba dni").fill("30");
+  await page.getByLabel("Liczba dni").fill(String(historyDays));
   const controls = page.getByRole("group", { name: "Wskaźniki i parametry" });
   for (const indicator of await controls.getByRole("checkbox", { name: /^(?!SMA\b)/ }).all()) {
     await indicator.uncheck();
@@ -91,11 +96,23 @@ async function readPersistedRun(page: Page, request: APIRequestContext, accepted
   };
 }
 
+async function expectPriorRunUnchanged(
+  request: APIRequestContext,
+  first: Awaited<ReturnType<typeof readPersistedRun>>,
+) {
+  const priorSnapshot = await request.get(first.refs.snapshot_url);
+  const priorRun = await request.get(first.refs.result_url);
+  expect(priorSnapshot.ok()).toBe(true);
+  expect(priorRun.ok()).toBe(true);
+  expect(await priorSnapshot.body()).toEqual(first.snapshotBytes);
+  expect(await priorRun.body()).toEqual(first.runBytes);
+}
+
 test.describe("real UI-16 technical analysis", () => {
   test.describe.configure({ timeout: 90_000 });
 
   test("submits a manual SMA and renders the real persisted result and snapshot", async ({ page, request }) => {
-    await chooseInstrumentAndSma(page, symbol, 2);
+    await chooseInstrumentAndSma(page, symbol, 2, 30);
     const { run, snapshot } = await readPersistedRun(page, request, await submitRun(page));
 
     expect(run.status).toBe("COMPLETED");
@@ -116,7 +133,8 @@ test.describe("real UI-16 technical analysis", () => {
   });
 
   test("changed SMA period creates a separate run and preserves prior result and snapshot bytes", async ({ page, request }) => {
-    const period = await chooseInstrumentAndSma(page, symbol, 2);
+    // Distinct history intent prevents active-job deduplication with the parallel manual test.
+    const period = await chooseInstrumentAndSma(page, symbol, 2, 31);
     const first = await readPersistedRun(page, request, await submitRun(page));
     await period.fill("3");
     const second = await readPersistedRun(page, request, await submitRun(page));
@@ -127,17 +145,17 @@ test.describe("real UI-16 technical analysis", () => {
     expect(second.snapshot.candles).toEqual(first.snapshot.candles);
     expect(second.run.results[0]?.values.at(-1)).toMatchObject({ value: "12" });
 
-    const priorSnapshot = await request.get(first.refs.snapshot_url);
-    const priorRun = await request.get(first.refs.result_url);
-    expect(priorSnapshot.ok()).toBe(true);
-    expect(priorRun.ok()).toBe(true);
-    expect(await priorSnapshot.body()).toEqual(first.snapshotBytes);
-    expect(await priorRun.body()).toEqual(first.runBytes);
+    await expectPriorRunUnchanged(request, first);
   });
 
   test("shows typed insufficient data without rendering numeric output", async ({ page, request }) => {
-    await chooseInstrumentAndSma(page, scarceSymbol, 3);
+    const period = await chooseInstrumentAndSma(page, scarceSymbol, 2, 30);
+    const first = await readPersistedRun(page, request, await submitRun(page));
+    expect(first.run.status).toBe("COMPLETED");
+    await period.fill("3");
     const { run, snapshot } = await readPersistedRun(page, request, await submitRun(page));
+    expect(run.id).not.toBe(first.run.id);
+    expect(snapshot.id).not.toBe(first.snapshot.id);
     expect(snapshot.total).toBe(2);
     expect(run.status).toBe("INSUFFICIENT_DATA");
     expect(run.results).toHaveLength(1);
@@ -147,5 +165,6 @@ test.describe("real UI-16 technical analysis", () => {
     await expect(page.getByRole("status").filter({ hasText: "Za mało danych" })).toBeVisible();
     await expect(page.getByText("Brak wymaganej liczby poprawnych obserwacji.", { exact: true })).toBeVisible();
     await expect(page.getByRole("table", { name: "Wartości sma" })).toHaveCount(0);
+    await expectPriorRunUnchanged(request, first);
   });
 });
