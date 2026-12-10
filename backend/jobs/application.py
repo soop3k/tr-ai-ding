@@ -209,8 +209,10 @@ def _lock_source_test_intent(digest: str) -> None:
 
 
 @transaction.atomic
-def accept_source_test(*, feed: str, configured: bool, idempotency_key: uuid.UUID) -> AcceptedJob:
-    payload: dict[str, object] = {"provider": "ALPACA", "feed": feed}
+def accept_source_test(
+    *, feed: str, configured: bool, idempotency_key: uuid.UUID, provider: str = "ALPACA"
+) -> AcceptedJob:
+    payload: dict[str, object] = {"provider": provider, "feed": feed}
     digest = market_import_request_hash(payload)
     _lock_create_key(idempotency_key)
     existing = _job_for_create_key(idempotency_key)

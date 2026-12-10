@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -93,6 +94,10 @@ MARKET_DATA_ALPACA_FEED = os.getenv("ALPACA_DATA_FEED", "iex").strip().lower()
 if MARKET_DATA_ALPACA_FEED not in {"iex", "sip"}:
     raise ImproperlyConfigured("ALPACA_DATA_FEED must be one of: iex, sip")
 MARKET_DATA_TWELVE_DATA_API_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()
+if MARKET_DATA_TWELVE_DATA_API_KEY and not re.fullmatch(
+    r"[A-Za-z0-9_-]{1,256}", MARKET_DATA_TWELVE_DATA_API_KEY
+):
+    raise ImproperlyConfigured("TWELVE_DATA_API_KEY has an invalid format")
 
 
 def _market_data_provider_configured(provider: str) -> bool:

@@ -23,10 +23,10 @@ from .provider_port import (
     ProviderErrorCode,
 )
 from .providers.alpaca import AlpacaStockHistoricalAdapter
+from .providers.twelve_data import TwelveDataAdapter
+from .twelve_capability import PROBE_MIC, PROBE_SYMBOL
 
 SOURCE_TEST_STEP = "source_test"
-# A fixed probe limits cost and proves only this historical capability.
-PROBE_SYMBOL = "AAPL"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,10 +35,23 @@ class SourceTestObservation:
     checked_at: datetime
     latency_ms: int
     error_code: str | None
+    provider: str = "ALPACA"
+    coverage_start: datetime | None = None
+    coverage_end: datetime | None = None
+    observed_daily_opens: tuple[datetime, ...] = ()
+
+    def capability(self) -> dict[str, object]:
+        if not self.coverage_start or not self.coverage_end or self.error_code is not None:
+            return {}
+        return {
+            "coverage_start": self.coverage_start.isoformat(),
+            "coverage_end": self.coverage_end.isoformat(),
+            "observed_daily_opens": [value.isoformat() for value in self.observed_daily_opens],
+        }
 
     def payload(self) -> dict[str, object]:
         return {
-            "provider": "ALPACA",
+            "provider": self.provider,
             "market": "US",
             "feed": self.feed.value,
             "provider_symbol": PROBE_SYMBOL,
@@ -46,6 +59,7 @@ class SourceTestObservation:
             "adjustment": Adjustment.RAW.value,
             "checked_at": self.checked_at.isoformat(),
             "latency_ms": self.latency_ms,
+            **self.capability(),
         }
 
 
@@ -54,38 +68,45 @@ def _probe(feed: Feed) -> SourceTestObservation:
     now = datetime.now(timezone.utc)
     end = now - timedelta(days=1)
     error_code: str | None = None
-    if not settings.MARKET_DATA_PROVIDER_CONFIGURED["ALPACA"]:
+    provider = "TWELVE_DATA" if feed == Feed.TWELVE_DATA else "ALPACA"
+    start = end - timedelta(days=14)
+    observed: tuple[datetime, ...] = ()
+    if not settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]:
         error_code = "PROVIDER_NOT_CONFIGURED"
-    elif feed != settings.MARKET_DATA_ALPACA_FEED:
+    elif provider == "ALPACA" and feed != settings.MARKET_DATA_ALPACA_FEED:
         error_code = ProviderErrorCode.DATA_INCOMPATIBLE.value
     else:
         try:
-            adapter = AlpacaStockHistoricalAdapter(
+            adapter = TwelveDataAdapter(api_key=settings.MARKET_DATA_TWELVE_DATA_API_KEY) if provider == "TWELVE_DATA" else AlpacaStockHistoricalAdapter(
                 api_key=settings.MARKET_DATA_ALPACA_API_KEY,
                 api_secret=settings.MARKET_DATA_ALPACA_API_SECRET,
                 feed=feed,
                 max_pages=1,
             )
             request = DataRequest(
-                Instrument(PROBE_SYMBOL, "XNAS", InstrumentType.STOCK),
+                Instrument(PROBE_SYMBOL, PROBE_MIC, InstrumentType.STOCK),
                 Interval.DAY,
-                end - timedelta(days=14),
+                start,
                 end,
                 feed,
                 Adjustment.RAW,
-                limit=1,
+                limit=14 if provider == "TWELVE_DATA" else 1,
             )
             result = adapter.historical_bars(request)
             provenance = result.provenance
             if (
-                len(result.candles) != 1
-                or provenance.provider.upper() != "ALPACA"
+                not result.candles
+                or (provider == "ALPACA" and len(result.candles) != 1)
+                or provenance.provider.upper() != provider
                 or provenance.provider_symbol != PROBE_SYMBOL
                 or provenance.feed != feed
                 or provenance.adjustment != Adjustment.RAW
-                or not request.start <= result.candles[0].open_time < request.end
+                or any(not request.start <= value.open_time < request.end for value in result.candles)
             ):
                 error_code = ProviderErrorCode.INVALID_PROVIDER_RESPONSE.value
+            elif provider == "TWELVE_DATA":
+                observed = tuple(value.open_time for value in result.candles)
+
         except ProviderError as error:
             error_code = error.code.value
         except Exception:
@@ -93,7 +114,11 @@ def _probe(feed: Feed) -> SourceTestObservation:
             error_code = "FLOW_STEP_FAILED"
 
     return SourceTestObservation(
-        feed, datetime.now(timezone.utc), int((monotonic() - started) * 1000), error_code
+        feed, datetime.now(timezone.utc), int((monotonic() - started) * 1000), error_code,
+        provider=provider,
+        coverage_start=start if observed else None,
+        coverage_end=end if observed else None,
+        observed_daily_opens=observed,
     )
 
 
@@ -126,15 +151,18 @@ async def execute_source_test(feed: Feed) -> SourceTestObservation | None:
 
 def load_source_test_feed(payload: dict[str, object]) -> Feed:
     feed = payload.get("feed")
-    if payload.get("provider") != "ALPACA" or not isinstance(feed, str):
+    if not isinstance(feed, str):
         raise ValueError("unsupported source")
-    return Feed(feed)
+    parsed = Feed(feed)
+    if payload.get("provider") != ("TWELVE_DATA" if parsed == Feed.TWELVE_DATA else "ALPACA"):
+        raise ValueError("unsupported source")
+    return parsed
 
 
 def persist_source_observation(observation: SourceTestObservation) -> None:
     """Called under the registry's fenced attempt transaction."""
     row, _ = SourceStatus.objects.select_for_update().get_or_create(
-        provider="ALPACA", market="US", feed=observation.feed.value
+        provider=observation.provider, market="US", feed=observation.feed.value
     )
     if row.checked_at is not None and row.checked_at >= observation.checked_at:
         return
@@ -152,5 +180,6 @@ def persist_source_observation(observation: SourceTestObservation) -> None:
         latency_ms=observation.latency_ms,
         error_code=observation.error_code,
         error_message=None,
+        capabilities=observation.capability(),
         status=status,
     )
