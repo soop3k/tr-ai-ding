@@ -319,6 +319,11 @@ export interface components {
   schemas: {
     AnalysisConfiguration: {
       config_version: string;
+      /**
+       * @description Maximum number of closed candles processed by one technical run.
+       * @example 5000
+       */
+      max_input_candles: number;
       defaults: {
         [key: string]: unknown;
       };
@@ -1269,7 +1274,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Sanitized technical indicator configuration and bounds. */
+      /** @description Sanitized technical indicator configuration and per-run candle bound. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -1296,7 +1301,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Technical-analysis job accepted. */
+      /** @description Technical-analysis job accepted. Poll the returned job status URL. If the selected range contains more closed candles than the configuration's max_input_candles, the job reaches terminal FAILED with error_code TECHNICAL_INPUT_LIMIT_EXCEEDED and a null result. The worker does not retry, truncate inputs, or publish a partial result. */
       202: {
         headers: {
           /** @description Job status URL */

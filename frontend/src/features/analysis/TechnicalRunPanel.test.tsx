@@ -30,6 +30,7 @@ function response(value: unknown, status = 200) {
 }
 const config = {
   config_version: "1",
+  max_input_candles: 2375,
   defaults: { interval: "1D", history_days: 90 },
   indicators: {
     sma: {
@@ -162,4 +163,45 @@ it("shows a recoverable configuration error and retries the actual endpoint", as
     ).toBeTruthy(),
   );
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("discloses the configured candle limit before submission and explains an oversized result in Polish", async () => {
+  const submitted = vi.fn();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/analysis/configuration")) return response(config);
+      if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
+      if (url.endsWith("/analysis/technical-runs")) {
+        submitted();
+        return response({ job_id: jobId }, 202);
+      }
+      if (url.endsWith(`/system/jobs/${jobId}`))
+        return response({
+          id: jobId,
+          status: "FAILED",
+          error_code: "TECHNICAL_INPUT_LIMIT_EXCEEDED",
+          error_message: "Select a shorter range",
+          result: null,
+        });
+      throw new Error(`Unexpected request: ${url}`);
+    }),
+  );
+
+  render(<TechnicalRunPanel />);
+  expect(
+    await screen.findByText(/Limit analizy: 2375 zamkniętych świec/),
+  ).toBeTruthy();
+  expect(submitted).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
+  fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
+  expect(
+    await screen.findByText(
+      "Przekroczono limit zamkniętych świec. Wybierz krótszy zakres danych.",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText("Select a shorter range")).toBeNull();
+  expect(submitted).toHaveBeenCalledTimes(1);
 });
