@@ -1,8 +1,8 @@
 # Experiment: Oh My Codex + OpenSpec + upstream skills
 
 ## What changes
-- OMX Team is the sole execution mechanism for substantive work, including a single worker. The leader does not implement or launch native subagents. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
-- OpenSpec and approved product specs remain authoritative. No new planning or approval gates. Keep approved requirements, tests and review.
+- Native OMX owns interview, planning, review and coordination. Actual OMX Team is required for application implementation, including a single worker. The leader does not implement application code. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
+- OpenSpec and approved product specs remain authoritative. Materialize reviewed native OMX planning output into OpenSpec before QG-1; no duplicate discovery or planning. Keep approved requirements, tests and review.
 - Use only the installed OMX Team roles. The former 34 project-specific specialist TOMLs are retired; keep native OMX-managed roles and native configuration. Specify specialist responsibilities in task handoffs; workers discover and load relevant technology skills. Do not duplicate backend/Python work. Independent owners can request help through the leader.
 - Install full upstream skill folders (including references) rather than hand-written summaries. Codex chooses relevant skills by metadata. React rules are applicable to React/Vite; skip Next.js-only rules.
 
@@ -50,16 +50,17 @@ Apply the framework PR to the intended checkout after preserving and integrating
 - [Django Best Practices](https://github.com/ahmetcdincer/django-skills): django-best-practices, covering Django ORM, DRF, query optimization, transactions and migrations. Replaces the large NeverSight skill collection; inspect before using.
 - Existing UI/UX, CrewAI and FastStream knowledge stays. No additional unverified third-party skill is required. Review skill contents for compatibility; skills do not override product scope or authorize package/architecture changes.
 
-## OpenSpec handoff (implemented)
+## Native OMX / OpenSpec handoff
 
-In OMX use `$openspec-omx Implement MVP-1A according to the approved specification` or ask to resume an existing change. The leader uses the native OpenSpec planning workflow only if needed, requests one scope/plan approval, then reads the live apply data:
+For a new change, invoke `$openspec-omx` with the requested MVP/feature. Use existing specs as context for native `$deep-interview` and `$ralplan`, then materialize the reviewed outputs through native OpenSpec proposal/artifact guidance. Validate the change and request QG-1 approval. Do not invoke independent OpenSpec explore/apply workflows. For existing approved changes, skip interview/planning and resume native Team execution.
 
+Read pending tasks directly from OpenSpec when needed:
 ```bash
-python3 .agents/scripts/openspec-omx.py <change-id>
-python3 .agents/scripts/openspec-omx.py <change-id> --task <native-id>
+openspec list --json
+openspec instructions apply --change <change-id> --json
+openspec validate <change-id> --strict
 ```
-
-The first command exposes the real remaining tasks and context; the second scopes a handoff to selected incomplete task IDs. The helper is read-only, exits on blocked state or invalid IDs, and never starts work or marks completion. OMX Team executes every substantive bundle, including one-worker tasks. The leader checks results and alone updates tasks.md. Re-read apply data on resume. No second plan, copied task ledger or automatic archive. The leader may create reviewed local WIP checkpoints of approved work before Team launches without publishing them or marking unfinished tasks complete. Preserve unrelated edits and secrets; no blanket staging, stash/reset/clean or premature push. Reclaim finished legacy native agent threads after collecting their results; release completed Teams only after preserving their work. Reuse suitable idle workers and retain the three-worker limit. See AGENTS.md and the integration skill for the recovery rules. Final explicit full-MVP acceptance triggers commit, non-force push and creation or reuse of a ready-for-review PR from the current MVP branch to main; report the verified link and head SHA. Merge/deployment remain separately approved. The leader must not directly edit application files, even for small fixes. See `.agents/skills/openspec-omx/SKILL.md` for the precise integration. Run from a checkout with the active approved change available. The installed OpenSpec version must expose native apply JSON; Python 3 is required for the helper.
+The legacy read-only helper remains optional. No extra task ledger or orchestration. After QG-2 and explicit final QG-3 approval, use native sync/archive, commit, push and create/reuse a PR. See root AGENTS.md and the integration skill.
 
 ## Launch and evaluate
 ```bash
@@ -67,10 +68,13 @@ omx doctor
 openspec list --json
 OMX_AUTO_UPDATE=0 omx
 ```
-Inside a new session, check skill discovery (native /skills if available) and actual agent roster. If project-scoped CODEX_HOME is required, follow the installed OMX version's setup output and upstream guide. Use a small approved real MVP slice, not new scaffolding. Use OMX Team for every substantive OpenSpec bundle, with at most three concurrent workers initially across active teams (including requested specialists); reduce concurrency under memory pressure. Request concrete support dynamically (e.g. complex Python algorithm or ORM performance) rather than launching every agent. Use the installed Team skill or Team command with the specific approved OpenSpec IDs, handoff and nonoverlapping bundles; follow the integration skill. Observe actual workers with `omx team status <team-name>` and `omx hud --watch` in another terminal. Do not start a competing team for the same files. Use one Team worker for an indivisible task. Recover actual Team launch errors or report the blocker; never spawn native subagents as fallback.
+In a new session verify skill discovery and the installed native roles. Use a small authorized real feature in an isolated worktree. Confirm:
+- Existing requirements inform native interview; there is no second interview or independent planning pass.
+- Native plan/review artifacts remain intact; OpenSpec proposal, design, tasks and capability deltas match the reviewed plan. Stop at QG-1 until explicitly approved.
+- Actual OMX Team workers implement, leader does not edit application code; normal default up to three workers on the VPS, maximum six only within resource and runtime limits. Observe native status/HUD and verify actual skill use.
+- Independent review and required tests produce actual evidence; resume does not reopen approved work or mark unverified tasks complete.
+- Final acceptance triggers native OpenSpec sync/archive and one PR; no automatic merge.
 
-Success: actual agent launches and separate results, appropriate skill selection, executable application changes, independent review, reasonable context/time, no redundant setup loops. Check native status/history and git diff; do not create a custom telemetry/evidence harness. If an agent or skill is unavailable, inspect the real error and installed configuration. A skill catalog does not guarantee automatic invocation or a team split; evaluate actual behavior.
+The trial has no live secrets or database by default. Follow root AGENTS.md and tasks/README.md for the single-stack Docker guard; never stop unrelated services or run destructive tests against development data. Do not modify native tool skills or configuration to simulate a successful smoke test. Report actual version or runtime incompatibilities.
 
-The trial worktree has no live secrets or database by default. Use authorized isolated test services and approved credentials only when needed. The leader alone uses guarded Taskfile Docker commands; never start a second application stack even on different ports. Stop the development stack explicitly before isolated tests, retain volumes, keep Guacamole running. See tasks/README.md. Do not use production data. Keep existing user work and approved MVP scope intact. Framework PR merge and deployment require explicit approval.
-
-Upstream references: https://github.com/Yeachan-Heo/oh-my-codex ; https://github.com/vercel-labs/skills/blob/main/docs/commands.md ; https://github.com/vercel-labs/skills/blob/main/docs/agents.md
+Upstream references: https://github.com/Yeachan-Heo/oh-my-codex ; https://github.com/Fission-AI/OpenSpec ; https://github.com/vercel-labs/skills
