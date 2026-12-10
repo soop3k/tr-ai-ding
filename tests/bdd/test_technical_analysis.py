@@ -134,6 +134,7 @@ def _complete(analysis: AnalysisContext, period: int) -> CompletedRun:
 @given(parsers.parse("a completed SMA run with period {period:d}"))
 def prior_run(analysis: AnalysisContext, period: int) -> None:
     analysis.prior = _complete(analysis, period)
+    assert analysis.client.get(analysis.prior.run_url).data["status"] == "COMPLETED"
 
 
 @when(parsers.parse("I submit a manual SMA run with period {period:d}"))

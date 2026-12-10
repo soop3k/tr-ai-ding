@@ -15,5 +15,7 @@ Feature: MVP-1C manual deterministic technical analysis
 
   Scenario: Insufficient input is reported without invented values
     Given a registered instrument with 2 closed candles
+    And a completed SMA run with period 2
     When I submit a manual SMA run with period 3
     Then the job completes and its result is INSUFFICIENT_DATA with no invented values
+    And the first result and snapshot payloads remain byte-for-byte unchanged
