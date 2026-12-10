@@ -10,7 +10,11 @@ from rest_framework.test import APIClient
 
 from jobs.models import Job, Outbox
 from market_data.models import Instrument
-from technical_analysis.application import _bounded_result_values, _ensure_compatible_series
+from technical_analysis.application import (
+    MAX_INPUT_CANDLES,
+    _bounded_result_values,
+    _ensure_compatible_series,
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.contract]
 
@@ -18,6 +22,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.contract]
 def test_configuration_publishes_bounded_versioned_indicators():
     response = APIClient().get("/api/v1/analysis/configuration")
     assert response.status_code == 200
+    assert response.data["max_input_candles"] == MAX_INPUT_CANDLES == 5000
     assert response.data["indicators"]["sma"]["defaults"] == {"period": 20}
     assert response.data["indicators"]["sma"]["parameters"]["period"] == {
         "minimum": 2,
@@ -234,3 +239,18 @@ def test_shared_openapi_job_contract_includes_technical_results():
         "snapshot_url",
     }
     assert "INSUFFICIENT_DATA" in technical_result["properties"]["outcome"]["enum"]
+
+
+def test_shared_openapi_documents_technical_input_limit_and_terminal_job_failure():
+    schema_path = Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml"
+    document = yaml.safe_load(schema_path.read_text())
+    configuration = document["components"]["schemas"]["AnalysisConfiguration"]
+    assert "max_input_candles" in configuration["required"]
+    limit = configuration["properties"]["max_input_candles"]
+    assert limit["type"] == "integer"
+    assert limit["minimum"] == 1
+    assert limit["example"] == MAX_INPUT_CANDLES
+
+    accepted = document["paths"]["/api/v1/analysis/technical-runs"]["post"]["responses"]["202"]
+    assert "TECHNICAL_INPUT_LIMIT_EXCEEDED" in accepted["description"]
+    assert "FAILED" in accepted["description"]

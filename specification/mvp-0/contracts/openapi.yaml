@@ -402,7 +402,7 @@ paths:
       operationId: getAnalysisConfiguration
       responses:
         '200':
-          description: Sanitized technical indicator configuration and bounds.
+          description: Sanitized technical indicator configuration and per-run candle bound.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AnalysisConfiguration' }
@@ -419,7 +419,12 @@ paths:
             schema: { $ref: '#/components/schemas/TechnicalRunRequest' }
       responses:
         '202':
-          description: Technical-analysis job accepted.
+          description: >
+            Technical-analysis job accepted. Poll the returned job status URL.
+            If the selected range contains more closed candles than the
+            configuration's max_input_candles, the job reaches terminal FAILED
+            with error_code TECHNICAL_INPUT_LIMIT_EXCEEDED and a null result.
+            The worker does not retry, truncate inputs, or publish a partial result.
           headers:
             Location: { description: Job status URL, schema: { type: string, format: uri-reference } }
           content:
@@ -517,9 +522,14 @@ components:
   schemas:
     AnalysisConfiguration:
       type: object
-      required: [config_version, indicators, defaults]
+      required: [config_version, indicators, defaults, max_input_candles]
       properties:
         config_version: { type: string }
+        max_input_candles:
+          type: integer
+          minimum: 1
+          example: 5000
+          description: Maximum number of closed candles processed by one technical run.
         defaults: { type: object, additionalProperties: true }
         indicators:
           type: object

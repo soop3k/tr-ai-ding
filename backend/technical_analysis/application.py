@@ -44,6 +44,7 @@ def _bounded_result_values(values: list[dict[str, Any]]) -> tuple[list[dict[str,
 def configuration() -> dict[str, Any]:
     return {
         "config_version": CONFIG_VERSION,
+        "max_input_candles": MAX_INPUT_CANDLES,
         "indicators": {
             key: {
                 "algorithm_version": spec.algorithm_version,
