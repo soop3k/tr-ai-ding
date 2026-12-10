@@ -52,7 +52,7 @@ traiding/
 │   └── scripts/
 ├── .codex/
 │   ├── config.toml
-│   └── agents/
+│   └── agents/              # OMX-managed roles when installed locally
 ├── AGENTS.md
 ├── README.md
 ├── compose.yml
@@ -83,7 +83,7 @@ The structure represents the target repository organization. Individual componen
 
 | Path | Description |
 |---|---|
-| `.codex/` | Native Codex configuration and custom agent definitions. |
+| `.codex/` | Native Codex configuration; native roles supplied by installed OMX, no custom project agent catalog. |
 | `.agents/` | OMX integration, reusable skills, project context and setup. |
 | `.agents/skills/` | Native reusable agent skills. |
 | `.agents/scripts/` | One-time OMX setup and read-only OpenSpec handoff. |
@@ -161,7 +161,7 @@ The application is being rebuilt from a clean implementation baseline. Existing 
 
 ## Development
 
-Development uses native OMX coordination and OpenSpec: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
+Development uses OMX Team exclusively with reusable skills and OpenSpec: one approved OpenSpec scope and plan, runnable implementation, proportional verification and independent review, then integration. Product acceptance remains authoritative.
 
 Development tooling installation and configuration are documented separately in [.agents/README.md](.agents/README.md).
 

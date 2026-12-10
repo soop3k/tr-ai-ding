@@ -8,7 +8,7 @@ This file configures development execution only. The product specification is au
 - Change specifications: openspec/.
 - Execution records: execution/<change-id>/; overall progress: execution/<requested-stage>/progress.md.
 - Development integration: .agents/skills/openspec-omx/ and .agents/scripts/openspec-omx.py. OMX setup: .agents/OMX_EXPERIMENT.md.
-- Native configuration: .codex/config.toml and .codex/agents/.
+- Native configuration: .codex/config.toml; OMX-managed roles are supplied by the installed runtime/setup. No repository-maintained custom agent TOMLs. Historical execution records may name retired roles; these are evidence, not live dispatch configuration.
 - Application: backend/, frontend/, infrastructure/, one compose.yml; all application dependencies in Docker. Application scripts may be introduced separately under scripts/ as required by the product specification.
 - Polish UI; English code and engineering docs.
 - Preserve existing orchestration files and user modifications during bootstrap; do not regenerate them.

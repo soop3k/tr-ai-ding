@@ -3,7 +3,7 @@
 ## What changes
 - OMX Team is the sole execution mechanism for substantive work, including a single worker. The leader does not implement or launch native subagents. The former custom workflow, templates, custom validators and planning/orchestration profiles have been removed. Only native OMX coordinates execution; compatibility redirects have no operational logic.
 - OpenSpec and approved product specs remain authoritative. No new planning or approval gates. Keep approved requirements, tests and review.
-- Use the retained technical specialist TOMLs if compatible; OMX setup adds its own native roles. Verify discovery and choose appropriate roles by description. Do not duplicate backend/Python work. Independent owners can request help through the leader.
+- Use only the installed OMX Team roles. The former 34 project-specific specialist TOMLs are retired; keep native OMX-managed roles and native configuration. Specify specialist responsibilities in task handoffs; workers discover and load relevant technology skills. Do not duplicate backend/Python work. Independent owners can request help through the leader.
 - Install full upstream skill folders (including references) rather than hand-written summaries. Codex chooses relevant skills by metadata. React rules are applicable to React/Vite; skip Next.js-only rules.
 
 ## Setup on a separate Linux VPS worktree
@@ -40,6 +40,10 @@ bash .agents/scripts/setup-omx-experiment.sh --restart
 ```
 Restart removes only setup checkpoints, not the checkout, installed files, OpenSpec history or application data. It repeats upstream install/setup operations, which may update their generated files. Use outside a running Codex/OMX session after reviewing local changes. Do not reset or clean the checkout. Concurrent installer runs in the same worktree are rejected.
 
+## Migration from the former custom agent catalog
+
+Apply the framework PR to the intended checkout after preserving and integrating active worker results. Restart the leader session so it loads the current AGENTS.md and integration skill. Git removes only the 34 tracked legacy profile files when integrating this change; no installer action deletes an agent directory. Do not delete `.codex/agents/` wholesale: locally generated OMX roles, unrelated user profiles and global Codex configuration may be present. Review local modifications and stale copies individually; do not reset or discard them. Normal upgrades do not require reinstalling skills or OMX. If native roles are actually missing, inspect the installed version and use its supported project setup after reviewing any generated instruction changes. Recheck that setup has not replaced the project policy. Verify a real Team worker launches, reads the applicable project/skill instructions and returns its result before using the workflow for further implementation. A generic executor with an appropriate specialist handoff is valid; installed skills alone do not prove their use.
+
 ## Skill sources
 - [Vercel agent-skills](https://github.com/vercel-labs/agent-skills): vercel-react-best-practices, vercel-composition-patterns.
 - [wshobson/agents](https://github.com/wshobson/agents): python-code-style, python-type-safety, python-project-structure, python-design-patterns, async-python-patterns, python-testing-patterns, architecture-patterns, typescript-advanced-types.
@@ -67,6 +71,6 @@ Inside a new session, check skill discovery (native /skills if available) and ac
 
 Success: actual agent launches and separate results, appropriate skill selection, executable application changes, independent review, reasonable context/time, no redundant setup loops. Check native status/history and git diff; do not create a custom telemetry/evidence harness. If an agent or skill is unavailable, inspect the real error and installed configuration. A skill catalog does not guarantee automatic invocation or a team split; evaluate actual behavior.
 
-The trial worktree has no live secrets or database by default. Use authorized isolated test services and approved credentials only when needed. The leader alone uses guarded Taskfile Docker commands; never start a second application stack even on different ports. Stop the development stack explicitly before isolated tests, retain volumes, keep Guacamole running. See tasks/README.md. Do not use production data. Compare results with current framework before deciding to adopt. Keep experiment branch separate; no automatic main merge.
+The trial worktree has no live secrets or database by default. Use authorized isolated test services and approved credentials only when needed. The leader alone uses guarded Taskfile Docker commands; never start a second application stack even on different ports. Stop the development stack explicitly before isolated tests, retain volumes, keep Guacamole running. See tasks/README.md. Do not use production data. Keep existing user work and approved MVP scope intact. Framework PR merge and deployment require explicit approval.
 
 Upstream references: https://github.com/Yeachan-Heo/oh-my-codex ; https://github.com/vercel-labs/skills/blob/main/docs/commands.md ; https://github.com/vercel-labs/skills/blob/main/docs/agents.md
