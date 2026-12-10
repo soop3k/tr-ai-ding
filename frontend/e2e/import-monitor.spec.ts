@@ -73,6 +73,12 @@ test.describe("live market import monitor", () => {
     request,
   }) => {
     const accepted = await createImport(page, feed === "sip" ? "sip" : "iex");
+    // The list is the durable re-entry path, not only the POST response's URL.
+    await page.goto("/agents");
+    const historyEntry = page.getByRole("link", { name: accepted.job_id });
+    await expect(historyEntry).toBeVisible();
+    await historyEntry.click();
+    await expect(page).toHaveURL(new RegExp(`/agents\\?job=${accepted.job_id}$`));
     // Delay and drop the first read without replacing any successful API data.
     let releaseRead!: () => void;
     const waitForRead = new Promise<void>((resolve) => {

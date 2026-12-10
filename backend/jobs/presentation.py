@@ -419,8 +419,10 @@ class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
         start, end = attrs.get("from"), attrs.get("to")
         if (start is None) != (end is None):
             raise serializers.ValidationError("Supply both from and to.")
-        if start is not None and end is not None and not 0 < (end - start).total_seconds() <= (
-            timedelta(days=366).total_seconds()
+        if (
+            start is not None
+            and end is not None
+            and not 0 < (end - start).total_seconds() <= (timedelta(days=366).total_seconds())
         ):
             raise serializers.ValidationError("The range must increase and be at most 366 days.")
         return attrs
@@ -473,8 +475,11 @@ class JobListView(ContractAPIView):
                 detail="Invalid or repeated job-history query parameters.",
                 http_status=400,
                 errors=[
-                    {**error, "field": "from" if error["field"] == "from_date" else error["field"],
-                     "message": "Invalid filter or pagination value."}
+                    {
+                        **error,
+                        "field": "from" if error["field"] == "from_date" else error["field"],
+                        "message": "Invalid filter or pagination value.",
+                    }
                     for error in _validation_errors(serializer.errors)
                 ],
             )
@@ -490,10 +495,20 @@ class JobListView(ContractAPIView):
             if parameter in query:
                 queryset = queryset.filter(**{field: query[parameter]})
         queryset = queryset.select_related("market_import__instrument").only(
-            "id", "job_type", "status", "progress", "attempt_count",
-            "created_at", "updated_at", "started_at", "finished_at",
-            "market_import__id", "market_import__job_id", "market_import__status",
-            "market_import__instrument__ticker", "market_import__instrument__exchange",
+            "id",
+            "job_type",
+            "status",
+            "progress",
+            "attempt_count",
+            "created_at",
+            "updated_at",
+            "started_at",
+            "finished_at",
+            "market_import__id",
+            "market_import__job_id",
+            "market_import__status",
+            "market_import__instrument__ticker",
+            "market_import__instrument__exchange",
         )
         paginator = Paginator(queryset, query["page_size"])
         current = paginator.get_page(query["page"])
@@ -503,8 +518,12 @@ class JobListView(ContractAPIView):
             if field in query
         }
         payload = _page_payload(
-            request, current, paginator, [serialize_job_summary(job) for job in current.object_list],
-            filters=filters, max_page=JOB_HISTORY_MAX_PAGE,
+            request,
+            current,
+            paginator,
+            [serialize_job_summary(job) for job in current.object_list],
+            filters=filters,
+            max_page=JOB_HISTORY_MAX_PAGE,
         )
         return Response(payload, headers={"Cache-Control": "no-store"})
 

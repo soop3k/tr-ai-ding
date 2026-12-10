@@ -56,10 +56,16 @@ def test_normalized_daily_candle_uses_exchange_date_and_distinct_feed():
                     "exchange_timezone": "America/New_York",
                     "interval": "1day",
                 },
-                "values": [{
-                    "datetime": "2026-06-02", "open": "100", "high": "104",
-                    "low": "99", "close": "102.50", "volume": "50",
-                }],
+                "values": [
+                    {
+                        "datetime": "2026-06-02",
+                        "open": "100",
+                        "high": "104",
+                        "low": "99",
+                        "close": "102.50",
+                        "volume": "50",
+                    }
+                ],
             },
         )
 
@@ -75,7 +81,11 @@ def test_normalized_daily_candle_uses_exchange_date_and_distinct_feed():
 @pytest.mark.parametrize(
     ("response_status", "body", "error"),
     [
-        (200, {"status": "error", "code": 401, "message": "test-key"}, ProviderErrorCode.AUTHENTICATION_FAILED),
+        (
+            200,
+            {"status": "error", "code": 401, "message": "test-key"},
+            ProviderErrorCode.AUTHENTICATION_FAILED,
+        ),
         (429, {}, ProviderErrorCode.RATE_LIMITED),
         (403, {}, ProviderErrorCode.UNSUPPORTED_CAPABILITY),
         (200, {"status": "ok", "values": "bad"}, ProviderErrorCode.INVALID_PROVIDER_RESPONSE),

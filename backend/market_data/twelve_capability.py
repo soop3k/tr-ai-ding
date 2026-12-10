@@ -5,7 +5,14 @@ from datetime import datetime, timedelta, timezone
 from django.conf import settings
 
 from .models import SourceStatus
-from .provider_port import Adjustment, Feed, Instrument, InstrumentType, Interval, ProviderCapability
+from .provider_port import (
+    Adjustment,
+    Feed,
+    Instrument,
+    InstrumentType,
+    Interval,
+    ProviderCapability,
+)
 from .providers.twelve_data import PROVIDER
 
 PROBE_SYMBOL = "AAPL"
@@ -26,14 +33,24 @@ def _timestamp(value: object) -> datetime:
 def load_twelve_capability(instrument: Instrument) -> tuple[ProviderCapability, ...]:
     if not settings.MARKET_DATA_PROVIDER_CONFIGURED[PROVIDER]:
         return ()
-    evidence = SourceStatus.objects.filter(
-        provider=PROVIDER, market="US", feed=Feed.TWELVE_DATA,
-        status=SourceStatus.Status.UP, checked_at__gte=datetime.now(timezone.utc) - MAX_AGE,
-    ).values_list("capabilities", flat=True).first()
+    evidence = (
+        SourceStatus.objects.filter(
+            provider=PROVIDER,
+            market="US",
+            feed=Feed.TWELVE_DATA,
+            status=SourceStatus.Status.UP,
+            checked_at__gte=datetime.now(timezone.utc) - MAX_AGE,
+        )
+        .values_list("capabilities", flat=True)
+        .first()
+    )
     if not isinstance(evidence, dict) or not evidence:
         return ()
     if (instrument.ticker, instrument.exchange, instrument.currency, instrument.timezone) != (
-        PROBE_SYMBOL, PROBE_MIC, "USD", PROBE_TIMEZONE,
+        PROBE_SYMBOL,
+        PROBE_MIC,
+        "USD",
+        PROBE_TIMEZONE,
     ) or instrument.instrument_type not in {InstrumentType.STOCK, InstrumentType.US_EQUITY}:
         return ()
     try:
@@ -47,16 +64,18 @@ def load_twelve_capability(instrument: Instrument) -> tuple[ProviderCapability, 
             return ()
     except (OverflowError, ValueError):
         return ()
-    return (ProviderCapability(
-        provider=PROVIDER,
-        instrument=instrument,
-        provider_symbol=PROBE_SYMBOL,
-        instruments=(instrument.instrument_type,),
-        intervals=(Interval.DAY,),
-        feeds=(Feed.TWELVE_DATA,),
-        adjustments=(Adjustment.RAW,),
-        coverage_start=start,
-        coverage_end=end,
-        session_opens=session_opens,
-        entitlement="VERIFIED_PROBE_WINDOW",
-    ),)
+    return (
+        ProviderCapability(
+            provider=PROVIDER,
+            instrument=instrument,
+            provider_symbol=PROBE_SYMBOL,
+            instruments=(instrument.instrument_type,),
+            intervals=(Interval.DAY,),
+            feeds=(Feed.TWELVE_DATA,),
+            adjustments=(Adjustment.RAW,),
+            coverage_start=start,
+            coverage_end=end,
+            session_opens=session_opens,
+            entitlement="VERIFIED_PROBE_WINDOW",
+        ),
+    )

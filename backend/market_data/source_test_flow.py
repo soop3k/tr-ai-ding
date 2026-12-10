@@ -77,11 +77,15 @@ def _probe(feed: Feed) -> SourceTestObservation:
         error_code = ProviderErrorCode.DATA_INCOMPATIBLE.value
     else:
         try:
-            adapter = TwelveDataAdapter(api_key=settings.MARKET_DATA_TWELVE_DATA_API_KEY) if provider == "TWELVE_DATA" else AlpacaStockHistoricalAdapter(
-                api_key=settings.MARKET_DATA_ALPACA_API_KEY,
-                api_secret=settings.MARKET_DATA_ALPACA_API_SECRET,
-                feed=feed,
-                max_pages=1,
+            adapter = (
+                TwelveDataAdapter(api_key=settings.MARKET_DATA_TWELVE_DATA_API_KEY)
+                if provider == "TWELVE_DATA"
+                else AlpacaStockHistoricalAdapter(
+                    api_key=settings.MARKET_DATA_ALPACA_API_KEY,
+                    api_secret=settings.MARKET_DATA_ALPACA_API_SECRET,
+                    feed=feed,
+                    max_pages=1,
+                )
             )
             request = DataRequest(
                 Instrument(PROBE_SYMBOL, PROBE_MIC, InstrumentType.STOCK),
@@ -101,7 +105,9 @@ def _probe(feed: Feed) -> SourceTestObservation:
                 or provenance.provider_symbol != PROBE_SYMBOL
                 or provenance.feed != feed
                 or provenance.adjustment != Adjustment.RAW
-                or any(not request.start <= value.open_time < request.end for value in result.candles)
+                or any(
+                    not request.start <= value.open_time < request.end for value in result.candles
+                )
             ):
                 error_code = ProviderErrorCode.INVALID_PROVIDER_RESPONSE.value
             elif provider == "TWELVE_DATA":
@@ -114,7 +120,10 @@ def _probe(feed: Feed) -> SourceTestObservation:
             error_code = "FLOW_STEP_FAILED"
 
     return SourceTestObservation(
-        feed, datetime.now(timezone.utc), int((monotonic() - started) * 1000), error_code,
+        feed,
+        datetime.now(timezone.utc),
+        int((monotonic() - started) * 1000),
+        error_code,
         provider=provider,
         coverage_start=start if observed else None,
         coverage_end=end if observed else None,

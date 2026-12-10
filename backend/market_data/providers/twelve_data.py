@@ -42,10 +42,14 @@ def _error(code: ProviderErrorCode) -> ProviderError:
 
 def _mapped_error(code: int) -> ProviderError:
     return _error(
-        ProviderErrorCode.AUTHENTICATION_FAILED if code == 401
-        else ProviderErrorCode.RATE_LIMITED if code == 429
-        else ProviderErrorCode.UNSUPPORTED_CAPABILITY if code in {400, 403, 404, 414}
-        else ProviderErrorCode.PROVIDER_UNAVAILABLE if code >= 500 or 300 <= code < 400
+        ProviderErrorCode.AUTHENTICATION_FAILED
+        if code == 401
+        else ProviderErrorCode.RATE_LIMITED
+        if code == 429
+        else ProviderErrorCode.UNSUPPORTED_CAPABILITY
+        if code in {400, 403, 404, 414}
+        else ProviderErrorCode.PROVIDER_UNAVAILABLE
+        if code >= 500 or 300 <= code < 400
         else ProviderErrorCode.INVALID_PROVIDER_RESPONSE
     )
 
@@ -95,26 +99,31 @@ class TwelveDataAdapter:
         # Include the partial boundary date then apply the exact UTC half-open
         # interval locally. The supported daily window is at most 366 days.
         outputsize = min(368, request.limit + 2)
-        payload = self._fetch({
-            "symbol": request.instrument.ticker,
-            "mic_code": mic,
-            "interval": interval,
-            "start_date": request.start.astimezone(exchange_zone).date().isoformat(),
-            "end_date": request.end.astimezone(exchange_zone).date().isoformat(),
-            "order": "asc",
-            "outputsize": str(outputsize),
-            "adjust": "none",
-        })
+        payload = self._fetch(
+            {
+                "symbol": request.instrument.ticker,
+                "mic_code": mic,
+                "interval": interval,
+                "start_date": request.start.astimezone(exchange_zone).date().isoformat(),
+                "end_date": request.end.astimezone(exchange_zone).date().isoformat(),
+                "order": "asc",
+                "outputsize": str(outputsize),
+                "adjust": "none",
+            }
+        )
         meta = payload.get("meta")
         if not isinstance(meta, dict):
             raise _error(ProviderErrorCode.INVALID_PROVIDER_RESPONSE)
-        if any(meta.get(field) != expected for field, expected in {
-            "symbol": request.instrument.ticker,
-            "mic_code": mic,
-            "currency": request.instrument.currency,
-            "exchange_timezone": request.instrument.timezone,
-            "interval": interval,
-        }.items()):
+        if any(
+            meta.get(field) != expected
+            for field, expected in {
+                "symbol": request.instrument.ticker,
+                "mic_code": mic,
+                "currency": request.instrument.currency,
+                "exchange_timezone": request.instrument.timezone,
+                "interval": interval,
+            }.items()
+        ):
             raise _error(ProviderErrorCode.DATA_INCOMPATIBLE)
 
         rows = payload.get("values")
@@ -131,7 +140,7 @@ class TwelveDataAdapter:
                 raise _error(ProviderErrorCode.INVALID_PROVIDER_RESPONSE)
             by_open[candle.open_time] = candle
         return ProviderResult(
-            candles=tuple(by_open[key] for key in sorted(by_open)[:request.limit]),
+            candles=tuple(by_open[key] for key in sorted(by_open)[: request.limit]),
             provenance=ProviderProvenance(
                 provider=self.name,
                 provider_symbol=request.instrument.ticker,
@@ -145,17 +154,23 @@ class TwelveDataAdapter:
 
     def _fetch(self, params: dict[str, str]) -> dict[str, Any]:
         try:
-            with httpx.Client(
-                transport=self._transport,
-                timeout=httpx.Timeout(5),
-                follow_redirects=False,
-                trust_env=False,
-            ) as client, client.stream(
-                "GET",
-                _ENDPOINT,
-                params=params,
-                headers={"Authorization": f"apikey {self._api_key}", "Accept": "application/json"},
-            ) as response:
+            with (
+                httpx.Client(
+                    transport=self._transport,
+                    timeout=httpx.Timeout(5),
+                    follow_redirects=False,
+                    trust_env=False,
+                ) as client,
+                client.stream(
+                    "GET",
+                    _ENDPOINT,
+                    params=params,
+                    headers={
+                        "Authorization": f"apikey {self._api_key}",
+                        "Accept": "application/json",
+                    },
+                ) as response,
+            ):
                 if response.status_code != 200:
                     raise _mapped_error(response.status_code)
                 raw = bytearray()
@@ -202,8 +217,15 @@ def _normalize(row: object, zone: ZoneInfo, fetched_at: datetime) -> Candle:
         end = datetime.combine(session_date + timedelta(days=1), time.min, tzinfo=zone).astimezone(
             timezone.utc
         )
-        opening, high, low, close = (_decimal(row[key], 14, 10) for key in ("open", "high", "low", "close"))
-        if low <= 0 or low > min(opening, close) or high < max(opening, close) or start > fetched_at:
+        opening, high, low, close = (
+            _decimal(row[key], 14, 10) for key in ("open", "high", "low", "close")
+        )
+        if (
+            low <= 0
+            or low > min(opening, close)
+            or high < max(opening, close)
+            or start > fetched_at
+        ):
             raise ValueError
         volume = None if row.get("volume") is None else _decimal(row["volume"], 26, 4)
     except (InvalidOperation, KeyError, OverflowError, TypeError, ValueError):
@@ -211,7 +233,13 @@ def _normalize(row: object, zone: ZoneInfo, fetched_at: datetime) -> Candle:
     # The date label is not an authoritative exchange schedule. Use a
     # conservative day boundary until verified session metadata is available.
     return Candle(
-        start, end, opening, high, low, close, volume,
+        start,
+        end,
+        opening,
+        high,
+        low,
+        close,
+        volume,
         is_closed=end <= fetched_at,
         quality_flags=("DELAYED", "SESSION_UNKNOWN"),
     )

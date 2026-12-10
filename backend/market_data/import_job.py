@@ -88,19 +88,24 @@ def persist_fetched_import(job_id: UUID, fetched: FetchedMarketImport) -> dict[s
     provenance = result.provenance
     summary = service.upsert_candles(run.instrument, run.interval, result)
     quality = sorted({flag for candle in candles for flag in candle.quality_flags})
+    if fetched.missing_count:
+        quality = sorted({*quality, "MISSING_BARS", "PARTIAL_RANGE"})
     observations = {"request_count": result.request_count, "quality_flags": quality}
     ImportRun.objects.filter(pk=run.pk).update(
         provider_symbol=provenance.provider_symbol,
-        providers=["ALPACA"],
+        providers=[provenance.provider.upper()],
+        fallback_decisions=fetched.route.get("fallback_decisions", []),
         request_observations=observations,
     )
     service.finalize_import_run(
         run,
         inserted=summary.inserted,
         updated=summary.updated,
+        missing=fetched.missing_count,
         actual_from=min((candle.open_time for candle in candles), default=None),
         actual_to=max((candle.close_time for candle in candles), default=None),
         selected_route=fetched.route,
+        issues=["verified session bars are missing"] if fetched.missing_count else [],
     )
     return {
         "import_id": str(run.pk),

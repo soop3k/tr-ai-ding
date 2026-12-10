@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { ImportJobMonitor } from "./ImportJobMonitor";
+import { ImportHistory } from "./ImportHistory";
 
 const first = "00000000-0000-4000-8000-000000000001";
 const second = "00000000-0000-4000-8000-000000000002";
@@ -35,12 +35,10 @@ it("loads saved imports and keeps the selected status filter when paging", async
     });
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(<ImportJobMonitor jobId={null} />);
+  render(<ImportHistory />);
   expect(screen.getByText("Ładowanie historii importów…")).toBeTruthy();
-  expect(await screen.findByRole("link", { name: first })).toHaveAttribute(
-    "href",
-    `/agents?job=${first}`,
-  );
+  expect((await screen.findByRole("link", { name: first })).getAttribute("href"))
+    .toBe(`/agents?job=${first}`);
   fireEvent.change(screen.getByLabelText("Status"), {
     target: { value: "COMPLETED" },
   });
@@ -48,10 +46,8 @@ it("loads saved imports and keeps the selected status filter when paging", async
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   await screen.findByRole("link", { name: first });
   fireEvent.click(screen.getByRole("button", { name: "Następna" }));
-  expect(await screen.findByRole("link", { name: second })).toHaveAttribute(
-    "href",
-    `/agents?job=${second}`,
-  );
+  expect((await screen.findByRole("link", { name: second })).getAttribute("href"))
+    .toBe(`/agents?job=${second}`);
   expect(fetchMock.mock.calls[2][0]).toContain("status=COMPLETED");
 });
 
@@ -63,8 +59,8 @@ it("shows a recoverable read error and distinguishes an empty successful list", 
       response({ count: 0, next: null, previous: null, results: [] }),
     );
   vi.stubGlobal("fetch", fetchMock);
-  render(<ImportJobMonitor jobId={null} />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
+  render(<ImportHistory />);
+  expect((await screen.findByRole("alert")).textContent).toContain(
     "Nie można pobrać historii importów.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Ponów odczyt" }));

@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Deliver the MVP-1C technical-analysis slice end to end using existing
+  provider, job, and UI boundaries.

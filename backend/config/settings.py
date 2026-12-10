@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "jobs",
     "market_data",
+    "technical_analysis",
 ]
 TEMPLATES: list[dict[str, object]] = []
 WSGI_APPLICATION = "config.wsgi.application"

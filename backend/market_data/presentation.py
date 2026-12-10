@@ -63,7 +63,8 @@ def _source(provider: str) -> dict[str, Any]:
             intervals=list(Interval) if provider == "ALPACA" else [],
             adjustments=(
                 [Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL]
-                if provider == "ALPACA" else []
+                if provider == "ALPACA"
+                else []
             ),
             checked_at=_iso(checked_at),
             stale=checked_at is not None
@@ -139,7 +140,9 @@ class SourceTestView(ContractAPIView):
             try:
                 accepted = accept_source_test(
                     provider=provider,
-                    feed=settings.MARKET_DATA_ALPACA_FEED if provider == "ALPACA" else Feed.TWELVE_DATA.value,
+                    feed=settings.MARKET_DATA_ALPACA_FEED
+                    if provider == "ALPACA"
+                    else Feed.TWELVE_DATA.value,
                     configured=settings.MARKET_DATA_PROVIDER_CONFIGURED[provider],
                     idempotency_key=key,
                 )
@@ -182,7 +185,9 @@ class SourceTestView(ContractAPIView):
 
 
 # Only internal codes are public; provider messages and arbitrary JSON are not.
-_QUALITY_CODES = frozenset({"DELAYED", "STALE", "PARTIAL_RANGE", "MISSING_BARS", "SESSION_UNKNOWN", "OPEN_CANDLE"})
+_QUALITY_CODES = frozenset(
+    {"DELAYED", "STALE", "PARTIAL_RANGE", "MISSING_BARS", "SESSION_UNKNOWN", "OPEN_CANDLE"}
+)
 _ERROR_CODES = frozenset(ProviderErrorCode) | {
     "IMPORT_FAILED",
     "IMPORT_TIMEOUT",
