@@ -5,10 +5,11 @@ context: |
   Do not introduce stricter derived digest requirements or validators.
   Keep standard builds, dependency locks and security checks.
   Product requirements and approved decisions in specification/ are authoritative.
-  Use .agents/skills/openspec-omx/SKILL.md for implementation/resume; do not create a parallel plan.
-  Use actual OMX Team workers for all substantive tasks, including one-worker bundles; no native subagent fallback.
-  The leader coordinates, integrates worker-authored changes, runs guarded verification and records verified completion in tasks.md; no direct application edits.
-  Use installed OMX Team roles, specialist task handoffs and dynamically selected skills; no custom project agent catalog.
+  Use .agents/skills/openspec-omx/SKILL.md for planning handoff, implementation and resume.
+  Materialize reviewed native OMX interview/plan outputs in OpenSpec; do not run a parallel discovery or planning workflow.
+  OpenSpec owns durable approved change requirements; native OMX owns execution. Use actual Team workers for implementation, including one-worker bundles.
+  The leader coordinates, reconciles planning artifacts, integrates worker-authored changes, runs guarded verification and records verified completion in tasks.md; no direct application edits.
+  Use native OMX roles and dynamically selected skills; no custom project agent catalog.
   Follow root AGENTS.md for local checkpoints and PR publication after final MVP acceptance.
 
 # Project context (optional)
