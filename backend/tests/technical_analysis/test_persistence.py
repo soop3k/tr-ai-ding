@@ -116,7 +116,10 @@ def test_job_cleanup_skips_analysis_links_without_starving_eligible_jobs():
     assert not Job.objects.filter(pk=eligible.pk).exists()
     assert Job.objects.filter(pk=protected.pk).exists()
     assert AnalysisRun.objects.filter(pk=run.pk, job=protected, input_snapshot=snapshot).exists()
-    assert AnalysisSnapshot.objects.filter(pk=snapshot.pk, content_hash=snapshot.content_hash).exists()
+    assert AnalysisSnapshot.objects.filter(
+        pk=snapshot.pk,
+        content_hash=snapshot.content_hash,
+    ).exists()
     assert TechnicalAnalysisResult.objects.filter(pk=result.pk, snapshot=snapshot).exists()
 
 
