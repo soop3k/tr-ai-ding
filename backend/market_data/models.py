@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from django.db import models
 
@@ -34,7 +35,7 @@ class Instrument(models.Model):
             models.Index(fields=("ticker", "exchange"), name="market_inst_search"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.ticker = self.ticker.strip().upper()
         self.exchange = self.exchange.strip().upper()
         self.currency = self.currency.strip().upper()
@@ -78,7 +79,7 @@ class ProviderMapping(models.Model):
             models.Index(fields=("instrument", "provider"), name="market_mapping_lookup"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.provider_symbol = self.provider_symbol.strip().upper()
         self.venue = self.venue.strip().upper()
@@ -120,7 +121,7 @@ class SourceStatus(models.Model):
             models.Index(fields=("provider", "market", "feed"), name="market_source_lookup"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.market = self.market.strip().upper()
         self.feed = self.feed.strip().lower()
@@ -159,7 +160,7 @@ class ProviderCapability(models.Model):
             ),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.market = self.market.strip().upper()
         self.data_type = self.data_type.strip().upper()
@@ -211,7 +212,7 @@ class Candle(models.Model):
             ),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.currency = self.currency.strip().upper()
         self.provider = self.provider.strip().upper()
         self.provider_symbol = self.provider_symbol.strip().upper()
@@ -260,7 +261,7 @@ class ImportRun(models.Model):
             models.Index(fields=("status", "-created_at"), name="market_import_status"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         if self.provider_symbol:
             self.provider_symbol = self.provider_symbol.strip().upper()

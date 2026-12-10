@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable
+from typing import Iterable, TypedDict, Unpack
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -21,6 +21,7 @@ from .provider_port import (
     DataRequest,
     MarketDataProvider,
     ProviderCapability,
+    ProviderErrorCode,
     ProviderResult,
     validate_capability,
 )
@@ -205,15 +206,11 @@ class MarketDataService:
         return locked
 
 
-def _unsupported_capability_code():
-    from .provider_port import ProviderErrorCode
-
+def _unsupported_capability_code() -> ProviderErrorCode:
     return ProviderErrorCode.UNSUPPORTED_CAPABILITY
 
 
-def _data_incompatible_code():
-    from .provider_port import ProviderErrorCode
-
+def _data_incompatible_code() -> ProviderErrorCode:
     return ProviderErrorCode.DATA_INCOMPATIBLE
 
 
@@ -241,6 +238,17 @@ def upsert_candles(
     return MarketDataService().upsert_candles(instrument, interval, result)
 
 
-def finalize_import_run(run: ImportRun, **kwargs: object) -> ImportRun:
+class _FinalizeImportRunKwargs(TypedDict, total=False):
+    inserted: int
+    updated: int
+    missing: int
+    actual_from: datetime | None
+    actual_to: datetime | None
+    status: str
+    issues: list[str] | None
+    selected_route: dict[str, object] | None
+
+
+def finalize_import_run(run: ImportRun, **kwargs: Unpack[_FinalizeImportRunKwargs]) -> ImportRun:
     """Finalize an import run with the same idempotency guarantees as the service."""
     return MarketDataService().finalize_import_run(run, **kwargs)

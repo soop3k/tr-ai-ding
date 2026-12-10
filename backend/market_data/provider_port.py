@@ -6,6 +6,7 @@ need to know about an SDK's request/response classes or exception hierarchy.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -95,7 +96,7 @@ class Instrument:
     def __hash__(self) -> int:
         return hash(tuple(self))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         yield self.ticker
         yield self.exchange
         yield self.instrument_type
