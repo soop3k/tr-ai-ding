@@ -30,8 +30,11 @@ async function chooseInstrumentAndSma(
   await page.getByRole("radio", { name: new RegExp(`^${ticker} ·`) }).check();
   await page.getByRole("button", { name: "Zarejestruj instrument" }).click();
   await expect(page.getByText(`Zarejestrowano ${ticker}.`, { exact: true })).toBeVisible();
-  await page.getByLabel("Interwał", { exact: true }).selectOption("1D");
-  await page.getByLabel("Liczba dni").fill(String(historyDays));
+  const range = page.getByRole("group", { name: "Zakres danych" });
+  await range.getByRole("combobox").selectOption("1D");
+  await range
+    .getByRole("spinbutton", { name: "Liczba dni" })
+    .fill(String(historyDays));
   const controls = page.getByRole("group", { name: "Wskaźniki i parametry" });
   for (const indicator of await controls.getByRole("checkbox", { name: /^(?!SMA\b)/ }).all()) {
     await indicator.uncheck();
