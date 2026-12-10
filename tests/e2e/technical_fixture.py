@@ -2,7 +2,6 @@
 
 import os
 from datetime import timedelta
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import django
@@ -96,11 +95,11 @@ def main() -> None:
 
     _seed()
     catalog = AlpacaAssetsAdapter("e2e", "e2e", transport=httpx.MockTransport(_assets_response))
-    # Only instrument discovery and registration may use this Assets transport.
-    # Source settings and market import still see the actual unconfigured provider.
-    instrument_settings = SimpleNamespace(MARKET_DATA_PROVIDER_CONFIGURED={"ALPACA": True})
+    # Only the vendor transport is simulated. The actual views and ORM are unchanged.
     with (
-        patch.object(instrument_views, "settings", instrument_settings),
+        patch.object(
+            settings, "MARKET_DATA_PROVIDER_CONFIGURED", {"ALPACA": True, "TWELVE_DATA": False}
+        ),
         patch.object(instrument_views, "_asset_catalog", return_value=catalog),
     ):
         call_command("runserver", "0.0.0.0:8000", use_reloader=False)
