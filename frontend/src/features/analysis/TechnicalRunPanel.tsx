@@ -45,6 +45,13 @@ function indicatorLabel(key: string) {
   return key.replace(/^(sma|ema)_(\d+)$/, "$1$2").toUpperCase();
 }
 
+function resultIndicatorLabel(key: string, period: number | undefined) {
+  const preset = /^(sma|ema)_\d+$/.exec(key);
+  return preset
+    ? `${preset[1]}${period ?? ""}`.toUpperCase()
+    : indicatorLabel(key);
+}
+
 function Scalar({ value }: { value: unknown }) {
   if (value === null || value === undefined) return <>—</>;
   if (
@@ -515,7 +522,7 @@ export function TechnicalRunPanel() {
             run.results.map((item) => (
               <article className="technical-result" key={item.indicator}>
                 <h4>
-                  {indicatorLabel(item.indicator)}{" "}
+                  {resultIndicatorLabel(item.indicator, item.parameters.period)}{" "}
                   <span className="muted">
                     ·{" "}
                     {item.status === "available"
@@ -531,7 +538,11 @@ export function TechnicalRunPanel() {
                   <div className="table-wrap">
                     <table>
                       <caption className="sr-only">
-                        Wartości {item.indicator}
+                        Wartości{" "}
+                        {resultIndicatorLabel(
+                          item.indicator,
+                          item.parameters.period,
+                        ).toLowerCase()}
                       </caption>
                       <thead>
                         <tr>
