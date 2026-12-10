@@ -102,7 +102,9 @@ export function ImportHistory() {
             type="date"
             value={draft.from}
             max="9999-12-30"
-            onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+            onChange={(event) =>
+              setDraft({ ...draft, from: event.target.value })
+            }
           />
         </label>
         <label>
@@ -119,7 +121,9 @@ export function ImportHistory() {
         </button>
       </form>
       {invalidRange && (
-        <p role="alert">Podaj oba dni w poprawnej kolejności (maks. 366 dni).</p>
+        <p role="alert">
+          Podaj oba dni w poprawnej kolejności (maks. 366 dni).
+        </p>
       )}
       {!current && <p role="status">Ładowanie historii importów…</p>}
       {current?.kind === "error" && (
@@ -163,7 +167,9 @@ export function ImportHistory() {
                         ? `${job.instrument.ticker} · ${job.instrument.exchange}`
                         : "—"}
                     </td>
-                    <td><StatusBadge status={job.status} /></td>
+                    <td>
+                      <StatusBadge status={job.status} />
+                    </td>
                     <td>{job.progress}%</td>
                     <td>{date(job.created_at)}</td>
                   </tr>
@@ -172,13 +178,23 @@ export function ImportHistory() {
             </table>
           </div>
           <div className="pagination">
-            <span>Strona {request.page} · {page.count} zadań</span>
-            <button type="button" className="secondary-action" disabled={!page.previous}
-              onClick={() => setRequest({ ...request, page: request.page - 1 })}>
+            <span>
+              Strona {request.page} · {page.count} zadań
+            </span>
+            <button
+              type="button"
+              className="secondary-action"
+              disabled={!page.previous}
+              onClick={() => setRequest({ ...request, page: request.page - 1 })}
+            >
               Poprzednia
             </button>
-            <button type="button" className="secondary-action" disabled={!page.next}
-              onClick={() => setRequest({ ...request, page: request.page + 1 })}>
+            <button
+              type="button"
+              className="secondary-action"
+              disabled={!page.next}
+              onClick={() => setRequest({ ...request, page: request.page + 1 })}
+            >
               Następna
             </button>
           </div>

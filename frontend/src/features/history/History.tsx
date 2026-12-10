@@ -160,7 +160,8 @@ export function History({
   };
   const retry = async () => {
     if (
-      !selected || !("generation" in selected) ||
+      !selected ||
+      !("generation" in selected) ||
       retrying ||
       !window.confirm("Ponowić to zadanie diagnostyczne?")
     )
@@ -400,10 +401,15 @@ export function History({
               </dd>
               <dt>Generacja / próby</dt>
               <dd>
-                {"generation" in selected ? selected.generation : "—"} / {selected.attempt_count ?? "—"}
+                {"generation" in selected ? selected.generation : "—"} /{" "}
+                {selected.attempt_count ?? "—"}
               </dd>
               <dt>Aktualny krok</dt>
-              <dd>{"current_step" in selected ? selected.current_step ?? "—" : "—"}</dd>
+              <dd>
+                {"current_step" in selected
+                  ? (selected.current_step ?? "—")
+                  : "—"}
+              </dd>
               <dt>Utworzono / zmieniono</dt>
               <dd>
                 {date(selected.created_at)} / {date(selected.updated_at)}
@@ -415,17 +421,18 @@ export function History({
                 <p>{selected.error_message}</p>
               </div>
             )}
-            {"generation" in selected && (selected.status === "FAILED" ||
-              selected.status === "INTERRUPTED") && (
-              <button
-                className="primary-action"
-                type="button"
-                onClick={() => void retry()}
-                disabled={retrying}
-              >
-                {retrying ? "Ponawianie…" : "Ponów zadanie"}
-              </button>
-            )}
+            {"generation" in selected &&
+              (selected.status === "FAILED" ||
+                selected.status === "INTERRUPTED") && (
+                <button
+                  className="primary-action"
+                  type="button"
+                  onClick={() => void retry()}
+                  disabled={retrying}
+                >
+                  {retrying ? "Ponawianie…" : "Ponów zadanie"}
+                </button>
+              )}
             <h3>Historia prób</h3>
             {attempts.length === 0 ? (
               <p className="muted">Brak danych prób.</p>

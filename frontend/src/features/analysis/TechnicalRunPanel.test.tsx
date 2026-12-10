@@ -1,10 +1,21 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TechnicalRunPanel } from "./TechnicalRunPanel";
 
 vi.mock("../sources/InstrumentPicker", () => ({
   InstrumentPicker: ({ onRegister }: { onRegister: (id: string) => void }) => (
-    <button type="button" onClick={() => onRegister("00000000-0000-4000-8000-000000000001")}>Wybierz MSFT</button>
+    <button
+      type="button"
+      onClick={() => onRegister("00000000-0000-4000-8000-000000000001")}
+    >
+      Wybierz MSFT
+    </button>
   ),
 }));
 
@@ -12,48 +23,143 @@ const instrumentId = "00000000-0000-4000-8000-000000000001";
 const jobId = "00000000-0000-4000-8000-000000000002";
 const runId = "00000000-0000-4000-8000-000000000003";
 function response(value: unknown, status = 200) {
-  return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 const config = {
   config_version: "1",
   defaults: { interval: "1D", history_days: 90 },
-  indicators: { sma: { algorithm_version: "sma-1", defaults: { period: 20 }, parameters: { period: { minimum: 2, maximum: 200 } }, unit: "price" } },
+  indicators: {
+    sma: {
+      algorithm_version: "sma-1",
+      defaults: { period: 20 },
+      parameters: { period: { minimum: 2, maximum: 200 } },
+      unit: "price",
+    },
+  },
 };
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 it("submits bounded technical configuration and renders asynchronous insufficient-data result with snapshot evidence", async () => {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    if (url.endsWith("/analysis/configuration")) return response(config);
-    if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
-    if (url.endsWith("/analysis/technical-runs")) {
-      const body = JSON.parse(String(init?.body));
-      expect(body).toMatchObject({ instrument_id: instrumentId, interval: "1D", history_days: 90, indicators: { sma: { period: 20 } } });
-      return response({ job_id: jobId, generation: 1, status: "PENDING", status_url: `/api/v1/system/jobs/${jobId}` }, 202);
-    }
-    if (url.endsWith(`/system/jobs/${jobId}`)) return response({ id: jobId, job_type: "TECHNICAL_ANALYSIS", status: "COMPLETED", progress: 100, current_step: null, error_code: null, error_message: null, result: { analysis_run_id: runId } });
-    if (url.endsWith(`/analysis/runs/${runId}`)) return response({ id: runId, job_id: jobId, status: "INSUFFICIENT_DATA", snapshot_id: "00000000-0000-4000-8000-000000000004", effective_config: { interval: "1D", indicators: { sma: { period: 20 } } }, created_at: "2026-12-10T00:00:00Z", finished_at: "2026-12-10T00:01:00Z", results: [{ indicator: "sma", algorithm_version: "sma-1", parameters: { period: 20 }, status: "insufficient_data", unit: "price", values: [], evidence_refs: [{ snapshot_id: "00000000-0000-4000-8000-000000000004", content_hash: "abc" }] }] });
-    if (url.includes(`/analysis/runs/${runId}/snapshot`)) return response({ id: "00000000-0000-4000-8000-000000000004", content_hash: "abc", instrument_id: instrumentId, interval: "1D", candles: [], offset: 0, limit: 1, total: 0, provenance: { closed_only: true }, indicators: { sma: { period: 20 } }, algorithm_versions: { sma: "sma-1" }, config_version: "1" });
-    throw new Error(`Unexpected request: ${url}`);
-  });
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/analysis/configuration")) return response(config);
+      if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
+      if (url.endsWith("/analysis/technical-runs")) {
+        const body = JSON.parse(String(init?.body));
+        expect(body).toMatchObject({
+          instrument_id: instrumentId,
+          interval: "1D",
+          history_days: 90,
+          indicators: { sma: { period: 20 } },
+        });
+        return response(
+          {
+            job_id: jobId,
+            generation: 1,
+            status: "PENDING",
+            status_url: `/api/v1/system/jobs/${jobId}`,
+          },
+          202,
+        );
+      }
+      if (url.endsWith(`/system/jobs/${jobId}`))
+        return response({
+          id: jobId,
+          job_type: "TECHNICAL_ANALYSIS",
+          status: "COMPLETED",
+          progress: 100,
+          current_step: null,
+          error_code: null,
+          error_message: null,
+          result: { analysis_run_id: runId },
+        });
+      if (url.endsWith(`/analysis/runs/${runId}`))
+        return response({
+          id: runId,
+          job_id: jobId,
+          status: "INSUFFICIENT_DATA",
+          snapshot_id: "00000000-0000-4000-8000-000000000004",
+          effective_config: {
+            interval: "1D",
+            indicators: { sma: { period: 20 } },
+          },
+          created_at: "2026-12-10T00:00:00Z",
+          finished_at: "2026-12-10T00:01:00Z",
+          results: [
+            {
+              indicator: "sma",
+              algorithm_version: "sma-1",
+              parameters: { period: 20 },
+              status: "insufficient_data",
+              unit: "price",
+              values: [],
+              evidence_refs: [
+                {
+                  snapshot_id: "00000000-0000-4000-8000-000000000004",
+                  content_hash: "abc",
+                },
+              ],
+            },
+          ],
+        });
+      if (url.includes(`/analysis/runs/${runId}/snapshot`))
+        return response({
+          id: "00000000-0000-4000-8000-000000000004",
+          content_hash: "abc",
+          instrument_id: instrumentId,
+          interval: "1D",
+          candles: [],
+          offset: 0,
+          limit: 1,
+          total: 0,
+          provenance: { closed_only: true },
+          indicators: { sma: { period: 20 } },
+          algorithm_versions: { sma: "sma-1" },
+          config_version: "1",
+        });
+      throw new Error(`Unexpected request: ${url}`);
+    },
+  );
   vi.stubGlobal("fetch", fetchMock);
   render(<TechnicalRunPanel />);
   await screen.findByText(/SMA/);
   fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
   fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
-  expect(await screen.findByText(/Za mało danych dla co najmniej jednego wskaźnika/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: /Otwórz dane wejściowe/ }).getAttribute("href")).toBe(`/api/v1/analysis/runs/${runId}/snapshot`);
-  expect(screen.getByText(/Brak wymaganej liczby poprawnych obserwacji/)).toBeTruthy();
+  expect(
+    await screen.findByText(/Za mało danych dla co najmniej jednego wskaźnika/),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: /Otwórz dane wejściowe/ })
+      .getAttribute("href"),
+  ).toBe(`/api/v1/analysis/runs/${runId}/snapshot`);
+  expect(
+    screen.getByText(/Brak wymaganej liczby poprawnych obserwacji/),
+  ).toBeTruthy();
   expect(fetchMock).toHaveBeenCalled();
 });
 
 it("shows a recoverable configuration error and retries the actual endpoint", async () => {
-  const fetchMock = vi.fn().mockResolvedValueOnce(response({}, 503)).mockResolvedValueOnce(response(config));
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(response({}, 503))
+    .mockResolvedValueOnce(response(config));
   vi.stubGlobal("fetch", fetchMock);
   render(<TechnicalRunPanel />);
   expect(await screen.findByRole("alert")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Ponów odczyt" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Uruchom analizę" })).toBeTruthy());
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Uruchom analizę" }),
+    ).toBeTruthy(),
+  );
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });

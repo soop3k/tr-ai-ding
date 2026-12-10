@@ -37,8 +37,9 @@ it("loads saved imports and keeps the selected status filter when paging", async
   vi.stubGlobal("fetch", fetchMock);
   render(<ImportHistory />);
   expect(screen.getByText("Ładowanie historii importów…")).toBeTruthy();
-  expect((await screen.findByRole("link", { name: first })).getAttribute("href"))
-    .toBe(`/agents?job=${first}`);
+  expect(
+    (await screen.findByRole("link", { name: first })).getAttribute("href"),
+  ).toBe(`/agents?job=${first}`);
   fireEvent.change(screen.getByLabelText("Status"), {
     target: { value: "COMPLETED" },
   });
@@ -46,8 +47,9 @@ it("loads saved imports and keeps the selected status filter when paging", async
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   await screen.findByRole("link", { name: first });
   fireEvent.click(screen.getByRole("button", { name: "Następna" }));
-  expect((await screen.findByRole("link", { name: second })).getAttribute("href"))
-    .toBe(`/agents?job=${second}`);
+  expect(
+    (await screen.findByRole("link", { name: second })).getAttribute("href"),
+  ).toBe(`/agents?job=${second}`);
   expect(fetchMock.mock.calls[2][0]).toContain("status=COMPLETED");
 });
 

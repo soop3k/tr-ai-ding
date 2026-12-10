@@ -32,15 +32,22 @@ async function runWithResult(result: unknown) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      if (url === "/api/v1/system/csrf") return respond({ csrf_token: "token" });
+      if (url === "/api/v1/system/csrf")
+        return respond({ csrf_token: "token" });
       if (url === "/api/v1/system/diagnostics/jobs")
-        return respond({ job_id: job({}).id, status: "COMPLETED", status_url: jobUrl });
+        return respond({
+          job_id: job({}).id,
+          status: "COMPLETED",
+          status_url: jobUrl,
+        });
       if (url === jobUrl) return respond(job(result));
       throw new Error(`Unexpected request: ${url}`);
     }),
   );
   render(<DiagnosticPanel refresh={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: "Run communication test" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Run communication test" }),
+  );
 }
 
 it("continues to show the checksum for diagnostic results", async () => {

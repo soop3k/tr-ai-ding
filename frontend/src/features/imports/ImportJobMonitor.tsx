@@ -287,7 +287,9 @@ export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
         </>
       ) : UUID.test(jobId) ? (
         <>
-          <a className="text-link" href="/agents">Wróć do historii importów</a>
+          <a className="text-link" href="/agents">
+            Wróć do historii importów
+          </a>
           <JobProgress key={jobId.toLowerCase()} jobId={jobId.toLowerCase()} />
         </>
       ) : (
