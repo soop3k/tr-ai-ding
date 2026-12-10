@@ -239,7 +239,6 @@ export function TechnicalRunPanel() {
   }
 
   const busy = submitting || Boolean(job && ACTIVE.has(job.status));
-  const maxInputCandles = configuration?.max_input_candles;
   return (
     <section
       className="diagnostic-panel"
@@ -320,13 +319,6 @@ export function TechnicalRunPanel() {
             Wykorzystywane są dostępne zamknięte świece. Braki w danych nie są
             uzupełniane; konfiguracja: {configuration?.config_version ?? "—"}.
           </p>
-          {maxInputCandles !== undefined && (
-            <p className="muted">
-              Limit analizy: {maxInputCandles.toLocaleString("pl-PL")}{" "}
-              zamkniętych świec. Przy większej liczbie świec wybierz krótszy
-              zakres danych.
-            </p>
-          )}
         </fieldset>
         <fieldset
           className="indicator-controls"
@@ -353,7 +345,7 @@ export function TechnicalRunPanel() {
                         })
                       }
                     />{" "}
-                    {indicatorLabel(name)}{" "}
+                    {name.toUpperCase()}{" "}
                     <span className="muted">
                       ({spec.unit}; algorytm {spec.algorithm_version})
                     </span>
@@ -424,10 +416,7 @@ export function TechnicalRunPanel() {
                 <div className="failure-block">
                   <strong>{job.error_code ?? "ANALYSIS_FAILED"}</strong>
                   <p>
-                    {job.error_code === "TECHNICAL_INPUT_LIMIT_EXCEEDED"
-                      ? "Przekroczono limit zamkniętych świec. Wybierz krótszy zakres danych."
-                      : (job.error_message ??
-                        "Analiza nie została zakończona.")}
+                    {job.error_message ?? "Analiza nie została zakończona."}
                   </p>
                   <button
                     type="button"
@@ -522,7 +511,7 @@ export function TechnicalRunPanel() {
             run.results.map((item) => (
               <article className="technical-result" key={item.indicator}>
                 <h4>
-                  {resultIndicatorLabel(item.indicator, item.parameters.period)}{" "}
+                  {item.indicator.toUpperCase()}{" "}
                   <span className="muted">
                     ·{" "}
                     {item.status === "available"
@@ -538,11 +527,7 @@ export function TechnicalRunPanel() {
                   <div className="table-wrap">
                     <table>
                       <caption className="sr-only">
-                        Wartości{" "}
-                        {resultIndicatorLabel(
-                          item.indicator,
-                          item.parameters.period,
-                        ).toLowerCase()}
+                        Wartości {item.indicator}
                       </caption>
                       <thead>
                         <tr>
@@ -561,7 +546,7 @@ export function TechnicalRunPanel() {
                               <Scalar value={entry.value} />
                             </td>
                             <td>
-                              <ResultComponents value={entry.components} />
+                              <Scalar value={entry.details} />
                             </td>
                           </tr>
                         ))}
