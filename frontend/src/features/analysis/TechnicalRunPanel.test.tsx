@@ -207,7 +207,7 @@ it("discloses the configured candle limit before submission and explains an over
   expect(submitted).toHaveBeenCalledTimes(1);
 });
 
-it("renders named MACD series and support/resistance levels with pivot timestamps", async () => {
+it("renders named series, pivot timestamps, and effective moving-average labels", async () => {
   const supportPivot = "2026-12-01T00:00:00Z";
   const resistancePivot = "2026-12-05T00:00:00Z";
   const resultTime = "2026-12-10T00:00:00Z";
@@ -218,6 +218,21 @@ it("renders named MACD series and support/resistance levels with pivot timestamp
     snapshot_id: "00000000-0000-4000-8000-000000000004",
     effective_config: {},
     results: [
+      ...(
+        [
+          ["sma_50", 3],
+          ["ema_50", 50],
+        ] as const
+      ).map(([indicator, period]) => ({
+        indicator,
+        algorithm_version: "1.0.0",
+        parameters: { period },
+        status: "available",
+        unit: "price",
+        values: [{ timestamp: resultTime, value: "100", components: {} }],
+        values_truncated: false,
+        evidence_refs: [],
+      })),
       {
         indicator: "macd",
         algorithm_version: "1.0.0",
@@ -282,6 +297,13 @@ it("renders named MACD series and support/resistance levels with pivot timestamp
   await screen.findByText(/Limit analizy/);
   fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
   fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
+
+  expect(
+    await screen.findByRole("heading", { name: "SMA3 · price" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "SMA50 · price" })).toBeNull();
+  expect(screen.getByRole("table", { name: "Wartości sma3" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "EMA50 · price" })).toBeTruthy();
 
   const macd = within(
     await screen.findByRole("table", { name: "Wartości macd" }),
