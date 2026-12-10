@@ -138,6 +138,7 @@ class JobWorker:
             step_id = {
                 "MARKET_IMPORT": MARKET_IMPORT_STEP,
                 "SOURCE_TEST": SOURCE_TEST_STEP,
+                "TECHNICAL_ANALYSIS": "technical_calculation",
             }.get(job.job_type, "diagnostic_checksum")
             command_headers = headers or outbox.headers or {}
             trace_id = trace_id_from_headers(command_headers)
@@ -177,7 +178,11 @@ class JobWorker:
             job.started_at = job.started_at or now
             job.heartbeat_at = now
             job.lease_until = now + timedelta(
-                seconds=policy_for(job.job_type).lease_seconds if is_market else LEASE_SECONDS
+                seconds=(
+                    policy_for(job.job_type).lease_seconds
+                    if job.job_type in {"MARKET_IMPORT", "TECHNICAL_ANALYSIS"}
+                    else LEASE_SECONDS
+                )
             )
             if is_market:
                 start_import_run(job.id, now)
@@ -237,6 +242,8 @@ class JobWorker:
                 return await self._process_market_import(claimed, started)
             if claimed.job_type == "SOURCE_TEST":
                 return await self._process_source_test(claimed, started)
+            if claimed.job_type == "TECHNICAL_ANALYSIS":
+                return await self._process_technical_analysis(claimed, started)
             mode = (
                 "DIAGNOSTIC_SIMULATED_FAILURE"
                 if claimed.mode == "FAILURE_ALWAYS"
@@ -322,6 +329,33 @@ class JobWorker:
             str(outcome.get("error_code") or "FLOW_STEP_FAILED"),
             step_result=outcome,
             duration_ms=duration_ms,
+        )
+
+    async def _process_technical_analysis(
+        self, claimed: ClaimedAttempt, started: float
+    ) -> bool | None:
+        try:
+            from technical_analysis.flow import execute_technical_flow
+
+            result = await execute_technical_flow(
+                claimed.job_id,
+                execution_id=claimed.execution_id,
+                generation=claimed.generation,
+                timeout_seconds=110,
+            )
+        except TimeoutError:
+            return await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+                claimed, "FLOW_STEP_TIMEOUT", duration_ms=int((time.monotonic() - started) * 1000)
+            )
+        except Exception:
+            return await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+                claimed, "FLOW_STEP_FAILED", duration_ms=int((time.monotonic() - started) * 1000)
+            )
+        return await sync_to_async(self.finalize_success, thread_sensitive=True)(
+            claimed,
+            result,
+            step_result={"step": "technical_calculation", **result},
+            duration_ms=int((time.monotonic() - started) * 1000),
         )
 
     async def _run_flow(
@@ -520,6 +554,7 @@ class JobWorker:
                 {
                     "MARKET_IMPORT": "MarketImportCompleted",
                     "SOURCE_TEST": "SourceTestCompleted",
+                    "TECHNICAL_ANALYSIS": "TechnicalAnalysisCompleted",
                 }.get(job.job_type, "SystemDiagnosticCompleted"),
                 result,
                 now,
@@ -544,6 +579,7 @@ class JobWorker:
             message = {
                 "MARKET_IMPORT": "Market import Flow failed",
                 "SOURCE_TEST": "Source test Flow failed",
+                "TECHNICAL_ANALYSIS": "Technical analysis Flow failed",
             }.get(job.job_type, "Diagnostic Flow failed")
             will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
                 not is_market or error_code in MARKET_TRANSIENT_ERRORS
@@ -555,6 +591,12 @@ class JobWorker:
             if job.job_type == "SOURCE_TEST" and observation is not None:
                 persist_source_observation(observation)
                 step_result = observation.payload()
+            if job.job_type == "TECHNICAL_ANALYSIS" and not will_retry:
+                from technical_analysis.models import AnalysisRun
+
+                AnalysisRun.objects.filter(job=job).update(
+                    status=AnalysisRun.Status.FAILED, finished_at=now
+                )
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.FAILED,
                 finished_at=now,
@@ -641,6 +683,7 @@ class JobWorker:
                 {
                     "MARKET_IMPORT": "MarketImportFailed",
                     "SOURCE_TEST": "SourceTestFailed",
+                    "TECHNICAL_ANALYSIS": "TechnicalAnalysisFailed",
                 }.get(job.job_type, "SystemDiagnosticFailed"),
                 None,
                 now,

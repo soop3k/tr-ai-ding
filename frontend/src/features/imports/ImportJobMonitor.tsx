@@ -4,6 +4,7 @@ import { ApiError, json, mutate } from "../../shared/api";
 import { makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
 import { StatusBadge } from "../../shared/StatusBadge";
 import { ImportHistory } from "./ImportHistory";
+import { TechnicalRunPanel } from "../analysis/TechnicalRunPanel";
 
 type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
@@ -280,7 +281,10 @@ export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
         </div>
       </div>
       {!jobId ? (
-        <ImportHistory />
+        <>
+          <TechnicalRunPanel />
+          <ImportHistory />
+        </>
       ) : UUID.test(jobId) ? (
         <>
           <a className="text-link" href="/agents">Wróć do historii importów</a>

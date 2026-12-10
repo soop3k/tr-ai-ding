@@ -1,0 +1,250 @@
+"""Application services for reproducible technical runs and bounded reads."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from django.db import transaction
+from django.utils import timezone
+
+from jobs.models import Job
+from market_data.models import Candle, Instrument
+from technical_analysis.indicators import Candle as InputCandle, calculate, registry
+from technical_analysis.models import AnalysisRun, AnalysisSnapshot, TechnicalAnalysisResult
+from technical_analysis.persistence import (
+    create_analysis_run,
+    create_input_snapshot,
+    persist_indicator_result,
+)
+
+CONFIG_VERSION = "1"
+MAX_RESULT_VALUES = 5000
+
+
+def _ensure_compatible_series(rows: list[Candle]) -> None:
+    series = {
+        (row.provider, row.feed, row.adjustment, row.price_basis, row.currency)
+        for row in rows
+    }
+    if len(series) > 1:
+        raise ValueError("incompatible-candle-series")
+
+
+def _bounded_result_values(values: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+    return values[:MAX_RESULT_VALUES], len(values) > MAX_RESULT_VALUES
+
+
+def configuration() -> dict[str, Any]:
+    return {
+        "config_version": CONFIG_VERSION,
+        "indicators": {
+            key: {
+                "algorithm_version": spec.algorithm_version,
+                "defaults": dict(spec.defaults),
+                "parameters": {
+                    name: {"minimum": bounds[0], "maximum": bounds[1]}
+                    for name, bounds in spec.parameter_bounds.items()
+                },
+                "unit": spec.unit,
+            }
+            for key, spec in registry.items()
+        },
+        "defaults": {"interval": "1D", "history_days": 90},
+    }
+
+
+def execute_technical_analysis(
+    job_id: UUID, *, execution_id: UUID, generation: int
+) -> dict[str, Any]:
+    """Freeze closed market inputs, calculate in Python, and persist idempotent outputs."""
+    job = Job.objects.get(pk=job_id, job_type="TECHNICAL_ANALYSIS")
+    request = job.payload
+    instrument = Instrument.objects.get(pk=request["instrument_id"])
+    start = datetime.fromisoformat(request["from"])
+    end = datetime.fromisoformat(request["to"])
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("analysis range timestamps must include timezone")
+    now = timezone.now()
+    if start >= now or end > now:
+        raise ValueError("analysis range cannot include future time")
+    selected = request["indicators"]
+    versions = {key: registry[key].algorithm_version for key in selected}
+    run = AnalysisRun.objects.filter(job=job).select_related("input_snapshot").first()
+    if run is None:
+        market_rows = list(
+            Candle.objects.filter(
+                instrument=instrument,
+                interval=request["interval"],
+                is_closed=True,
+                open_time__gte=start,
+                close_time__lte=end,
+            ).order_by("open_time")[:5000]
+        )
+        _ensure_compatible_series(market_rows)
+        candles = tuple(
+            InputCandle(
+                open_time=row.open_time,
+                high=row.high,
+                low=row.low,
+                close=row.close,
+                volume=row.volume,
+            )
+            for row in market_rows
+        )
+        provenance = {
+            "routes": [
+                {
+                    "provider": row.provider,
+                    "provider_symbol": row.provider_symbol,
+                    "feed": row.feed,
+                    "adjustment": row.adjustment,
+                    "price_basis": row.price_basis,
+                    "delayed": row.delayed,
+                    "stale": row.stale,
+                    "fetched_at": row.fetched_at,
+                }
+                for row in market_rows
+            ],
+            "closed_only": True,
+        }
+        with transaction.atomic():
+            locked_job = Job.objects.select_for_update().get(pk=job_id)
+            _require_owner(locked_job, execution_id, generation)
+            snapshot = create_input_snapshot(
+                instrument=instrument,
+                interval=request["interval"],
+                requested_from=start,
+                requested_to=end,
+                candles=candles,
+                provenance=provenance,
+                selected_indicators=selected,
+                algorithm_versions=versions,
+                config_version=CONFIG_VERSION,
+            )
+            run = create_analysis_run(
+                instrument=instrument,
+                snapshot=snapshot,
+                effective_config={
+                    "interval": request["interval"],
+                    "from": start,
+                    "to": end,
+                    "indicators": selected,
+                    "config_version": CONFIG_VERSION,
+                },
+                job=job,
+            )
+    else:
+        snapshot = run.input_snapshot
+        candles = tuple(
+            InputCandle(
+                open_time=datetime.fromisoformat(item["open_time"].replace("Z", "+00:00")),
+                high=Decimal(item["high"]),
+                low=Decimal(item["low"]),
+                close=Decimal(item["close"]),
+                volume=Decimal(item["volume"]) if item["volume"] is not None else None,
+            )
+            for item in snapshot.candles
+        )
+    with transaction.atomic():
+        locked_job = Job.objects.select_for_update().get(pk=job_id)
+        _require_owner(locked_job, execution_id, generation)
+        run.status = AnalysisRun.Status.RUNNING
+        run.save(update_fields=("status",))
+    calculated = [calculate(key, candles, parameters) for key, parameters in selected.items()]
+    insufficient = not candles or any(result.status != "available" for result in calculated)
+    with transaction.atomic():
+        locked_job = Job.objects.select_for_update().get(pk=job_id)
+        _require_owner(locked_job, execution_id, generation)
+        for result in calculated:
+            persist_indicator_result(
+                run=run,
+                result=result,
+                evidence_refs=[
+                    {"snapshot_id": str(snapshot.pk), "content_hash": snapshot.content_hash}
+                ],
+            )
+        run.status = "INSUFFICIENT_DATA" if insufficient else AnalysisRun.Status.COMPLETED
+        run.finished_at = timezone.now()
+        run.save(update_fields=("status", "finished_at"))
+    return {
+        "outcome": "INSUFFICIENT_DATA" if insufficient else "COMPLETED",
+        "analysis_run_id": str(run.pk),
+        "snapshot_id": str(snapshot.pk),
+        "status": run.status,
+        "result_url": f"/api/v1/analysis/runs/{run.pk}",
+        "snapshot_url": f"/api/v1/analysis/runs/{run.pk}/snapshot",
+    }
+
+
+def _require_owner(job: Job, execution_id: UUID, generation: int) -> None:
+    if (
+        job.status != Job.Status.RUNNING
+        or job.active_execution_id != execution_id
+        or job.generation != generation
+        or job.lease_until is None
+        or job.lease_until <= timezone.now()
+    ):
+        raise RuntimeError("technical-analysis execution lost its job fence")
+
+
+def run_payload(run_id: UUID) -> dict[str, Any] | None:
+    run = AnalysisRun.objects.select_related("input_snapshot", "job").filter(pk=run_id).first()
+    if run is None:
+        return None
+    results = list(
+        TechnicalAnalysisResult.objects.filter(analysis_run=run).order_by("indicator_key")
+    )
+    result_payload = []
+    for item in results:
+        values, truncated = _bounded_result_values(item.values)
+        result_payload.append(
+            {
+                "indicator": item.indicator_key,
+                "algorithm_version": item.algorithm_version,
+                "parameters": item.parameters,
+                "status": item.status,
+                "unit": item.unit,
+                "values": values,
+                "values_truncated": truncated,
+                "evidence_refs": item.evidence_refs,
+            }
+        )
+    return {
+        "id": str(run.pk),
+        "job_id": str(run.job_id),
+        "status": run.status,
+        "snapshot_id": str(run.input_snapshot_id),
+        "effective_config": run.effective_config,
+        "created_at": run.created_at.isoformat(),
+        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+        "results": result_payload,
+    }
+
+
+def snapshot_payload(run_id: UUID, *, offset: int = 0, limit: int = 100) -> dict[str, Any] | None:
+    run = AnalysisRun.objects.select_related("input_snapshot").filter(pk=run_id).first()
+    if run is None:
+        return None
+    snapshot: AnalysisSnapshot = run.input_snapshot
+    return {
+        "id": str(snapshot.pk),
+        "content_hash": snapshot.content_hash,
+        "instrument_id": str(snapshot.instrument_id),
+        "interval": snapshot.interval,
+        "instrument_timezone": snapshot.instrument_timezone,
+        "requested_from": snapshot.requested_from.isoformat(),
+        "requested_to": snapshot.requested_to.isoformat(),
+        "start_time": snapshot.start_time.isoformat() if snapshot.start_time else None,
+        "end_time": snapshot.end_time.isoformat() if snapshot.end_time else None,
+        "candles": snapshot.candles[offset : offset + limit],
+        "offset": offset,
+        "limit": limit,
+        "total": len(snapshot.candles),
+        "provenance": snapshot.provenance,
+        "indicators": snapshot.selected_indicators,
+        "algorithm_versions": snapshot.algorithm_versions,
+        "config_version": snapshot.config_version,
+    }

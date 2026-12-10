@@ -310,7 +310,7 @@ paths:
             $ref: '#/components/schemas/JobStatus'
         - name: type
           in: query
-          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST] }
+          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS] }
         - name: instrument
           in: query
           description: Canonical instrument UUID.
@@ -397,6 +397,75 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/Problem'
+  /api/v1/analysis/configuration:
+    get:
+      operationId: getAnalysisConfiguration
+      responses:
+        '200':
+          description: Sanitized technical indicator configuration and bounds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisConfiguration' }
+  /api/v1/analysis/technical-runs:
+    post:
+      operationId: createTechnicalRun
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TechnicalRunRequest' }
+      responses:
+        '202':
+          description: Technical-analysis job accepted.
+          headers:
+            Location: { description: Job status URL, schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/v1/analysis/runs/{run_id}:
+    get:
+      operationId: getAnalysisRun
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Technical analysis run and structured result values.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisRun' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/analysis/runs/{run_id}/snapshot:
+    get:
+      operationId: getAnalysisSnapshot
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Immutable snapshot metadata and bounded candle page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisSnapshot' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     proxyBasic:
@@ -446,6 +515,99 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    AnalysisConfiguration:
+      type: object
+      required: [config_version, indicators, defaults]
+      properties:
+        config_version: { type: string }
+        defaults: { type: object, additionalProperties: true }
+        indicators:
+          type: object
+          additionalProperties:
+            type: object
+            required: [algorithm_version, defaults, parameters, unit]
+            properties:
+              algorithm_version: { type: string }
+              defaults: { type: object, additionalProperties: { type: integer } }
+              parameters:
+                type: object
+                additionalProperties:
+                  type: object
+                  required: [minimum, maximum]
+                  properties:
+                    minimum: { type: integer }
+                    maximum: { type: integer }
+              unit: { type: string }
+    TechnicalRunRequest:
+      type: object
+      required: [instrument_id, interval]
+      additionalProperties: false
+      properties:
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        interval: { type: string, enum: [5m, 15m, 1h, 1D] }
+        history_days:
+          type: integer
+          minimum: 1
+          maximum: 366
+          description: Optional; defaults to 90 days when no explicit range is supplied.
+        from_date:
+          allOf: [{ $ref: '#/components/schemas/Timestamp' }]
+          description: Inclusive requested range start; must be supplied with to_date and cannot be future-dated.
+        to_date:
+          allOf: [{ $ref: '#/components/schemas/Timestamp' }]
+          description: Requested range end; candles are included only when their close_time is at or before this instant.
+        indicators:
+          type: object
+          description: Optional. Defaults to every configured indicator with its published default parameters.
+          additionalProperties:
+            type: object
+            additionalProperties: { type: integer }
+    AnalysisRun:
+      type: object
+      required: [id, job_id, status, snapshot_id, effective_config, results]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [PENDING, RUNNING, COMPLETED, INSUFFICIENT_DATA, FAILED] }
+        snapshot_id: { $ref: '#/components/schemas/Uuid' }
+        effective_config: { type: object }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        results:
+          type: array
+          items:
+            type: object
+            required: [indicator, algorithm_version, parameters, status, unit, values, values_truncated, evidence_refs]
+            properties:
+              indicator: { type: string }
+              algorithm_version: { type: string }
+              parameters: { type: object, additionalProperties: { type: integer } }
+              status: { type: string, enum: [available, insufficient_data] }
+              unit: { type: string }
+              values: { type: array, items: { type: object } }
+              values_truncated: { type: boolean, description: Values are capped at 5000 entries per indicator in this response. }
+              evidence_refs: { type: array, items: { type: object } }
+    AnalysisSnapshot:
+      type: object
+      required: [id, content_hash, instrument_id, interval, candles, offset, limit, total]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        content_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        interval: { type: string }
+        instrument_timezone: { type: string }
+        requested_from: { $ref: '#/components/schemas/Timestamp' }
+        requested_to: { $ref: '#/components/schemas/Timestamp' }
+        start_time: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        end_time: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        candles: { type: array, items: { type: object } }
+        offset: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        provenance: { type: object }
+        indicators: { type: object }
+        algorithm_versions: { type: object, additionalProperties: { type: string } }
+        config_version: { type: string }
     Uuid:
       type: string
       format: uuid
@@ -630,13 +792,23 @@ components:
         adjustment: { type: string, enum: [raw] }
         checked_at: { type: string, format: date-time }
         latency_ms: { type: integer, minimum: 0 }
+    TechnicalAnalysisJobResult:
+      type: object
+      additionalProperties: false
+      required: [outcome, analysis_run_id, snapshot_id, result_url, snapshot_url]
+      properties:
+        outcome: { type: string, enum: [COMPLETED, INSUFFICIENT_DATA] }
+        analysis_run_id: { $ref: '#/components/schemas/Uuid' }
+        snapshot_id: { $ref: '#/components/schemas/Uuid' }
+        result_url: { type: string, format: uri-reference }
+        snapshot_url: { type: string, format: uri-reference }
     Job:
       type: object
       required: [id, job_type, status, generation, attempt_count, progress, current_step, result, error_code, error_message, trace_id, correlation_id, created_at, updated_at, started_at, finished_at]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST] }
+        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS] }
         import_id:
           description: Import run ID returned by the MARKET_IMPORT job detail endpoint.
           allOf: [{ $ref: '#/components/schemas/Uuid' }]
@@ -653,6 +825,7 @@ components:
             - $ref: '#/components/schemas/MarketImportJobResult'
             - $ref: '#/components/schemas/LegacyMarketImportJobResult'
             - $ref: '#/components/schemas/SourceTestJobResult'
+            - $ref: '#/components/schemas/TechnicalAnalysisJobResult'
             - { type: object, nullable: true, enum: [null] }
         error_code: { type: string, nullable: true }
         error_message: { type: string, nullable: true }

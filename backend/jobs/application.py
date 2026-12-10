@@ -37,6 +37,9 @@ JOB_REGISTRY: dict[str, JobTypePolicy] = {
     "SYSTEM_DIAGNOSTIC": JobTypePolicy("SYSTEM_DIAGNOSTIC"),
     "MARKET_IMPORT": JobTypePolicy("MARKET_IMPORT", timeout_seconds=300),
     "SOURCE_TEST": JobTypePolicy("SOURCE_TEST", max_attempts=1),
+    "TECHNICAL_ANALYSIS": JobTypePolicy(
+        "TECHNICAL_ANALYSIS", timeout_seconds=120, lease_seconds=140
+    ),
 }
 
 
@@ -62,6 +65,57 @@ def request_hash(mode: str) -> str:
 def market_import_request_hash(payload: dict[str, object]) -> str:
     canonical = json.dumps(payload, separators=(",", ":"), sort_keys=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@transaction.atomic
+def accept_technical_analysis(
+    *, payload: dict[str, object], idempotency_key: uuid.UUID
+) -> AcceptedJob:
+    """Accept a validated technical-analysis command into the existing durable registry."""
+    _lock_create_key(idempotency_key)
+    identity_payload = dict(payload)
+    requested_history_days = identity_payload.get("history_days")
+    if "history_days" in identity_payload:
+        identity_payload.pop("from", None)
+        identity_payload.pop("to", None)
+        identity_payload["history_days"] = requested_history_days
+    digest = market_import_request_hash(identity_payload)
+    existing = _job_for_create_key(idempotency_key)
+    if existing is not None:
+        if existing.job_type != "TECHNICAL_ANALYSIS" or existing.request_hash != digest:
+            raise ValueError("idempotency-conflict")
+        return AcceptedJob(existing, replay=True)
+    from market_data.models import Instrument
+
+    # Serialize identical business intents even when callers use different keys.
+    # PostgreSQL advisory locks cover the no-row-yet case within this transaction.
+    _lock_create_key(uuid.uuid5(uuid.NAMESPACE_URL, f"urn:traiding:technical-run:{digest}"))
+    active = Job.objects.filter(
+        job_type="TECHNICAL_ANALYSIS", request_hash=digest, status__in=ACTIVE_JOB_STATES
+    ).first()
+    if active is not None:
+        MarketImportRequestKey.objects.get_or_create(key=idempotency_key, defaults={"job": active})
+        return AcceptedJob(active, replay=True)
+
+    instrument_id = str(payload["instrument_id"])
+    if not Instrument.objects.filter(pk=instrument_id).exists():
+        raise LookupError("instrument-not-found")
+    job = Job.objects.create(
+        job_type="TECHNICAL_ANALYSIS",
+        status=Job.Status.PENDING,
+        payload=payload,
+        correlation_id=uuid.uuid4(),
+        active_message_id=uuid.uuid4(),
+        request_idempotency_key=idempotency_key,
+        request_hash=digest,
+        config_snapshot={
+            "max_attempts": policy_for("TECHNICAL_ANALYSIS").max_attempts,
+            "technical_analysis": payload,
+            "config_version": "1",
+        },
+    )
+    enqueue_job_command(job, attempt=1)
+    return AcceptedJob(job, replay=False)
 
 
 ACTIVE_JOB_STATES = (Job.Status.PENDING, Job.Status.RUNNING, Job.Status.RETRYING)
@@ -97,6 +151,7 @@ def enqueue_job_command(
         "MARKET_IMPORT": "ImportMarketData",
         "SOURCE_TEST": "TestMarketDataSource",
         "SYSTEM_DIAGNOSTIC": "RunSystemDiagnostic",
+        "TECHNICAL_ANALYSIS": "RunTechnicalAnalysis",
     }[job.job_type]
     is_diagnostic = job.job_type == "SYSTEM_DIAGNOSTIC"
     command_input = (
@@ -116,7 +171,9 @@ def enqueue_job_command(
             "correlation_id": str(job.correlation_id),
             "causation_id": str(causation_id) if causation_id else None,
             "timestamp": timezone.now().isoformat(),
-            "source": "system" if is_diagnostic else "market-data",
+            "source": "system"
+            if is_diagnostic
+            else ("analysis" if job.job_type == "TECHNICAL_ANALYSIS" else "market-data"),
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,

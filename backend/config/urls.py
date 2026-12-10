@@ -21,6 +21,12 @@ from market_data.presentation import (
     SourceListView,
     SourceTestView,
 )
+from technical_analysis.presentation import (
+    AnalysisConfigurationView,
+    AnalysisRunView,
+    AnalysisSnapshotView,
+    TechnicalRunCreateView,
+)
 
 # CSRF failures occur in middleware before DRF can render an API response.
 # Route them through the same RFC 9457 contract without changing global settings.
@@ -37,6 +43,10 @@ urlpatterns = [
     path("api/v1/instruments", InstrumentRegisterView.as_view()),
     path("api/v1/instruments/search", InstrumentSearchView.as_view()),
     path("api/v1/instruments/<uuid:instrument_id>/candles", CandleListView.as_view()),
+    path("api/v1/analysis/configuration", AnalysisConfigurationView.as_view()),
+    path("api/v1/analysis/technical-runs", TechnicalRunCreateView.as_view()),
+    path("api/v1/analysis/runs/<uuid:run_id>", AnalysisRunView.as_view()),
+    path("api/v1/analysis/runs/<uuid:run_id>/snapshot", AnalysisSnapshotView.as_view()),
     path("api/schema/", OpenApiSchemaView.as_view()),
     path("api/docs/", SwaggerDocsView.as_view()),
     path("health/live", LiveView.as_view()),

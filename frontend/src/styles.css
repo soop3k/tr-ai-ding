@@ -185,6 +185,39 @@ h2 {
   background: #111e32;
   box-shadow: 0 16px 42px #050b14a8;
 }
+.technical-controls,
+.indicator-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #253040;
+  border-radius: 6px;
+}
+.technical-controls legend,
+.indicator-controls legend { padding: 0 6px; }
+.technical-controls label,
+.parameter-row label { display: grid; gap: 6px; color: #b8c5d8; font-size: 12px; }
+.technical-controls input,
+.technical-controls select,
+.parameter-row input {
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #34445a;
+  border-radius: 4px;
+  background: #0b1019;
+  color: #e6edf7;
+}
+.technical-controls .muted { grid-column: 1 / -1; }
+.indicator-controls { grid-template-columns: 1fr; }
+.indicator-row { padding: 10px 0; border-bottom: 1px solid #253040; }
+.indicator-row > label { display: flex; align-items: center; gap: 8px; }
+.indicator-row input[type="checkbox"] { accent-color: #5d8eff; }
+.parameter-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 0 28px; }
+.parameter-row input { width: 120px; }
+.technical-result { margin-top: 18px; padding-top: 14px; border-top: 1px solid #253040; }
+.technical-result h4 { margin: 0 0 8px; }
 .status-chip {
   display: inline-flex;
   gap: 7px;
