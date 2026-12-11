@@ -1,44 +1,6 @@
 schema: spec-driven
 context: |
-  Docker images use explicit versioned tags; latest/unversioned references are not allowed.
-  Image digest pinning, immutable tags and bit-for-bit image identity are not required.
-  Do not introduce stricter derived digest requirements or validators.
-  Keep standard builds, dependency locks and security checks.
-  Product requirements and approved decisions in specification/ are authoritative.
-  Use .agents/skills/openspec-omx/SKILL.md for planning handoff, implementation and resume.
-  Materialize reviewed native OMX interview/plan outputs in OpenSpec; do not run a parallel discovery or planning workflow.
-  OpenSpec owns durable approved change requirements; native OMX owns execution. Use actual Team workers for implementation, including one-worker bundles.
-  The leader coordinates, reconciles planning artifacts, integrates worker-authored changes, runs guarded verification and records verified completion in tasks.md; no direct application edits.
-  Use native OMX roles and dynamically selected skills; no custom project agent catalog.
-  Follow root AGENTS.md for local checkpoints and PR publication after final MVP acceptance.
-
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Approved product requirements and architecture in specification/ and project policies in AGENTS.md are authoritative.
+  Use .agents/skills/openspec-omx/SKILL.md to materialize reviewed native OMX planning outputs; do not run a parallel discovery, planning or implementation workflow.
+  OpenSpec owns durable change requirements; OMX owns execution. Follow project approval, verification and delivery rules.
+  Docker images require explicit versioned tags; digest pinning, immutable tags and bit-for-bit identity are not required. Keep standard builds, dependency locks and security checks.
