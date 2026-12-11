@@ -26,7 +26,9 @@ def candles(closes: list[int], volumes: list[int] | None = None) -> tuple[Candle
 def test_registry_exposes_versioned_defaults_and_bounds() -> None:
     assert {key: spec.defaults for key, spec in registry.items()} == {
         "sma": {"period": 20},
+        "sma_50": {"period": 50},
         "ema": {"period": 20},
+        "ema_50": {"period": 50},
         "rsi": {"period": 14},
         "macd": {"fast_period": 12, "slow_period": 26, "signal_period": 9},
         "atr": {"period": 14},
@@ -48,6 +50,22 @@ def test_sma_requires_a_full_window_and_uses_arithmetic_mean() -> None:
 def test_ema_is_seeded_by_first_full_window_sma() -> None:
     result = calculate("ema", candles([1, 2, 3, 4]), {"period": 3})
     assert [point.value for point in result.values] == [D(2), D(3)]
+
+
+@pytest.mark.parametrize(("preset", "base"), [("sma_50", "sma"), ("ema_50", "ema")])
+def test_fifty_period_presets_reuse_the_same_bounded_algorithms(preset: str, base: str) -> None:
+    sample = candles(list(range(1, 52)))
+    result = calculate(preset, sample)
+    assert result.key == preset
+    assert result.parameters == {"period": 50}
+    assert result.algorithm_version == get_indicator(base).algorithm_version
+    assert result.values == calculate(base, sample, {"period": 50}).values
+    assert [point.value for point in result.values] == [D("25.5"), D("26.5")]
+    assert calculate(preset, sample[:49]).status == "insufficient_data"
+    override = calculate(preset, sample, {"period": 3})
+    assert override.values == calculate(base, sample, {"period": 3}).values
+    with pytest.raises(ValueError, match="period"):
+        calculate(preset, sample, {"period": 501})
 
 
 def test_wilder_rsi_reference_vector_and_flat_series() -> None:

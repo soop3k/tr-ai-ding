@@ -12,17 +12,42 @@ from jobs.worker import JobWorker
 from market_data.models import Candle, SourceStatus
 from market_data.provider_port import (
     Candle as ProviderCandle,
+    Feed,
     ProviderError,
     ProviderErrorCode,
     ProviderProvenance,
     ProviderResult,
 )
+from market_data.source_test_flow import _probe
 from market_data.providers.alpaca import AlpacaStockHistoricalAdapter
 from messaging.consumer import register_job_consumer
 from messaging.outbox import OutboxPublisherAdapter
 
 pytestmark = pytest.mark.integration
 SECRET = "fixture-secret-never-returned"
+
+
+@pytest.mark.django_db
+def test_sip_source_probe_does_not_verify_entitlement_from_candle_success(settings, monkeypatch):
+    settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
+    settings.MARKET_DATA_ALPACA_FEED = "sip"
+    settings.MARKET_DATA_ALPACA_API_KEY = "fixture-key"
+    settings.MARKET_DATA_ALPACA_API_SECRET = SECRET
+
+    monkeypatch.setattr(
+        AlpacaStockHistoricalAdapter,
+        "_sip_entitlement_is_verified",
+        staticmethod(lambda: False),
+    )
+
+    def deny_latest_quote(self, *, symbol):
+        raise ProviderError(ProviderErrorCode.AUTHENTICATION_FAILED, SECRET)
+
+    monkeypatch.setattr(AlpacaStockHistoricalAdapter, "quote", deny_latest_quote)
+    observation = _probe(Feed.SIP)
+
+    assert observation.error_code == ProviderErrorCode.AUTHENTICATION_FAILED.value
+    assert observation.capability() == {}
 
 
 @pytest.mark.parametrize("provider_error", [None, ProviderErrorCode.RATE_LIMITED])
@@ -32,7 +57,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
     from crewai import LLM
 
     settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
-    settings.MARKET_DATA_ALPACA_FEED = "sip"
+    settings.MARKET_DATA_ALPACA_FEED = "iex"
     settings.MARKET_DATA_ALPACA_API_KEY = "fixture-key"
     settings.MARKET_DATA_ALPACA_API_SECRET = SECRET
     monkeypatch.setenv("CREWAI_DISABLE_VERSION_CHECK", "true")
@@ -89,7 +114,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
     assert job.status == expected
     assert job.error_code == provider_error
     assert len(calls) == 1
-    assert calls[0].feed == "sip"
+    assert calls[0].feed == "iex"
     assert calls[0].instrument.ticker == "AAPL"
     assert calls[0].limit == 1
     assert Inbox.objects.filter(message_id=job.active_message_id).count() == 1
@@ -97,7 +122,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
     after = client.get("/api/v1/sources")
     snapshot = after.data["sources"][0]
     assert snapshot["status"] == ("DEGRADED" if provider_error else "UP")
-    assert snapshot["feed"] == "sip"
+    assert snapshot["feed"] == "iex"
     assert snapshot["checked_at"]
     assert snapshot["error_code"] == provider_error
     assert SECRET not in after.content.decode()

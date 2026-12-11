@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from django.core.exceptions import ValidationError
 
+from jobs.maintenance import cleanup_terminal_jobs
+from jobs.models import Job
 from market_data.models import Instrument
 from technical_analysis.indicators import Candle, calculate
 from technical_analysis.models import AnalysisRun, AnalysisSnapshot, TechnicalAnalysisResult
@@ -88,6 +91,53 @@ def test_snapshot_identity_changes_when_input_provenance_or_configuration_change
     assert original.content_hash != changed.content_hash
 
 
+def test_job_cleanup_skips_analysis_links_without_starving_eligible_jobs():
+    now = datetime(2026, 3, 1, tzinfo=timezone.utc)
+
+    def completed_job(job_type: str, days_old: int) -> Job:
+        return Job.objects.create(
+            job_type=job_type,
+            status=Job.Status.COMPLETED,
+            finished_at=now - timedelta(days=days_old),
+            active_message_id=uuid4(),
+            request_idempotency_key=uuid4(),
+            request_hash=uuid4().hex,
+        )
+
+    protected = completed_job("TECHNICAL_ANALYSIS", 32)
+    eligible = completed_job("SYSTEM_DIAGNOSTIC", 31)
+    instrument = _instrument()
+    snapshot = _snapshot(instrument)
+    run = create_analysis_run(instrument=instrument, snapshot=snapshot, job=protected)
+    result = persist_indicator_result(run=run, result=calculate("sma", _candles(), {"period": 2}))
+
+    # The older protected job must not consume this one-record batch.
+    assert cleanup_terminal_jobs(now=now, batch_size=1) == 1
+    assert not Job.objects.filter(pk=eligible.pk).exists()
+    assert Job.objects.filter(pk=protected.pk).exists()
+    assert AnalysisRun.objects.filter(pk=run.pk, job=protected, input_snapshot=snapshot).exists()
+    assert AnalysisSnapshot.objects.filter(
+        pk=snapshot.pk,
+        content_hash=snapshot.content_hash,
+    ).exists()
+    assert TechnicalAnalysisResult.objects.filter(pk=result.pk, snapshot=snapshot).exists()
+
+
+def test_snapshot_identity_includes_canonical_instrument_identity():
+    original_instrument = _instrument()
+    second_instrument = Instrument.objects.create(
+        ticker="MSFT",
+        exchange="XNAS",
+        currency="USD",
+        instrument_type=Instrument.InstrumentType.STOCK,
+        name="Microsoft Corporation",
+    )
+    original = _snapshot(original_instrument)
+    second = _snapshot(second_instrument)
+
+    assert original.content_hash != second.content_hash
+
+
 def test_snapshot_identity_includes_requested_range_and_instrument_timezone():
     instrument = _instrument()
     original = _snapshot(instrument)
@@ -134,6 +184,27 @@ def test_snapshot_and_result_rows_reject_in_place_mutation():
         snapshot.save()
 
 
+def test_append_only_rows_reject_queryset_updates_and_deletes():
+    instrument = _instrument()
+    snapshot = _snapshot(instrument)
+    run = create_analysis_run(instrument=instrument, snapshot=snapshot)
+    result = persist_indicator_result(run=run, result=calculate("sma", _candles(), {"period": 2}))
+
+    with pytest.raises(ValidationError, match="immutable"):
+        AnalysisSnapshot.objects.filter(pk=snapshot.pk).update(provenance={"changed": True})
+    with pytest.raises(ValidationError, match="immutable"):
+        AnalysisSnapshot.objects.filter(pk=snapshot.pk).delete()
+    with pytest.raises(ValidationError, match="immutable"):
+        TechnicalAnalysisResult.objects.filter(pk=result.pk).update(status="FAILED")
+    with pytest.raises(ValidationError, match="immutable"):
+        TechnicalAnalysisResult.objects.filter(pk=result.pk).delete()
+
+    snapshot.refresh_from_db()
+    result.refresh_from_db()
+    assert snapshot.provenance["provider"] == "ALPACA"
+    assert result.status == "available"
+
+
 def test_result_persistence_is_idempotent_for_the_same_logical_effect():
     instrument = _instrument()
     snapshot = _snapshot(instrument)
@@ -165,6 +236,21 @@ def test_reusing_effect_key_for_a_different_output_is_rejected_without_overwrite
     persisted.refresh_from_db()
     assert persisted.parameters == {"period": 2}
     assert TechnicalAnalysisResult.objects.count() == 1
+
+
+def test_snapshot_rejects_unordered_or_out_of_range_candles():
+    instrument = _instrument()
+    candles = _candles()
+    with pytest.raises(ValueError, match="strictly ordered"):
+        _snapshot(instrument, candles=(candles[1], candles[0]))
+    with pytest.raises(ValueError, match="requested range"):
+        _snapshot(
+            instrument,
+            candles=(candles[0],),
+            requested_to=datetime(2025, 12, 31, tzinfo=timezone.utc),
+        )
+
+    assert AnalysisSnapshot.objects.count() == 0
 
 
 def test_result_effect_key_defaults_to_stable_indicator_and_parameters():

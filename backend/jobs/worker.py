@@ -15,7 +15,9 @@ from django.utils import timezone
 from asgiref.sync import sync_to_async
 from opentelemetry import trace
 
-from .application import enqueue_job_command, policy_for
+from .application import AI_ANALYSIS_TYPES, enqueue_job_command, policy_for
+from .retry import MARKET_TRANSIENT_ERRORS, analysis_can_retry
+from .consumer_identity import CONSUMER_NAME as CONSUMER_NAME
 from .models import Inbox, Job, JobAttempt, JobStep, Outbox
 from market_data.import_flow import (
     FetchedMarketImport,
@@ -41,18 +43,10 @@ from telemetry.propagation import outbox_headers, trace_id_from_headers
 from telemetry.runtime import configure_telemetry
 
 
-CONSUMER_NAME = "worker-system-diagnostics"
 FLOW_TIMEOUT_SECONDS = 60
 # Leave startup/scheduling margin between the bounded Flow and lease fencing.
 LEASE_SECONDS = FLOW_TIMEOUT_SECONDS + 30
 MARKET_FINALIZATION_GRACE_SECONDS = 15
-MARKET_TRANSIENT_ERRORS = frozenset(
-    {
-        ProviderErrorCode.PROVIDER_UNAVAILABLE.value,
-        ProviderErrorCode.RATE_LIMITED.value,
-        "FLOW_STEP_TIMEOUT",
-    }
-)
 
 
 @dataclass(frozen=True)
@@ -138,6 +132,9 @@ class JobWorker:
             step_id = {
                 "MARKET_IMPORT": MARKET_IMPORT_STEP,
                 "SOURCE_TEST": SOURCE_TEST_STEP,
+                "TECHNICAL_ANALYSIS": "technical_calculation",
+                "AI_ANALYSIS": "analysis_execution",
+                "FULL_ANALYSIS": "analysis_execution",
             }.get(job.job_type, "diagnostic_checksum")
             command_headers = headers or outbox.headers or {}
             trace_id = trace_id_from_headers(command_headers)
@@ -177,7 +174,11 @@ class JobWorker:
             job.started_at = job.started_at or now
             job.heartbeat_at = now
             job.lease_until = now + timedelta(
-                seconds=policy_for(job.job_type).lease_seconds if is_market else LEASE_SECONDS
+                seconds=(
+                    policy_for(job.job_type).lease_seconds
+                    if job.job_type in AI_ANALYSIS_TYPES | {"MARKET_IMPORT", "TECHNICAL_ANALYSIS"}
+                    else LEASE_SECONDS
+                )
             )
             if is_market:
                 start_import_run(job.id, now)
@@ -237,6 +238,10 @@ class JobWorker:
                 return await self._process_market_import(claimed, started)
             if claimed.job_type == "SOURCE_TEST":
                 return await self._process_source_test(claimed, started)
+            if claimed.job_type == "TECHNICAL_ANALYSIS":
+                return await self._process_technical_analysis(claimed, started)
+            if claimed.job_type in AI_ANALYSIS_TYPES:
+                return await self._process_ai_analysis(claimed, started)
             mode = (
                 "DIAGNOSTIC_SIMULATED_FAILURE"
                 if claimed.mode == "FAILURE_ALWAYS"
@@ -324,6 +329,80 @@ class JobWorker:
             duration_ms=duration_ms,
         )
 
+    async def _process_technical_analysis(
+        self, claimed: ClaimedAttempt, started: float
+    ) -> bool | None:
+        from technical_analysis.application import TechnicalInputLimitExceeded
+
+        try:
+            from technical_analysis.flow import execute_technical_flow
+
+            result = await execute_technical_flow(
+                claimed.job_id,
+                execution_id=claimed.execution_id,
+                generation=claimed.generation,
+                timeout_seconds=110,
+            )
+        except TechnicalInputLimitExceeded:
+            error_code = "TECHNICAL_INPUT_LIMIT_EXCEEDED"
+        except TimeoutError:
+            error_code = "FLOW_STEP_TIMEOUT"
+        except Exception:
+            error_code = "FLOW_STEP_FAILED"
+        else:
+            finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
+                claimed,
+                result,
+                step_result={"step": "technical_calculation", **result},
+                duration_ms=int((time.monotonic() - started) * 1000),
+            )
+            return True if finalized else None
+        finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+            claimed,
+            error_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+        )
+        return True if finalized else None
+
+    async def _process_ai_analysis(self, claimed: ClaimedAttempt, started: float) -> bool | None:
+        from analysis.flow import AnalysisExecution, AnalysisFlowFailure, execute_analysis_flow
+
+        retryable_model_failure = False
+        try:
+            result = await execute_analysis_flow(
+                AnalysisExecution(
+                    claimed.job_id,
+                    claimed.execution_id,
+                    claimed.generation,
+                    claimed.attempt_number,
+                    claimed.trace_id,
+                ),
+                full=claimed.job_type == "FULL_ANALYSIS",
+                timeout_seconds=policy_for(claimed.job_type).timeout_seconds,
+            )
+        except AnalysisFlowFailure as error:
+            error_code = str(error)
+            retryable_model_failure = error.retryable
+        except TimeoutError:
+            error_code = "FLOW_STEP_TIMEOUT"
+        except Exception:
+            error_code = "FLOW_STEP_FAILED"
+        else:
+            finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
+                claimed,
+                result,
+                duration_ms=int((time.monotonic() - started) * 1000),
+            )
+            return True if finalized else None
+
+        finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
+            claimed,
+            error_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            retryable_model_failure=retryable_model_failure,
+        )
+        return True if finalized else None
+
     async def _run_flow(
         self, command: str, *, trace_id: str, correlation_id: str
     ) -> dict[str, Any]:
@@ -361,7 +440,7 @@ class JobWorker:
             )
         else:
             finalized = await sync_to_async(self.finalize_failure, thread_sensitive=True)(
-                claimed, outcome.code, duration_ms=duration_ms
+                claimed, outcome.code, duration_ms=duration_ms, import_failure=outcome
             )
         return True if finalized else None
 
@@ -520,6 +599,9 @@ class JobWorker:
                 {
                     "MARKET_IMPORT": "MarketImportCompleted",
                     "SOURCE_TEST": "SourceTestCompleted",
+                    "TECHNICAL_ANALYSIS": "TechnicalAnalysisCompleted",
+                    "AI_ANALYSIS": "AIAnalysisCompleted",
+                    "FULL_ANALYSIS": "FullAnalysisCompleted",
                 }.get(job.job_type, "SystemDiagnosticCompleted"),
                 result,
                 now,
@@ -534,6 +616,8 @@ class JobWorker:
         step_result: dict[str, Any] | None = None,
         duration_ms: int = 0,
         observation: SourceTestObservation | None = None,
+        import_failure: MarketImportFailure | None = None,
+        retryable_model_failure: bool = False,
     ) -> bool:
         now = timezone.now()
         with transaction.atomic():
@@ -544,17 +628,40 @@ class JobWorker:
             message = {
                 "MARKET_IMPORT": "Market import Flow failed",
                 "SOURCE_TEST": "Source test Flow failed",
+                "TECHNICAL_ANALYSIS": "Technical analysis Flow failed",
+                "AI_ANALYSIS": "AI analysis Flow failed",
+                "FULL_ANALYSIS": "Full analysis Flow failed",
             }.get(job.job_type, "Diagnostic Flow failed")
             will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
                 not is_market or error_code in MARKET_TRANSIENT_ERRORS
             )
+            if job.job_type in AI_ANALYSIS_TYPES:
+                will_retry = will_retry and analysis_can_retry(error_code, retryable_model_failure)
+            if (
+                job.job_type == "TECHNICAL_ANALYSIS"
+                and error_code == "TECHNICAL_INPUT_LIMIT_EXCEEDED"
+            ):
+                from technical_analysis.application import MAX_INPUT_CANDLES
+
+                will_retry = False
+                message = f"Select a shorter range (maximum {MAX_INPUT_CANDLES} closed candles)"
             if is_market:
                 resolve_failed_import_run(
-                    job.id, now=now, error_code=error_code, will_retry=will_retry
+                    job.id,
+                    now=now,
+                    error_code=error_code,
+                    will_retry=will_retry,
+                    fallback_decisions=import_failure.fallback_decisions if import_failure else (),
                 )
             if job.job_type == "SOURCE_TEST" and observation is not None:
                 persist_source_observation(observation)
                 step_result = observation.payload()
+            if job.job_type == "TECHNICAL_ANALYSIS" and not will_retry:
+                from technical_analysis.models import AnalysisRun
+
+                AnalysisRun.objects.filter(job=job).update(
+                    status=AnalysisRun.Status.FAILED, finished_at=now
+                )
             JobAttempt.objects.filter(pk=claimed.execution_id).update(
                 status=JobAttempt.Status.FAILED,
                 finished_at=now,
@@ -574,6 +681,15 @@ class JobWorker:
                 result=step_result,
             )
             if will_retry:
+                retry_after = (
+                    import_failure.retry_after_seconds
+                    if import_failure is not None
+                    else observation.retry_after_seconds
+                    if observation is not None
+                    else None
+                )
+                if error_code == ProviderErrorCode.RATE_LIMITED.value and retry_after is None:
+                    retry_after = 5 * claimed.attempt_in_generation
                 next_message_id = uuid.uuid4()
                 next_attempt = claimed.attempt_in_generation + 1
                 job.status = Job.Status.RETRYING
@@ -604,6 +720,7 @@ class JobWorker:
                     attempt=next_attempt,
                     causation_id=claimed.message_id,
                     headers=claimed.headers if is_market else None,
+                    not_before=now + timedelta(seconds=retry_after) if retry_after else None,
                 )
                 Inbox.objects.create(
                     message_id=claimed.message_id,
@@ -641,6 +758,9 @@ class JobWorker:
                 {
                     "MARKET_IMPORT": "MarketImportFailed",
                     "SOURCE_TEST": "SourceTestFailed",
+                    "TECHNICAL_ANALYSIS": "TechnicalAnalysisFailed",
+                    "AI_ANALYSIS": "AIAnalysisFailed",
+                    "FULL_ANALYSIS": "FullAnalysisFailed",
                 }.get(job.job_type, "SystemDiagnosticFailed"),
                 None,
                 now,

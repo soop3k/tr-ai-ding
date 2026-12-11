@@ -13,6 +13,7 @@ class Job(models.Model):
         COMPLETED = "COMPLETED"
         FAILED = "FAILED"
         INTERRUPTED = "INTERRUPTED"
+        CANCELLED = "CANCELLED"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     job_type = models.CharField(max_length=64, default="SYSTEM_DIAGNOSTIC")
@@ -73,6 +74,7 @@ class JobAttempt(models.Model):
         COMPLETED = "COMPLETED"
         FAILED = "FAILED"
         INTERRUPTED = "INTERRUPTED"
+        CANCELLED = "CANCELLED"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="attempts")
@@ -112,6 +114,7 @@ class JobStep(models.Model):
         COMPLETED = "COMPLETED"
         FAILED = "FAILED"
         INTERRUPTED = "INTERRUPTED"
+        CANCELLED = "CANCELLED"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     execution = models.ForeignKey(JobAttempt, on_delete=models.CASCADE, related_name="steps")

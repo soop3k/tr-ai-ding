@@ -1,20 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import type { components } from "../../generated/marketApi";
+import type { components } from "../../generated/api";
 import { ApiError, json, mutate } from "../../shared/api";
 import { makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
 import { StatusBadge } from "../../shared/StatusBadge";
 import { ImportHistory } from "./ImportHistory";
+import { AIAnalysisDetails } from "../analysis/AIAnalysisDetails";
+import { AIRunPanel } from "../analysis/AIRunPanel";
+import { TechnicalRunPanel } from "../analysis/TechnicalRunPanel";
+import { MarketImportForm } from "../sources/MarketImportForm";
 
 type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
 type MarketImport = components["schemas"]["MarketImport"];
 type Links = components["schemas"]["Links"];
-type Snapshot = { job: Job; result: MarketImport | null };
+type Snapshot = {
+  job: Job;
+  result: MarketImport | null;
+  routeUnavailable?: boolean;
+};
 
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 async function read<T>(url: string, signal: AbortSignal) {
-  return json<T>(await fetch(url, { credentials: "same-origin", signal }));
+  return json<T>(
+    await fetch(url, {
+      credentials: "same-origin",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    }),
+  );
 }
 
 function traceHref(base: string | null, traceId: string): string | null {
@@ -50,13 +63,45 @@ function ImportResult({ result }: { result: MarketImport }) {
         <dt>Zmienione świece</dt>
         <dd>{result.updated_count}</dd>
         <dt>Brakujące świece</dt>
-        <dd>{result.missing_count}</dd>
+        <dd>
+          {route.session_coverage === "unknown"
+            ? "Nieznana"
+            : result.missing_count}
+        </dd>
         <dt>Dostawca</dt>
         <dd>{route.provider}</dd>
         <dt>Symbol dostawcy</dt>
         <dd>{route.provider_symbol ?? "—"}</dd>
         <dt>Feed</dt>
         <dd>{route.feed}</dd>
+        {route.provider_venue && (
+          <>
+            <dt>Rynek dostawcy</dt>
+            <dd>{route.provider_venue}</dd>
+          </>
+        )}
+        {route.currency && (
+          <>
+            <dt>Waluta</dt>
+            <dd>{route.currency}</dd>
+          </>
+        )}
+        {route.timezone && (
+          <>
+            <dt>Strefa sesji</dt>
+            <dd>{route.timezone}</dd>
+          </>
+        )}
+        {route.session_coverage && (
+          <>
+            <dt>Pokrycie sesji</dt>
+            <dd>
+              {route.session_coverage === "verified"
+                ? "Zweryfikowane"
+                : "Nieznane"}
+            </dd>
+          </>
+        )}
         <dt>Korekta</dt>
         <dd>{route.adjustment}</dd>
         <dt>Interwał</dt>
@@ -88,12 +133,33 @@ function ImportResult({ result }: { result: MarketImport }) {
   );
 }
 
+function RouteAttempts({ route }: { route: MarketImport["selected_route"] }) {
+  if (!route.fallback_decisions?.length) return null;
+  return (
+    <div className="result-block">
+      <h2>Próby trasowania</h2>
+      <ul>
+        {route.fallback_decisions.map(({ provider, error_code }, index) => (
+          <li key={`${provider}:${error_code}:${index}`}>
+            {provider}: {error_code}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function JobProgress({ jobId }: { jobId: string }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [retryError, setRetryError] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [cancelPrompt, setCancelPrompt] = useState(false);
+  const [cancelPending, setCancelPending] = useState(false);
+  const [cancelError, setCancelError] = useState(false);
+  const cancelKey = useRef<string | null>(null);
+  const cancelInFlight = useRef(false);
   const [jaeger, setJaeger] = useState<string | null>(null);
   const retryKey = useRef<string | null>(null);
   const retryInFlight = useRef(false);
@@ -117,13 +183,13 @@ function JobProgress({ jobId }: { jobId: string }) {
       try {
         const job = await read<Job>(`/api/v1/system/jobs/${jobId}`, signal);
         if (signal.aborted) return;
-        if (job.job_type !== "MARKET_IMPORT" || job.id !== jobId) {
+        if (job.id !== jobId) {
           setSnapshot(null);
-          setReadError("To zadanie nie jest importem danych.");
+          setReadError("Otrzymano status innego zadania.");
           return;
         }
         setSnapshot({ job, result: null });
-        if (job.status === "COMPLETED") {
+        if (job.status === "COMPLETED" && job.job_type === "MARKET_IMPORT") {
           if (!job.import_id || !UUID.test(job.import_id)) {
             setReadError("Brak identyfikatora wyniku importu.");
             return;
@@ -144,6 +210,29 @@ function JobProgress({ jobId }: { jobId: string }) {
         }
         setReadError(null);
         if (!TERMINAL.includes(job.status)) schedule();
+        if (
+          job.job_type === "MARKET_IMPORT" &&
+          (job.status === "FAILED" || job.status === "INTERRUPTED") &&
+          job.import_id &&
+          UUID.test(job.import_id)
+        ) {
+          try {
+            const result = await read<MarketImport>(
+              `/api/v1/imports/${job.import_id}`,
+              signal,
+            );
+            if (
+              !signal.aborted &&
+              result.job_id === jobId &&
+              result.id === job.import_id &&
+              result.status === job.status
+            )
+              setSnapshot({ job, result });
+          } catch {
+            if (!signal.aborted)
+              setSnapshot({ job, result: null, routeUnavailable: true });
+          }
+        }
       } catch (error) {
         if (signal.aborted) return;
         const missing = error instanceof ApiError && error.status === 404;
@@ -152,7 +241,11 @@ function JobProgress({ jobId }: { jobId: string }) {
             ? "Nie można odnaleźć zadania lub wyniku importu."
             : "Nie można pobrać aktualnego statusu lub wyniku importu.",
         );
-        if (!missing) schedule();
+        if (
+          !missing &&
+          !(error instanceof ApiError && [401, 403].includes(error.status ?? 0))
+        )
+          schedule();
       }
     };
     void poll(250);
@@ -181,14 +274,59 @@ function JobProgress({ jobId }: { jobId: string }) {
     }
   };
 
+  const cancel = async () => {
+    if (cancelInFlight.current) return;
+    cancelInFlight.current = true;
+    setCancelPending(true);
+    setCancelError(false);
+    const key = cancelKey.current ?? (cancelKey.current = makeIdempotencyKey());
+    try {
+      await mutate<Accepted>(`/api/v1/system/jobs/${jobId}/cancel`, key, {});
+      cancelKey.current = null;
+      setCancelPrompt(false);
+      setRefresh((value) => value + 1);
+    } catch {
+      setCancelError(true);
+    } finally {
+      cancelInFlight.current = false;
+      setCancelPending(false);
+    }
+  };
+
   const job = snapshot?.job;
+  const analysisKind =
+    job?.job_type === "AI_ANALYSIS" || job?.job_type === "FULL_ANALYSIS"
+      ? job.job_type
+      : null;
+  const runId = job?.analysis_run_id;
+  const canCancel = !!job && !!analysisKind && !TERMINAL.includes(job.status);
+  const analysisError = !analysisKind
+    ? null
+    : job?.error_code === "LLM_BUDGET_EXCEEDED"
+      ? "Wyczerpano budżet AI. Nie wykonano kolejnego wywołania."
+      : job?.error_code === "DATA_INSUFFICIENT"
+        ? "Niewystarczające dane do analizy. Nie utworzono raportu."
+        : "Nie ukończono analizy AI. Nie utworzono pełnego raportu.";
   const result = snapshot?.result;
   const failed = job?.status === "FAILED" || job?.status === "INTERRUPTED";
+  const isImport = !job || job.job_type === "MARKET_IMPORT";
+  const outcome = job?.result;
+  const probe =
+    job?.job_type === "SOURCE_TEST" && outcome && "provider" in outcome
+      ? outcome
+      : null;
+  const diagnostic =
+    job?.job_type === "SYSTEM_DIAGNOSTIC" && outcome && "checksum" in outcome
+      ? outcome
+      : null;
   const trace = job?.trace_id;
   const href = trace ? traceHref(jaeger, trace) : null;
 
   return (
-    <section className="diagnostic-panel" aria-label="Status zadania importu">
+    <section
+      className="diagnostic-panel"
+      aria-label={isImport ? "Status zadania importu" : "Status zadania"}
+    >
       <div className="panel-heading">
         <code>{jobId}</code>
         {job && <StatusBadge status={job.status} />}
@@ -205,7 +343,7 @@ function JobProgress({ jobId }: { jobId: string }) {
         </div>
       ) : !job ? (
         <p role="status">Ładowanie statusu importu…</p>
-      ) : job.status === "COMPLETED" && !result ? (
+      ) : isImport && job.status === "COMPLETED" && !result ? (
         <p role="status">Ładowanie wyniku importu…</p>
       ) : null}
       {job && (
@@ -217,10 +355,10 @@ function JobProgress({ jobId }: { jobId: string }) {
             </dd>
             <dt>Aktualny krok</dt>
             <dd>{job.current_step ?? "—"}</dd>
-            <dt>Postęp importu</dt>
+            <dt>{isImport ? "Postęp importu" : "Postęp zadania"}</dt>
             <dd>
               <progress
-                aria-label="Postęp importu"
+                aria-label={isImport ? "Postęp importu" : "Postęp zadania"}
                 value={job.progress}
                 max={100}
               />{" "}
@@ -246,31 +384,153 @@ function JobProgress({ jobId }: { jobId: string }) {
           </dl>
           {failed && (
             <div className="failure-block">
-              <strong>{job.error_code ?? "IMPORT_FAILED"}</strong>
-              <p>{job.error_message ?? "Import nie został zakończony."}</p>
-              <button
-                type="button"
-                className="primary-action"
-                disabled={retrying || !!readError}
-                onClick={() => void retry()}
-              >
-                {retrying ? "Ponawianie…" : "Ponów import"}
-              </button>
+              <strong>
+                {job.error_code ?? (isImport ? "IMPORT_FAILED" : "JOB_FAILED")}
+              </strong>
+              <p>
+                {analysisError ??
+                  job.error_message ??
+                  "Zadanie nie zostało zakończone."}
+              </p>
+              {(isImport || analysisKind) && (
+                <button
+                  type="button"
+                  className="primary-action"
+                  disabled={retrying || !!readError}
+                  onClick={() => void retry()}
+                >
+                  {retrying
+                    ? "Ponawianie…"
+                    : isImport
+                      ? "Ponów import"
+                      : "Ponów analizę"}
+                </button>
+              )}
             </div>
           )}
           {retryError && (
             <p className="error-message" role="alert">
-              Nie można ponowić importu. Spróbuj ponownie.
+              {isImport
+                ? "Nie można ponowić importu. Spróbuj ponownie."
+                : "Nie można ponowić analizy. Spróbuj ponownie."}
             </p>
           )}
+          {canCancel &&
+            (cancelPrompt ? (
+              <div className="failure-block">
+                <p>
+                  Potwierdź anulowanie. Rozpoczęte wywołanie modelu może nadal
+                  naliczyć koszt.
+                </p>
+                <button
+                  type="button"
+                  className="primary-action"
+                  disabled={cancelPending || !!readError}
+                  onClick={() => void cancel()}
+                >
+                  {cancelPending ? "Anulowanie…" : "Potwierdź anulowanie"}
+                </button>{" "}
+                <button
+                  type="button"
+                  className="secondary-action"
+                  disabled={cancelPending}
+                  onClick={() => setCancelPrompt(false)}
+                >
+                  Kontynuuj analizę
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="secondary-action"
+                disabled={!!readError}
+                onClick={() => setCancelPrompt(true)}
+              >
+                Anuluj analizę
+              </button>
+            ))}
+          {cancelError && (
+            <p className="error-message" role="alert">
+              Nie udało się potwierdzić anulowania. Ponów bez zmiany zadania.
+            </p>
+          )}
+          {analysisKind && job.status === "CANCELLED" && (
+            <p role="status">
+              Analiza anulowana. Zarejestrowane koszty pozostają w
+              rozliczeniach.
+            </p>
+          )}
+          {analysisKind &&
+            TERMINAL.includes(job.status) &&
+            runId &&
+            UUID.test(runId) && (
+              <AIAnalysisDetails
+                key={`${runId}:${job.generation}:${job.status}`}
+                runId={runId}
+                jobId={job.id}
+                kind={analysisKind}
+                status={job.status}
+              />
+            )}
+          {analysisKind &&
+            job.status === "COMPLETED" &&
+            (!runId || !UUID.test(runId)) && (
+              <p role="alert">Brak identyfikatora zapisanego raportu.</p>
+            )}
         </>
       )}
-      {result && <ImportResult result={result} />}
+      {probe && (
+        <div className="result-block">
+          <h2>Wynik testu źródła</h2>
+          <dl className="details-list">
+            <dt>Dostawca</dt>
+            <dd>{probe.provider}</dd>
+            <dt>Feed</dt>
+            <dd>{probe.feed}</dd>
+            <dt>Instrument / interwał / korekta</dt>
+            <dd>
+              {probe.provider_symbol ?? "—"} / {probe.interval ?? "—"} /{" "}
+              {probe.adjustment ?? "—"}
+            </dd>
+            {probe.provider_venue && (
+              <>
+                <dt>Rynek dostawcy</dt>
+                <dd>{probe.provider_venue}</dd>
+              </>
+            )}
+            <dt>Sprawdzono (UTC)</dt>
+            <dd>
+              <Timestamp value={probe.checked_at ?? null} />
+            </dd>
+          </dl>
+          <p>Wynik testu dotyczy tylko sprawdzonego zakresu danych.</p>
+        </div>
+      )}
+      {diagnostic && (
+        <div className="result-block">
+          <h2>Wynik diagnostyki</h2>
+          <code>{diagnostic.checksum}</code>
+        </div>
+      )}
+      {snapshot?.routeUnavailable && (
+        <p className="muted">Nie można pobrać szczegółów trasy importu.</p>
+      )}
+      {result && result.status !== "COMPLETED" && (
+        <p className="muted">
+          Żądana trasa: {result.selected_route.provider} ·{" "}
+          {result.selected_route.provider_symbol ?? "—"} ·{" "}
+          {result.selected_route.provider_venue ?? "—"} ·{" "}
+          {result.selected_route.feed} · {result.selected_route.adjustment}
+        </p>
+      )}
+      {result && <RouteAttempts route={result.selected_route} />}
+      {result?.status === "COMPLETED" && <ImportResult result={result} />}
     </section>
   );
 }
 
 export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
+  const [acceptedAnalysis, setAcceptedAnalysis] = useState<string | null>(null);
   return (
     <>
       <div className="page-heading">
@@ -280,10 +540,20 @@ export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
         </div>
       </div>
       {!jobId ? (
-        <ImportHistory />
+        <>
+          <MarketImportForm />
+          <TechnicalRunPanel />
+          <AIRunPanel onAccepted={setAcceptedAnalysis} />
+          {acceptedAnalysis && (
+            <JobProgress key={acceptedAnalysis} jobId={acceptedAnalysis} />
+          )}
+          <ImportHistory />
+        </>
       ) : UUID.test(jobId) ? (
         <>
-          <a className="text-link" href="/agents">Wróć do historii importów</a>
+          <a className="text-link" href="/agents">
+            Wróć do historii zadań
+          </a>
           <JobProgress key={jobId.toLowerCase()} jobId={jobId.toLowerCase()} />
         </>
       ) : (

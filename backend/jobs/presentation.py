@@ -10,6 +10,8 @@ from urllib.parse import urlencode, urlparse
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.core.paginator import Paginator
+from django.db.models import Case, CharField, Exists, OuterRef, Q, When
+from django.db.models.fields.json import KeyTextTransform
 from django.middleware.csrf import get_token
 from django.utils.dateparse import parse_datetime
 from django.utils.decorators import method_decorator
@@ -20,7 +22,7 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .application import accept_diagnostic, accept_market_import, retry_job
+from .application import AI_ANALYSIS_TYPES, accept_diagnostic, accept_market_import, retry_job
 from .models import Job, JobAttempt, JobStep
 
 
@@ -33,7 +35,7 @@ class MarketImportRequestSerializer(serializers.Serializer[dict[str, Any]]):
     interval = serializers.ChoiceField(choices=("5m", "15m", "1h", "1D"))
     from_date = serializers.DateTimeField(required=False, source="from")
     to_date = serializers.DateTimeField(required=False, source="to")
-    feed = serializers.ChoiceField(choices=("iex", "sip"), default="iex")
+    feed = serializers.ChoiceField(choices=("iex", "sip", "twelve_data"), default="iex")
     adjustment = serializers.ChoiceField(choices=("raw", "split", "dividend", "all"), default="raw")
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -354,6 +356,14 @@ class JobStatusView(ContractAPIView):
             run = getattr(job, "market_import", None)
             if run is not None:
                 payload["import_id"] = str(run.pk)
+        elif job.job_type in AI_ANALYSIS_TYPES:
+            from analysis.models import AIAnalysisRun
+
+            run_id = (
+                AIAnalysisRun.objects.filter(job_id=job_id).values_list("pk", flat=True).first()
+            )
+            if run_id is not None:
+                payload["analysis_run_id"] = str(run_id)
         return Response(payload, headers={"Cache-Control": "no-store"})
 
 
@@ -409,7 +419,15 @@ class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
     page_size = serializers.IntegerField(min_value=1, max_value=100, default=20)
     status = serializers.ChoiceField(choices=Job.Status.choices, required=False)
     type = serializers.ChoiceField(
-        choices=("SYSTEM_DIAGNOSTIC", "MARKET_IMPORT", "SOURCE_TEST"), required=False
+        choices=(
+            "SYSTEM_DIAGNOSTIC",
+            "MARKET_IMPORT",
+            "SOURCE_TEST",
+            "TECHNICAL_ANALYSIS",
+            "AI_ANALYSIS",
+            "FULL_ANALYSIS",
+        ),
+        required=False,
     )
     instrument = serializers.UUIDField(required=False)
     from_date = JobHistoryDateTimeField(required=False, source="from")
@@ -430,6 +448,17 @@ class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
 
 def serialize_job_summary(job: Job) -> dict[str, object]:
     run = getattr(job, "market_import", None)
+    result_url = (
+        f"/api/v1/imports/{run.pk}" if run is not None and run.status == "COMPLETED" else None
+    )
+    if job.job_type in AI_ANALYSIS_TYPES and job.status == Job.Status.COMPLETED:
+        run_id = getattr(job, "analysis_result_id", None)
+        # Compose only the approved local URL from a valid stored identifier.
+        if isinstance(run_id, str):
+            try:
+                result_url = f"/api/v1/analysis/runs/{uuid.UUID(run_id)}"
+            except ValueError:
+                pass
     return {
         "id": str(job.id),
         "job_type": job.job_type,
@@ -446,9 +475,7 @@ def serialize_job_summary(job: Job) -> dict[str, object]:
             else None
         ),
         "status_url": f"/api/v1/system/jobs/{job.id}",
-        "result_url": (
-            f"/api/v1/imports/{run.pk}" if run is not None and run.status == "COMPLETED" else None
-        ),
+        "result_url": result_url,
         "created_at": _iso(job.created_at),
         "updated_at": _iso(job.updated_at),
         "started_at": _iso(job.started_at),
@@ -463,12 +490,14 @@ class JobListView(ContractAPIView):
     def get(self, request: Request) -> Response:
         raw = request.query_params
         values = raw.dict()
+        allowed = {"page", "page_size", "status", "type", "instrument", "from", "to"}
+        unknown = set(values) - allowed
         values.pop("from_date", None)
         if "from" in values:
             values["from_date"] = values.pop("from")
         serializer = JobHistoryQuery(data=values)
         valid = serializer.is_valid()
-        if not valid or any(len(values) != 1 for _, values in raw.lists()):
+        if not valid or unknown or any(len(values) != 1 for _, values in raw.lists()):
             return problem(
                 kind="validation-error",
                 title="Validation error",
@@ -488,27 +517,51 @@ class JobListView(ContractAPIView):
         for parameter, field in (
             ("status", "status"),
             ("type", "job_type"),
-            ("instrument", "market_import__instrument_id"),
             ("from", "created_at__gte"),
             ("to", "created_at__lt"),
         ):
             if parameter in query:
                 queryset = queryset.filter(**{field: query[parameter]})
-        queryset = queryset.select_related("market_import__instrument").only(
-            "id",
-            "job_type",
-            "status",
-            "progress",
-            "attempt_count",
-            "created_at",
-            "updated_at",
-            "started_at",
-            "finished_at",
-            "market_import__id",
-            "market_import__job_id",
-            "market_import__status",
-            "market_import__instrument__ticker",
-            "market_import__instrument__exchange",
+        if "instrument" in query:
+            instrument_id = query["instrument"]
+            from technical_analysis.models import AnalysisRun
+
+            analysis_for_job = AnalysisRun.objects.filter(
+                job_id=OuterRef("pk"), instrument_id=instrument_id
+            )
+            queryset = queryset.filter(
+                Q(market_import__instrument_id=instrument_id)
+                | Exists(analysis_for_job)
+                | Q(job_type__in=AI_ANALYSIS_TYPES, payload__instrument_id=str(instrument_id))
+            ).distinct()
+        queryset = (
+            queryset.annotate(
+                analysis_result_id=Case(
+                    When(
+                        job_type__in=AI_ANALYSIS_TYPES,
+                        status=Job.Status.COMPLETED,
+                        then=KeyTextTransform("analysis_run_id", "result"),
+                    ),
+                    output_field=CharField(),
+                )
+            )
+            .select_related("market_import__instrument")
+            .only(
+                "id",
+                "job_type",
+                "status",
+                "progress",
+                "attempt_count",
+                "created_at",
+                "updated_at",
+                "started_at",
+                "finished_at",
+                "market_import__id",
+                "market_import__job_id",
+                "market_import__status",
+                "market_import__instrument__ticker",
+                "market_import__instrument__exchange",
+            )
         )
         paginator = Paginator(queryset, query["page_size"])
         current = paginator.get_page(query["page"])
@@ -667,6 +720,61 @@ class JobRetryView(ContractAPIView):
         status_url = str(body["status_url"])
         return Response(
             body, status=202, headers={"Location": status_url, "Cache-Control": "no-store"}
+        )
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class JobCancelView(ContractAPIView):
+    authentication_classes = ()
+    permission_classes = ()
+
+    def post(self, request: Request, job_id: uuid.UUID) -> Response:
+        from .application import cancel_analysis_job
+
+        try:
+            uuid.UUID(request.headers.get("Idempotency-Key", ""))
+        except (ValueError, AttributeError):
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Idempotency-Key must be a UUID.",
+                http_status=400,
+            )
+        if request.data != {}:
+            return problem(
+                kind="validation-error",
+                title="Validation error",
+                detail="Supply an empty JSON object.",
+                http_status=400,
+            )
+        try:
+            job = cancel_analysis_job(job_id)
+        except LookupError:
+            return problem(
+                kind="job-not-found",
+                title="Job not found",
+                detail="The requested job does not exist.",
+                http_status=404,
+            )
+        except ValueError as error:
+            if str(error) != "job-not-cancellable":
+                raise
+            return problem(
+                kind="job-not-cancellable",
+                title="Job not cancellable",
+                detail="Only active AI and full-analysis jobs may be cancelled.",
+                http_status=409,
+            )
+        url = f"/api/v1/system/jobs/{job.pk}"
+        return Response(
+            {
+                "job_id": str(job.pk),
+                "generation": job.generation,
+                "status": job.status,
+                "status_url": url,
+            },
+            status=202,
+            headers={"Location": url, "Cache-Control": "no-store"},
         )
 
 

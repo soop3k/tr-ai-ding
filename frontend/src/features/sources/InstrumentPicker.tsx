@@ -1,11 +1,12 @@
-import { type FormEvent, useState } from "react";
-import type { components } from "../../generated/marketApi";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import type { components } from "../../generated/api";
 import { ApiError, json, mutate } from "../../shared/api";
 import { makeIdempotencyKey } from "../../shared/formatting";
 
 type Match = components["schemas"]["InstrumentSearchMatch"];
 type Registered = components["schemas"]["RegisteredInstrument"];
-const SYMBOL = /^[a-z0-9][a-z0-9._-]{0,31}$/i;
+type Registration = components["schemas"]["RegisterInstrumentRequest"];
+type Provider = components["schemas"]["Source"]["id"];
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 function pickerError(error: unknown, fallback: string) {
@@ -22,21 +23,31 @@ function pickerError(error: unknown, fallback: string) {
 export function InstrumentPicker({
   available,
   onRegister,
+  forImport = false,
+  searchProviders = [],
 }: {
   available: boolean;
-  onRegister: (id: string | null) => void;
+  onRegister: (id: string | null, instrument: Registered | null) => void;
+  forImport?: boolean;
+  searchProviders?: readonly { id: Provider; name: string }[];
 }) {
+  const pickerId = useId();
   const [query, setQuery] = useState("");
+  const [provider, setProvider] = useState<Provider | "">("");
   const [results, setResults] = useState<Match[] | null>(null);
   const [selection, setSelection] = useState<number | null>(null);
   const [registered, setRegistered] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const searchRequest = useRef<AbortController | null>(null);
+  const registrationKey = useRef<string | null>(null);
+  useEffect(() => () => searchRequest.current?.abort(), []);
 
   function invalidate() {
-    onRegister(null);
+    onRegister(null, null);
     setRegistered(null);
     setError(null);
+    registrationKey.current = null;
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -45,27 +56,33 @@ export function InstrumentPicker({
     invalidate();
     setResults(null);
     setSelection(null);
-    const symbol = query.trim();
-    if (!SYMBOL.test(symbol)) {
-      setError("Podaj poprawny symbol instrumentu.");
+    const q = query.trim();
+    if (!/^[a-z0-9][a-z0-9 .&'_-]{0,31}$/i.test(q)) {
+      setError("Wpisz poprawny symbol lub nazwę instrumentu (maks. 32 znaki).");
       return;
     }
+    const controller = new AbortController();
+    searchRequest.current = controller;
     setPending(true);
     try {
+      const params = new URLSearchParams({ q, limit: "20" });
+      if (!forImport) params.set("provider", "ALPACA");
+      else if (provider) params.set("provider", provider);
       const result = await json<{ results: Match[] }>(
-        await fetch(
-          `/api/v1/instruments/search?${new URLSearchParams({ q: symbol })}`,
-          {
-            credentials: "same-origin",
-            signal: AbortSignal.timeout(15000),
-          },
-        ),
+        await fetch(`/api/v1/instruments/search?${params}`, {
+          credentials: "same-origin",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(15000),
+          ]),
+        }),
       );
-      setResults(result.results);
+      if (!controller.signal.aborted) setResults(result.results);
     } catch (error) {
-      setError(pickerError(error, "Nie udało się wyszukać instrumentów."));
+      if (!controller.signal.aborted)
+        setError(pickerError(error, "Nie udało się wyszukać instrumentów."));
     } finally {
-      setPending(false);
+      if (!controller.signal.aborted) setPending(false);
     }
   }
 
@@ -75,19 +92,34 @@ export function InstrumentPicker({
     setError(null);
     setPending(true);
     try {
+      const key =
+        registrationKey.current ??
+        (registrationKey.current = makeIdempotencyKey());
+      const request: Registration = {
+        provider: match.provider,
+        provider_symbol: match.symbol,
+        exchange: match.exchange,
+        type: match.type,
+        currency: match.currency,
+      };
       const result = await mutate<Registered>(
         "/api/v1/instruments",
-        makeIdempotencyKey(),
-        {
-          provider: match.provider,
-          provider_symbol: match.symbol,
-          exchange: match.exchange,
-          type: match.type,
-        },
+        key,
+        request,
       );
-      if (!UUID.test(result.id)) throw new Error("Unconfirmed instrument");
+      if (
+        !UUID.test(result.id) ||
+        result.provider_mapping.provider !== match.provider ||
+        result.provider_mapping.provider_symbol !== match.symbol ||
+        result.provider_mapping.venue !== match.exchange ||
+        !result.exchange ||
+        result.type !== match.type ||
+        result.currency !== match.currency
+      )
+        throw new Error("Unconfirmed instrument");
       setRegistered(match.symbol);
-      onRegister(result.id);
+      registrationKey.current = null;
+      onRegister(result.id, result);
     } catch (error) {
       setError(
         pickerError(
@@ -104,9 +136,38 @@ export function InstrumentPicker({
   return (
     <div aria-busy={pending}>
       <form className="filter-row" onSubmit={(event) => void search(event)}>
-        <label htmlFor="market-symbol">Symbol instrumentu</label>
+        {forImport && searchProviders.length > 0 && (
+          <label>
+            Źródło wyszukiwania{" "}
+            <select
+              value={provider}
+              disabled={disabled}
+              onChange={(event) => {
+                setProvider(
+                  searchProviders.find(({ id }) => id === event.target.value)
+                    ?.id ?? "",
+                );
+                setResults(null);
+                setSelection(null);
+                invalidate();
+              }}
+            >
+              <option value="">Automatyczne</option>
+              {searchProviders.map(({ id, name }) => (
+                <option value={id} key={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label htmlFor={pickerId}>
+          {forImport
+            ? "Symbol lub nazwa instrumentu do importu"
+            : "Symbol instrumentu"}
+        </label>
         <input
-          id="market-symbol"
+          id={pickerId}
           value={query}
           required
           maxLength={32}
@@ -119,7 +180,7 @@ export function InstrumentPicker({
           }}
         />
         <button type="submit" className="secondary-action" disabled={disabled}>
-          Szukaj instrumentu
+          {forImport ? "Szukaj instrumentu do importu" : "Szukaj instrumentu"}
         </button>
       </form>
       {results?.length === 0 && (
@@ -129,11 +190,13 @@ export function InstrumentPicker({
         <fieldset disabled={disabled}>
           <legend>Wyniki wyszukiwania</legend>
           {results.map((item, index) => (
-            <div key={`${item.symbol}:${item.exchange}:${item.type}`}>
+            <div
+              key={`${item.provider}:${item.symbol}:${item.exchange}:${item.currency}:${item.type}`}
+            >
               <label>
                 <input
                   type="radio"
-                  name="market-instrument"
+                  name={pickerId}
                   disabled={!item.type}
                   checked={selection === index}
                   onChange={() => {
@@ -141,7 +204,8 @@ export function InstrumentPicker({
                     invalidate();
                   }}
                 />
-                {item.symbol} · {item.exchange} ·{" "}
+                {item.symbol} · {item.exchange} · {item.currency} ·{" "}
+                {item.provider} ·{" "}
                 {item.type === "US_EQUITY"
                   ? "Instrument z USA (bez podtypu)"
                   : (item.type ?? "Niezweryfikowany typ")}{" "}
@@ -155,7 +219,9 @@ export function InstrumentPicker({
             disabled={selection === null || !!registered}
             onClick={() => void register()}
           >
-            Zarejestruj instrument
+            {forImport
+              ? "Zarejestruj instrument do importu"
+              : "Zarejestruj instrument"}
           </button>
         </fieldset>
       )}

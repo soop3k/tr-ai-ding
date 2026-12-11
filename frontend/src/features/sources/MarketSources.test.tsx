@@ -1,29 +1,37 @@
+import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "../../app/AppShell";
 
-const source = {
-  id: "ALPACA",
-  name: "Alpaca Markets",
-  role: "primary",
-  status: "NOT_CONFIGURED",
-  configured: false,
-  primary: true,
-};
+const instrumentId = "8d48fc80-729e-4e31-bdc4-e668295c3d6a";
+const jobId = "68f965e3-71a8-459d-a5a2-f674e08d5428";
 const reply = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status });
-const list = (value = source) => ({ primary: "ALPACA", sources: [value] });
-const API = "/api/v1/sources";
+const primary = {
+  id: "ALPACA",
+  name: "Alpaca Markets",
+  primary: true,
+  configured: true,
+  status: "UNKNOWN",
+  feed: "iex",
+  market: "US",
+  intervals: ["1D", "1h"],
+};
 
-function openSources(
+function openScreen(
   handle: (path: string, init?: RequestInit) => Promise<Response>,
+  route = "/agents",
+  sources: unknown[] = [primary],
 ) {
-  window.history.replaceState({}, "", "/settings/sources");
-  const fetchMock = vi.fn(async (path: string, init?: RequestInit) =>
-    path === "/api/v1/system/health"
-      ? reply({ status: "UP" })
-      : handle(path, init),
-  );
+  window.history.replaceState({}, "", route);
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === "/api/v1/system/health") return reply({ status: "UP" });
+    if (path === "/api/v1/sources")
+      return reply({ primary: "ALPACA", sources });
+    if (path.startsWith("/api/v1/system/jobs?"))
+      return reply({ count: 0, results: [], next: null, previous: null });
+    return handle(path, init);
+  });
   vi.stubGlobal("fetch", fetchMock);
   render(<AppShell />);
   return fetchMock;
@@ -35,197 +43,224 @@ afterEach(() => {
   window.history.replaceState({}, "", "/system");
 });
 
-describe("Źródła danych", () => {
-  it("reports missing credentials without starting a source test or import", async () => {
-    const fetchMock = openSources(async () => reply(list()));
-    expect(await screen.findByText("Brak konfiguracji")).toBeTruthy();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Testuj połączenie",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-    expect(
-      fetchMock.mock.calls.every(([, options]) => options?.method !== "POST"),
-    ).toBe(true);
-  });
+const result = {
+  symbol: "SPY",
+  exchange: "ARCX",
+  currency: "USD",
+  type: "US_EQUITY",
+  provider: "ALPACA",
+  name: "SPDR S&P 500",
+  capability: "HISTORICAL_BARS",
+};
+const registration = {
+  id: instrumentId,
+  ticker: result.symbol,
+  exchange: result.exchange,
+  type: result.type,
+  currency: result.currency,
+  name: result.name,
+  provider_mapping: {
+    provider: result.provider,
+    provider_symbol: result.symbol,
+    venue: result.exchange,
+  },
+};
+const unavailable = () => Promise.resolve(reply({}, 503));
 
-  it("waits for the accepted source test and refreshes the real probe status", async () => {
-    const configured = { ...source, configured: true, status: "UNKNOWN" };
-    const job = "68f965e3-71a8-459d-a5a2-f674e08d5428";
-    let finish!: (response: Response) => void;
-    let completed = false;
-    const calls = openSources(async (path) => {
-      if (path === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
-      if (path === `${API}/ALPACA/test`) return reply({ job_id: job }, 202);
-      if (path === `/api/v1/system/jobs/${job}`)
-        return new Promise((resolve) => {
-          finish = (response) => {
-            completed = true;
-            resolve(response);
-          };
-        });
-      return reply(
-        list(completed ? { ...configured, status: "UP" } : configured),
-      );
-    });
-    await screen.findByText("Skonfigurowano");
-    fireEvent.click(screen.getByRole("button", { name: "Testuj połączenie" }));
+async function searchAndSelect() {
+  fireEvent.change(
+    screen.getByLabelText("Symbol lub nazwa instrumentu do importu"),
+    {
+      target: { value: "spdr" },
+    },
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Szukaj instrumentu do importu" }),
+  );
+  const radio = await screen.findByRole("radio", {
+    name: /SPY · ARCX · USD · ALPACA/,
+  });
+  const register = screen.getByRole("button", {
+    name: "Zarejestruj instrument do importu",
+  });
+  expect(register).toBeDisabled();
+  fireEvent.click(radio);
+  expect(register).toBeEnabled();
+  fireEvent.click(register);
+  expect(await screen.findByText("Zarejestrowano SPY.")).toBeTruthy();
+}
+
+describe("MVP-1B market data navigation", () => {
+  it("places search and import in the monitor, not provider settings", async () => {
+    openScreen(unavailable, "/settings/sources");
+    await screen.findByText("Alpaca Markets");
     expect(
-      (
-        await screen.findByRole("link", { name: "Sprawdź postęp testu" })
-      ).getAttribute("href"),
-    ).toBe(`/agents?job=${job}`);
-    expect(screen.queryByText("Dostępne")).toBeNull();
-    finish(reply({ status: "COMPLETED" }));
-    expect(await screen.findByText("Dostępne")).toBeTruthy();
-    expect(calls).toHaveBeenCalledWith(
-      `${API}/ALPACA/test`,
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({ "X-CSRFToken": "token" }),
+      screen.queryByRole("button", {
+        name: /search instruments|szukaj instrumentu/i,
       }),
-    );
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Monitoring importu" }));
+    expect(
+      screen.getByRole("heading", { name: "Monitoring importu" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("button", {
+        name: "Szukaj instrumentu do importu",
+      }),
+    ).toBeTruthy();
   });
 
-  it("reuses the import key after a network failure and links only after real acceptance", async () => {
-    const instrument = "8dc1f150-5822-470c-b9e3-02d1e6c1afba";
-    const job = "68f965e3-71a8-459d-a5a2-f674e08d5428";
+  it("selects exact identity and retries the actual import request without changing its idempotency key", async () => {
     let posts = 0;
-    const calls = openSources(async (path) => {
-      if (path === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
-      if (path.startsWith("/api/v1/instruments/search?"))
-        return reply({
-          results: [
-            {
-              symbol: "AAPL",
-              exchange: "XNAS",
-              type: "STOCK",
-              provider: "ALPACA",
-              name: "Apple Inc.",
-            },
-          ],
-        });
-      if (path === "/api/v1/instruments") return reply({ id: instrument });
-      if (path === "/api/v1/imports") {
+    const calls = openScreen(async (url, init) => {
+      if (url === "/api/v1/system/csrf")
+        return reply({ csrf_token: "fixture" });
+      if (url.startsWith("/api/v1/instruments/search?"))
+        return reply({ results: [result, { ...result, exchange: "XNAS" }] });
+      if (url === "/api/v1/instruments" && init?.method === "POST")
+        return reply(registration);
+      if (url === "/api/v1/imports") {
         if (posts++ === 0) throw new Error("offline");
-        return reply({ job_id: job, status: "PENDING" }, 202);
+        return reply({ job_id: jobId }, 202);
       }
-      return reply(list({ ...source, configured: true, status: "CONFIGURED" }));
+      return reply({}, 404);
     });
-    await screen.findByText("Skonfigurowano");
-    fireEvent.change(screen.getByLabelText("Symbol instrumentu"), {
-      target: { value: "AAPL" },
+    await searchAndSelect();
+    const search = calls.mock.calls.find(([url]) =>
+      url.startsWith("/api/v1/instruments/search?"),
+    );
+    expect(search?.[0]).toBe("/api/v1/instruments/search?q=spdr&limit=20");
+    const registrationRequest = calls.mock.calls.find(
+      ([url]) => url === "/api/v1/instruments",
+    );
+    expect(JSON.parse(String(registrationRequest?.[1]?.body))).toMatchObject({
+      provider: "ALPACA",
+      provider_symbol: "SPY",
+      exchange: "ARCX",
+      type: "US_EQUITY",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Szukaj instrumentu" }));
-    fireEvent.click(await screen.findByRole("radio", { name: /AAPL.*XNAS/ }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Zarejestruj instrument" }),
-    );
-    expect(await screen.findByText("Zarejestrowano AAPL.")).toBeTruthy();
-    expect(
-      calls.mock.calls.find(([url]) => url === "/api/v1/instruments")?.[1]
-        ?.body,
-    ).toBe(
-      JSON.stringify({
-        provider: "ALPACA",
-        provider_symbol: "AAPL",
-        exchange: "XNAS",
-        type: "STOCK",
-      }),
-    );
     const create = screen.getByRole("button", { name: "Zleć import" });
     fireEvent.click(create);
     expect(
-      await screen.findByText(/nie udało się potwierdzić zlecenia/i),
+      await screen.findByText(/Nie udało się potwierdzić zlecenia/),
     ).toBeTruthy();
     expect(
       screen.queryByRole("link", { name: "Sprawdź postęp importu" }),
     ).toBeNull();
-
     fireEvent.click(create);
     expect(
-      (
-        await screen.findByRole("link", { name: "Sprawdź postęp importu" })
-      ).getAttribute("href"),
-    ).toBe(`/agents?job=${job}`);
+      await screen.findByRole("link", { name: "Sprawdź postęp importu" }),
+    ).toHaveAttribute("href", `/agents?job=${jobId}`);
     const submissions = calls.mock.calls.filter(
       ([url]) => url === "/api/v1/imports",
     );
     expect(submissions).toHaveLength(2);
     expect(submissions[1]).toEqual(submissions[0]);
-    expect(submissions[1][1]?.body).toBe(
-      JSON.stringify({
-        instrument_id: instrument,
-        interval: "1D",
-        feed: "iex",
-        adjustment: "raw",
-      }),
-    );
-  });
-
-  it("registers an undifferentiated US equity without guessing a subtype", async () => {
-    const calls = openSources(async (url) => {
-      if (url === "/api/v1/system/csrf") return reply({ csrf_token: "token" });
-      if (url === "/api/v1/instruments")
-        return reply({ id: "8dc1f150-5822-470c-b9e3-02d1e6c1afba" });
-      if (url.startsWith("/api/v1/instruments/search?"))
-        return reply({
-          results: [
-            {
-              symbol: "SPY",
-              exchange: "ARCX",
-              currency: "USD",
-              type: "US_EQUITY",
-              capability: "HISTORICAL_BARS",
-              asset_class: "us_equity",
-              status: "active",
-              provider: "ALPACA",
-              name: "SPDR S&P 500 ETF Trust",
-            },
-          ],
-        });
-      return reply(list({ ...source, configured: true, status: "UNKNOWN" }));
+    expect(JSON.parse(String(submissions[1][1]?.body))).toEqual({
+      instrument_id: instrumentId,
+      interval: "1D",
+      feed: "iex",
+      adjustment: "raw",
     });
-    await screen.findByText("Skonfigurowano");
-    fireEvent.change(screen.getByLabelText("Symbol instrumentu"), {
-      target: { value: "spy" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Szukaj instrumentu" }));
-    fireEvent.click(
-      await screen.findByRole("radio", {
-        name: /SPY.*Instrument z USA \(bez podtypu\)/,
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Zarejestruj instrument" }),
-    );
-    expect(await screen.findByText("Zarejestrowano SPY.")).toBeTruthy();
-    expect(calls).toHaveBeenCalledWith(
-      "/api/v1/instruments",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({
-          provider: "ALPACA",
-          provider_symbol: "SPY",
-          exchange: "ARCX",
-          type: "US_EQUITY",
-        }),
-      }),
-    );
-    expect(
-      (screen.getByRole("button", { name: "Zleć import" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
-  });
-
-  it("retains the last source status as stale after a failed refresh", async () => {
-    let count = 0;
-    openSources(async () => (count++ === 0 ? reply(list()) : reply({}, 503)));
-    await screen.findByText("Brak konfiguracji");
-    fireEvent.click(screen.getByRole("button", { name: "Odśwież źródła" }));
-    expect(await screen.findByText(/ostatni potwierdzony stan/i)).toBeTruthy();
-    expect(screen.getByText("Brak konfiguracji")).toBeTruthy();
   });
 });
+
+it.each([
+  ["XNGS", true],
+  ["XNYS", false],
+] as const)(
+  "only submits Twelve Data for the verified window and venue (selected %s)",
+  async (exchange, allowed) => {
+    const start = "2026-11-18T00:00:00Z";
+    const end = "2026-12-01T00:00:00Z";
+    const match = {
+      ...result,
+      symbol: "AAPL",
+      provider: "TWELVE_DATA",
+      exchange,
+      type: "STOCK",
+    };
+    const calls = openScreen(
+      async (url) => {
+        if (url === "/api/v1/system/csrf")
+          return reply({ csrf_token: "fixture" });
+        if (url.startsWith("/api/v1/instruments/search?"))
+          return reply({ results: [match] });
+        if (url === "/api/v1/instruments")
+          return reply({
+            ...registration,
+            exchange: exchange === "XNGS" ? "XNAS" : exchange,
+            ticker: match.symbol,
+            type: match.type,
+            provider_mapping: {
+              provider: match.provider,
+              provider_symbol: match.symbol,
+              venue: exchange,
+            },
+          });
+        if (url === "/api/v1/imports") return reply({ job_id: jobId }, 202);
+        return reply({}, 404);
+      },
+      "/agents",
+      [
+        primary,
+        {
+          id: "TWELVE_DATA",
+          name: "Twelve Data",
+          configured: true,
+          status: "UP",
+          stale: false,
+          feed: "twelve_data",
+          intervals: ["1D"],
+          provider_symbol: "AAPL",
+          provider_venue: "XNGS",
+          coverage_start: start,
+          coverage_end: end,
+        },
+      ],
+    );
+
+    fireEvent.change(await screen.findByLabelText("Źródło wyszukiwania"), {
+      target: { value: "TWELVE_DATA" },
+    });
+    fireEvent.change(
+      screen.getByLabelText("Symbol lub nazwa instrumentu do importu"),
+      { target: { value: "AAPL" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Szukaj instrumentu do importu" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("radio", {
+        name: new RegExp(`AAPL · ${exchange} · USD`),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Zarejestruj instrument do importu" }),
+    );
+    await screen.findByText("Zarejestrowano AAPL.");
+    const submit = screen.getByRole("button", { name: "Zleć import" });
+    if (!allowed) {
+      expect(submit).toBeDisabled();
+      expect(calls.mock.calls.some(([url]) => url === "/api/v1/imports")).toBe(
+        false,
+      );
+      return;
+    }
+    expect(screen.getByText(/Zweryfikowany zakres Twelve Data/)).toBeTruthy();
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await screen.findByRole("link", { name: "Sprawdź postęp importu" });
+    const creation = calls.mock.calls.find(
+      ([url]) => url === "/api/v1/imports",
+    );
+    expect(JSON.parse(String(creation?.[1]?.body))).toEqual({
+      instrument_id: instrumentId,
+      interval: "1D",
+      feed: "twelve_data",
+      adjustment: "raw",
+      from_date: start,
+      to_date: end,
+    });
+  },
+);

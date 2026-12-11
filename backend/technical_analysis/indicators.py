@@ -14,12 +14,12 @@ class Candle:
     high: Decimal
     low: Decimal
     close: Decimal
-    volume: Decimal
+    volume: Decimal | None
 
     def __post_init__(self) -> None:
         if self.open_time.tzinfo is None or self.open_time.utcoffset() is None:
             raise ValueError("open_time must be timezone-aware")
-        if self.high < self.low or self.volume < 0:
+        if self.high < self.low or (self.volume is not None and self.volume < 0):
             raise ValueError("candle high/low or volume is invalid")
 
 
@@ -172,7 +172,9 @@ def _volume(
     candles: Sequence[Candle], params: Mapping[str, int], relative: bool
 ) -> tuple[Point, ...]:
     period = params["period"]
-    volumes = [c.volume for c in candles]
+    if any(c.volume is None for c in candles):
+        return ()
+    volumes = [c.volume for c in candles if c.volume is not None]
     means = _rolling(volumes, period)
     output = []
     for index, mean in enumerate(means, period - 1):
@@ -264,7 +266,9 @@ def _spec(
 
 registry: Mapping[str, IndicatorSpec] = {
     "sma": _spec("sma", {"period": 20}, {"period": _BOUNDS["period"]}, "price", _sma),
+    "sma_50": _spec("sma_50", {"period": 50}, {"period": _BOUNDS["period"]}, "price", _sma),
     "ema": _spec("ema", {"period": 20}, {"period": _BOUNDS["period"]}, "price", _ema_calc),
+    "ema_50": _spec("ema_50", {"period": 50}, {"period": _BOUNDS["period"]}, "price", _ema_calc),
     "rsi": _spec("rsi", {"period": 14}, {"period": _BOUNDS["period"]}, "percent", _rsi),
     "macd": _spec(
         "macd",
@@ -316,6 +320,11 @@ def calculate(
     ordered = tuple(candles)
     if any(left.open_time >= right.open_time for left, right in zip(ordered, ordered[1:])):
         raise ValueError("candles must be strictly ordered by open_time")
-    values = spec.calculator(ordered, params)
+    volume_indicator = key in {"volume_mean", "relative_volume"}
+    values = (
+        ()
+        if volume_indicator and any(candle.volume is None for candle in ordered)
+        else spec.calculator(ordered, params)
+    )
     status = "available" if values else "insufficient_data"
     return IndicatorResult(key, spec.algorithm_version, status, params, spec.unit, values)

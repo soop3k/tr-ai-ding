@@ -18,6 +18,7 @@ from jobs.presentation import ContractAPIView, problem
 
 from .models import Candle, ImportRun, Instrument, SourceStatus
 from .provider_port import MAX_RANGE, Adjustment, Feed, InstrumentType, Interval, ProviderErrorCode
+from .twelve_capability import PROBE_MIC, PROBE_SYMBOL
 
 
 _PROVIDERS: dict[str, dict[str, str]] = {
@@ -40,52 +41,90 @@ def _source(provider: str) -> dict[str, Any]:
         "configured": configured,
         "primary": provider == settings.MARKET_DATA_PRIMARY_PROVIDER,
     }
-    if provider == "ALPACA" or configured:
-        feed = settings.MARKET_DATA_ALPACA_FEED if provider == "ALPACA" else Feed.TWELVE_DATA.value
-        recent = (
-            SourceStatus.objects.filter(provider=provider, market="US", feed=feed).first()
-            if configured
+    feed = settings.MARKET_DATA_ALPACA_FEED if provider == "ALPACA" else Feed.TWELVE_DATA.value
+    recent = (
+        SourceStatus.objects.filter(provider=provider, market="US", feed=feed).first()
+        if configured
+        else None
+    )
+    checked_at = recent.checked_at if recent is not None else None
+    error_code = recent.error_code if recent is not None else None
+    sip_unverified = (
+        provider == "ALPACA"
+        and feed == Feed.SIP
+        and (
+            recent is None
+            or not isinstance(recent.capabilities, dict)
+            or recent.capabilities.get("latest_quote_entitlement_verified") is not True
+            or checked_at is None
+            or datetime.now(timezone.utc) - checked_at > timedelta(minutes=15)
+        )
+    )
+    result.update(
+        status=(
+            SourceStatus.Status.NOT_CONFIGURED
+            if not configured
+            else recent.status
+            if checked_at and recent is not None and recent.status in SourceStatus.Status.values
+            else SourceStatus.Status.UNKNOWN
+        ),
+        market="US",
+        feed=feed,
+        instrument_types=list(InstrumentType)
+        if configured and provider == "ALPACA" and not sip_unverified
+        else [],
+        intervals=list(Interval)
+        if configured and provider == "ALPACA" and not sip_unverified
+        else [],
+        adjustments=(
+            [Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL]
+            if configured and provider == "ALPACA" and not sip_unverified
+            else []
+        ),
+        checked_at=_iso(checked_at),
+        stale=checked_at is not None
+        and datetime.now(timezone.utc) - checked_at > _SOURCE_STATUS_MAX_AGE,
+        latency_ms=recent.latency_ms if recent is not None else None,
+        quota_remaining=recent.quota_remaining if recent is not None else None,
+        quota_reset_at=_iso(recent.quota_reset_at if recent is not None else None),
+        freshness=(
+            recent.freshness
+            if recent is not None
+            and recent.freshness in {"REALTIME", "DELAYED", "HISTORICAL", "UNKNOWN"}
             else None
-        )
-        checked_at = recent.checked_at if recent is not None else None
-        error_code = recent.error_code if recent is not None else None
-        result.update(
-            status=(
-                SourceStatus.Status.NOT_CONFIGURED
-                if not configured
-                else recent.status
-                if checked_at and recent is not None and recent.status in SourceStatus.Status.values
-                else SourceStatus.Status.UNKNOWN
-            ),
-            market="US",
-            feed=feed,
-            instrument_types=list(InstrumentType) if provider == "ALPACA" else [],
-            intervals=list(Interval) if provider == "ALPACA" else [],
-            adjustments=(
-                [Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL]
-                if provider == "ALPACA"
-                else []
-            ),
-            checked_at=_iso(checked_at),
-            stale=checked_at is not None
-            and datetime.now(timezone.utc) - checked_at > _SOURCE_STATUS_MAX_AGE,
-            latency_ms=recent.latency_ms if recent is not None else None,
-            error_code=(
-                error_code
-                if error_code in _ERROR_CODES or error_code == "PROVIDER_NOT_CONFIGURED"
-                else None
-            ),
-        )
-        if provider == "TWELVE_DATA" and recent and recent.status == "UP" and not result["stale"]:
-            if isinstance(recent.capabilities, dict) and recent.capabilities:
-                result.update(
-                    instrument_types=[InstrumentType.STOCK, InstrumentType.US_EQUITY],
-                    intervals=[Interval.DAY],
-                    adjustments=[Adjustment.RAW],
-                    provider_symbol="AAPL",
-                    coverage_start=_safe_route_timestamp(recent.capabilities.get("coverage_start")),
-                    coverage_end=_safe_route_timestamp(recent.capabilities.get("coverage_end")),
-                )
+        ),
+        capability_status=(
+            "NOT_CONFIGURED"
+            if not configured
+            else "LIMITED"
+            if provider == "TWELVE_DATA" or sip_unverified
+            else "CONFIGURED_UNVERIFIED"
+            if recent is None
+            or recent.status != SourceStatus.Status.UP
+            or checked_at is None
+            or datetime.now(timezone.utc) - checked_at > _SOURCE_STATUS_MAX_AGE
+            else "PROBED"
+        ),
+        error_code=(
+            error_code
+            if error_code in _ERROR_CODES or error_code == "PROVIDER_NOT_CONFIGURED"
+            else None
+        ),
+    )
+    if provider == "TWELVE_DATA" and recent and recent.status == "UP" and not result["stale"]:
+        if (
+            isinstance(recent.capabilities, dict)
+            and recent.capabilities.get("provider_venue") == PROBE_MIC
+        ):
+            result.update(
+                instrument_types=[InstrumentType.STOCK],
+                intervals=[Interval.DAY],
+                adjustments=[Adjustment.RAW],
+                provider_symbol=PROBE_SYMBOL,
+                provider_venue=PROBE_MIC,
+                coverage_start=_safe_route_timestamp(recent.capabilities.get("coverage_start")),
+                coverage_end=_safe_route_timestamp(recent.capabilities.get("coverage_end")),
+            )
     return result
 
 
@@ -224,6 +263,14 @@ def _import_payload(run: ImportRun) -> dict[str, Any]:
     error_code = job.error_code if job.error_code in _ERROR_CODES else None
     if error_code is None and job.status in {Job.Status.FAILED, Job.Status.INTERRUPTED}:
         error_code = "IMPORT_FAILED"
+    fallback = [
+        {"provider": item["provider"], "error_code": item["error_code"]}
+        for item in (run.fallback_decisions if isinstance(run.fallback_decisions, list) else [])
+        if isinstance(item, dict)
+        and item.get("provider") in ("ALPACA", "TWELVE_DATA")
+        and isinstance(item.get("error_code"), str)
+        and item["error_code"] in _ERROR_CODES
+    ]
     return {
         "id": str(run.id),
         "job_id": str(run.job_id),
@@ -246,6 +293,22 @@ def _import_payload(run: ImportRun) -> dict[str, Any]:
             "delayed": route["delayed"] if isinstance(route.get("delayed"), bool) else None,
             "stale": route["stale"] if isinstance(route.get("stale"), bool) else None,
             "fetched_at": _safe_route_timestamp(route.get("fetched_at")),
+            "provider_venue": route.get("provider_venue") or run.instrument.exchange,
+            "methodology": (
+                route["methodology"]
+                if route.get("methodology")
+                in ("ALPACA_STOCK_BARS_V1", "TWELVE_RAW_DAILY_EXCHANGE_DATE_V1")
+                else None
+            ),
+            "freshness": "NOT_FETCHED" if route.get("freshness") == "NOT_FETCHED" else "UNKNOWN",
+            "currency": run.instrument.currency,
+            "timezone": run.instrument.timezone,
+            "session_coverage": (
+                route["session_coverage"]
+                if route.get("session_coverage") in ("verified", "unknown")
+                else "unknown"
+            ),
+            "fallback_decisions": fallback,
         },
         "quality_flags": _safe_codes(observations.get("quality_flags"), _QUALITY_CODES),
         "issues": _safe_codes(run.issues, _QUALITY_CODES | _ERROR_CODES),
@@ -261,7 +324,7 @@ class ImportStatusView(ContractAPIView):
 
     def get(self, request: Request, import_id: UUID) -> Response:
         del request
-        run = ImportRun.objects.select_related("job").filter(pk=import_id).first()
+        run = ImportRun.objects.select_related("job", "instrument").filter(pk=import_id).first()
         if run is None:
             return problem(
                 kind="import-not-found",

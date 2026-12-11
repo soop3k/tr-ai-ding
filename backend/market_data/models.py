@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from django.db import models
 
@@ -34,7 +35,7 @@ class Instrument(models.Model):
             models.Index(fields=("ticker", "exchange"), name="market_inst_search"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.ticker = self.ticker.strip().upper()
         self.exchange = self.exchange.strip().upper()
         self.currency = self.currency.strip().upper()
@@ -42,6 +43,31 @@ class Instrument(models.Model):
         if self.isin:
             self.isin = self.isin.strip().upper()
         super().save(*args, **kwargs)
+
+
+class InstrumentMutation(models.Model):
+    """Idempotency record for explicit instrument registration requests."""
+
+    key = models.UUIDField(primary_key=True)
+    request_hash = models.CharField(max_length=64)
+    response = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, related_name="mutations")
+
+    class Meta:
+        db_table = "market_data_instrument_mutation"
+
+
+class JobIdempotencyKey(models.Model):
+    """Idempotency key history retained for accepted market-data jobs."""
+
+    key = models.UUIDField(primary_key=True)
+    request_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    job = models.ForeignKey("jobs.Job", on_delete=models.CASCADE, related_name="idempotency_keys")
+
+    class Meta:
+        db_table = "market_data_job_idempotency"
 
 
 class ProviderMapping(models.Model):
@@ -78,7 +104,7 @@ class ProviderMapping(models.Model):
             models.Index(fields=("instrument", "provider"), name="market_mapping_lookup"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.provider_symbol = self.provider_symbol.strip().upper()
         self.venue = self.venue.strip().upper()
@@ -120,7 +146,7 @@ class SourceStatus(models.Model):
             models.Index(fields=("provider", "market", "feed"), name="market_source_lookup"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.market = self.market.strip().upper()
         self.feed = self.feed.strip().lower()
@@ -159,7 +185,7 @@ class ProviderCapability(models.Model):
             ),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         self.market = self.market.strip().upper()
         self.data_type = self.data_type.strip().upper()
@@ -211,7 +237,7 @@ class Candle(models.Model):
             ),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.currency = self.currency.strip().upper()
         self.provider = self.provider.strip().upper()
         self.provider_symbol = self.provider_symbol.strip().upper()
@@ -260,7 +286,7 @@ class ImportRun(models.Model):
             models.Index(fields=("status", "-created_at"), name="market_import_status"),
         ]
 
-    def save(self, *args, **kwargs):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         self.provider = self.provider.strip().upper()
         if self.provider_symbol:
             self.provider_symbol = self.provider_symbol.strip().upper()

@@ -52,6 +52,156 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listMarketDataSources"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/sources/{source_id}/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Queue a bounded Alpaca historical-data probe on the configured feed. Twelve Data connectivity is not supported in MVP-1A. */
+    post: operations["testMarketDataSource"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search verified local Alpaca mappings or bounded documented bootstrap identities, and optionally Twelve Data market-data discovery. Discovery metadata does not imply feed, quote, fundamentals or history entitlement. */
+    get: operations["searchMarketInstruments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Resolve a verified Alpaca mapping, verify a documented Alpaca bootstrap identity on the selected market-data feed, or register an explicit Twelve Data discovery identity idempotently. Currency is required for Twelve Data. Registration does not establish entitlement. */
+    post: operations["registerMarketInstrument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["createMarketImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getMarketImport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments/{instrument_id}/quote": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Prefer a verified Alpaca mapping; otherwise select the available Twelve Data quote route before acquisition. Never substitute after a provider error. */
+    get: operations["getInstrumentQuote"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments/{instrument_id}/fundamentals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Defaults to Twelve Data. A missing provider as-of timestamp is explicitly unknown. */
+    get: operations["getInstrumentFundamentals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instruments/{instrument_id}/candles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Returns stored candles only. Pages are ordered by open_time then candle ID. */
+    get: operations["listCandles"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/diagnostics/jobs": {
     parameters: {
       query?: never;
@@ -75,6 +225,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Returns a summary projection without raw input, output or errors. */
     get: operations["listJobs"];
     put?: never;
     post?: never;
@@ -132,10 +283,506 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/jobs/{job_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["cancelAnalysisJob"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/configuration": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAnalysisConfiguration"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/technical-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["createTechnicalRun"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/ai-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run evidence-backed AI interpretation of an existing completed technical run. */
+    post: operations["createAIRun"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Acquire compatible missing data, compute indicators and run evidence-backed analysis. */
+    post: operations["createFullRun"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/runs/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAnalysisRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/runs/{run_id}/snapshot": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAnalysisSnapshot"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/runs/{run_id}/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAnalysisRunUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/llm/budget": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getLLMBudget"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/llm/usage/{usage_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getLLMUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    AIRole: "technical" | "fundamental" | "synthesis";
+    AIConfiguration: {
+      /** @enum {string} */
+      status: "READY" | "NOT_CONFIGURED" | "BUDGET_BLOCKED";
+      agents: components["schemas"]["AIRole"][];
+      routing_version: string;
+      full_history_days_max: {
+        [key: string]: number;
+      };
+      models: {
+        alias: string;
+        /** @enum {string} */
+        provider: "openai" | "anthropic" | "gemini";
+        model: string;
+        temperature: number;
+        max_output_tokens: number;
+        override_allowed: boolean;
+      }[];
+    };
+    AIModelOverride: {
+      route?: string;
+      temperature?: number;
+      max_output_tokens?: number;
+    };
+    AIRunRequest: {
+      instrument_id: components["schemas"]["Uuid"];
+      technical_run_id: components["schemas"]["Uuid"];
+      /** @description Optional. Synthesis requires both upstream roles. */
+      agents?: components["schemas"]["AIRole"][];
+      /** @description Optional model overrides keyed by selected role. Only allowlisted route aliases are accepted. */
+      model_overrides?: {
+        [key: string]: components["schemas"]["AIModelOverride"];
+      };
+    };
+    FullRunRequest: {
+      instrument_id: components["schemas"]["Uuid"];
+      interval: components["schemas"]["MarketInterval"];
+      /** @description Use either history_days or an explicit range; choose an interval-specific bound from configuration. */
+      history_days?: number;
+      from_date?: components["schemas"]["Timestamp"];
+      to_date?: components["schemas"]["Timestamp"];
+      /** @description Optional. Send available indicator keys and scalar overrides, or omit to use configured defaults. */
+      indicators?: {
+        [key: string]: {
+          [key: string]: number;
+        };
+      };
+      /** @description Optional. Synthesis requires both upstream roles. */
+      agents?: components["schemas"]["AIRole"][];
+      /** @description Optional overrides keyed by selected role. Only allowlisted route aliases are accepted. */
+      model_overrides?: {
+        [key: string]: components["schemas"]["AIModelOverride"];
+      };
+    };
+    AIFinding: {
+      text: string;
+      evidence_refs: string[];
+    };
+    AIAgentReport: {
+      /** @enum {string} */
+      schema_version: "1";
+      role: components["schemas"]["AIRole"];
+      summary: string;
+      /** @enum {string} */
+      trend: "UP" | "DOWN" | "SIDEWAYS" | "UNKNOWN";
+      observations: components["schemas"]["AIFinding"][];
+      strengths: components["schemas"]["AIFinding"][];
+      weaknesses: components["schemas"]["AIFinding"][];
+      risks: components["schemas"]["AIFinding"][];
+      missing_data: string[];
+    };
+    AIAnalysisReport: {
+      /** @enum {string} */
+      schema_version: "1";
+      /** @enum {string} */
+      scope: "FULL" | "EXPLICIT_SUBSET";
+      selected_roles: components["schemas"]["AIRole"][];
+      agent_results: components["schemas"]["AIAgentReport"][];
+      evidence_refs: string[];
+      limitations: string[];
+    } | null;
+    AIIndicatorEvidence: {
+      ref: string;
+      available: boolean;
+      latest_value: {
+        [key: string]: unknown;
+      } | null;
+      key: string;
+      version: string;
+      /** @enum {string} */
+      status: "available" | "insufficient_data";
+      unit: string;
+      parameters: {
+        [key: string]: number;
+      };
+    };
+    AIAnalysisRun: {
+      /** @enum {string} */
+      kind: "AI_ANALYSIS" | "FULL_ANALYSIS";
+      id: components["schemas"]["Uuid"];
+      job_id: components["schemas"]["Uuid"];
+      instrument_id: components["schemas"]["Uuid"];
+      snapshot_id: components["schemas"]["Uuid"];
+      status: components["schemas"]["JobStatus"];
+      /** @enum {string|null} */
+      outcome: "COMPLETED" | "INSUFFICIENT_DATA" | null;
+      config: {
+        selected_roles: components["schemas"]["AIRole"][];
+        routing_version: string;
+        prompt_version: string;
+        routes: {
+          [key: string]: {
+            primary: string;
+            fallback: string[];
+            temperature: string;
+            max_output_tokens: number;
+          };
+        };
+      };
+      report: components["schemas"]["AIAnalysisReport"];
+      created_at: components["schemas"]["Timestamp"];
+      finished_at: components["schemas"]["Timestamp"] | null;
+      /** Format: uri-reference */
+      usage_url: string;
+      technical_indicators: components["schemas"]["AIIndicatorEvidence"][];
+    };
+    AIAnalysisSnapshot: {
+      /** @enum {string} */
+      kind: "AI_ANALYSIS" | "FULL_ANALYSIS";
+      id: components["schemas"]["Uuid"];
+      job_id: components["schemas"]["Uuid"];
+      instrument_id: components["schemas"]["Uuid"];
+      content_hash: string;
+      interval: components["schemas"]["MarketInterval"];
+      requested_from: components["schemas"]["Timestamp"];
+      requested_to: components["schemas"]["Timestamp"];
+      /** @enum {string} */
+      coverage: "COMPLETE" | "PARTIAL" | "UNKNOWN";
+      technical_source: {
+        run_id: components["schemas"]["Uuid"];
+        snapshot_id: components["schemas"]["Uuid"];
+        content_hash: string;
+        provenance: {
+          [key: string]: unknown;
+        };
+      } | null;
+      facts: {
+        ref: string;
+        /** @enum {string} */
+        kind: "quote" | "fundamental";
+        field: string;
+        /** @enum {string} */
+        availability:
+          | "AVAILABLE"
+          | "UNSUPPORTED"
+          | "MISSING"
+          | "NOT_APPLICABLE";
+        value: string | null;
+        source: string | null;
+        provider_symbol?: string | null;
+        provider_venue?: string | null;
+        feed?: string | null;
+        currency?: string | null;
+        unit?: string | null;
+        methodology?: string | null;
+        as_of: components["schemas"]["Timestamp"] | null;
+        captured_at?: components["schemas"]["Timestamp"] | null;
+        /** @enum {string} */
+        freshness?: "FRESH" | "STALE" | "UNKNOWN";
+        delayed?: boolean | null;
+      }[];
+      indicators: components["schemas"]["AIIndicatorEvidence"][];
+      candles: {
+        [key: string]: unknown;
+      }[];
+      offset: number;
+      limit: number;
+      total: number;
+    };
+    LLMBudgetPeriod: {
+      /** Format: date */
+      starts_on: string;
+      /**
+       * Format: date
+       * @description Exclusive UTC period boundary.
+       */
+      ends_on: string;
+      limit_usd: string;
+      spent_usd: string;
+      reserved_usd: string;
+      uncertain_usd: string;
+      remaining_usd: string;
+    };
+    LLMBudget: {
+      /** @enum {string} */
+      currency: "USD";
+      daily: components["schemas"]["LLMBudgetPeriod"];
+      monthly: components["schemas"]["LLMBudgetPeriod"];
+    };
+    LLMUsage: {
+      id: components["schemas"]["Uuid"];
+      job_id: components["schemas"]["Uuid"];
+      run_id: components["schemas"]["Uuid"];
+      step_key: string;
+      generation: number;
+      attempt: number;
+      route_index: number;
+      provider: string;
+      model: string;
+      actual_model: string | null;
+      trace_id: string | null;
+      config_version: string;
+      pricing_version: string;
+      /** @enum {string} */
+      outcome: "RESERVED" | "UNKNOWN" | "CHARGED" | "NON_CHARGE";
+      reserved_usd: string;
+      /** @description Null until a known billable or no-charge outcome. */
+      cost_usd: string | null;
+      prompt_tokens: number | null;
+      completion_tokens: number | null;
+      duration_ms: number | null;
+      created_at: components["schemas"]["Timestamp"];
+      finished_at: components["schemas"]["Timestamp"] | null;
+    };
+    LLMUsageDetail: components["schemas"]["LLMUsage"] & {
+      /** @enum {string} */
+      payload_status: "AVAILABLE" | "EXPIRED_OR_NOT_RETAINED";
+      payload: {
+        instructions: string;
+        input: string;
+        output: string;
+        expires_at: components["schemas"]["Timestamp"];
+      } | null;
+    };
+    LLMUsagePage: {
+      results: components["schemas"]["LLMUsage"][];
+      next_offset: number | null;
+    };
+    AnalysisConfiguration: {
+      config_version: string;
+      ai?: components["schemas"]["AIConfiguration"];
+      /**
+       * @description Maximum number of closed candles processed by one technical run.
+       * @example 5000
+       */
+      max_input_candles: number;
+      defaults: {
+        [key: string]: unknown;
+      };
+      /** @description Moving-average presets sma and ema default to period 20; separate sma_50 and ema_50 presets default to period 50. Each uses its published scalar parameter bounds. */
+      indicators: {
+        [key: string]: {
+          algorithm_version: string;
+          defaults: {
+            [key: string]: number;
+          };
+          parameters: {
+            [key: string]: {
+              minimum: number;
+              maximum: number;
+            };
+          };
+          unit: string;
+        };
+      };
+    };
+    TechnicalRunRequest: {
+      instrument_id: components["schemas"]["Uuid"];
+      /** @enum {string} */
+      interval: "5m" | "15m" | "1h" | "1D";
+      /** @description Optional; defaults to 90 days when no explicit range is supplied. */
+      history_days?: number;
+      /** @description Inclusive requested range start; must be supplied with to_date and cannot be future-dated. */
+      from_date?: components["schemas"]["Timestamp"];
+      /** @description Requested range end; candles are included only when their close_time is at or before this instant. */
+      to_date?: components["schemas"]["Timestamp"];
+      /** @description Optional. Omission selects every configured indicator with its published defaults, including sma and ema at period 20 and sma_50 and ema_50 at period 50. To select a subset, send its indicator keys and optional scalar overrides. */
+      indicators?: {
+        [key: string]: {
+          [key: string]: number;
+        };
+      };
+    };
+    AnalysisRun: {
+      id: components["schemas"]["Uuid"];
+      job_id: components["schemas"]["Uuid"];
+      /** @enum {string} */
+      status:
+        | "PENDING"
+        | "RUNNING"
+        | "COMPLETED"
+        | "INSUFFICIENT_DATA"
+        | "FAILED";
+      snapshot_id: components["schemas"]["Uuid"];
+      effective_config: Record<string, never>;
+      created_at?: components["schemas"]["Timestamp"];
+      finished_at?: components["schemas"]["Timestamp"] | null;
+      results: {
+        indicator: string;
+        algorithm_version: string;
+        parameters: {
+          [key: string]: number;
+        };
+        /** @enum {string} */
+        status: "available" | "insufficient_data";
+        unit: string;
+        values: Record<string, never>[];
+        /** @description Values are capped at 5000 entries per indicator in this response. */
+        values_truncated: boolean;
+        evidence_refs: Record<string, never>[];
+      }[];
+    };
+    AnalysisSnapshot: {
+      id: components["schemas"]["Uuid"];
+      content_hash: string;
+      instrument_id: components["schemas"]["Uuid"];
+      interval: string;
+      instrument_timezone?: string;
+      requested_from?: components["schemas"]["Timestamp"];
+      requested_to?: components["schemas"]["Timestamp"];
+      start_time?: components["schemas"]["Timestamp"] | null;
+      end_time?: components["schemas"]["Timestamp"] | null;
+      candles: Record<string, never>[];
+      offset: number;
+      limit: number;
+      total: number;
+      provenance?: Record<string, never>;
+      indicators?: Record<string, never>;
+      algorithm_versions?: {
+        [key: string]: string;
+      };
+      config_version?: string;
+    };
     /** Format: uuid */
     Uuid: string;
     /** Format: date-time */
@@ -147,7 +794,183 @@ export interface components {
       | "RETRYING"
       | "COMPLETED"
       | "FAILED"
-      | "INTERRUPTED";
+      | "INTERRUPTED"
+      | "CANCELLED";
+    /** @enum {string} */
+    MarketInterval: "5m" | "15m" | "1h" | "1D";
+    /** @enum {string} */
+    MarketFeed: "iex" | "sip" | "twelve_data";
+    MarketImportRequest: {
+      instrument_id: components["schemas"]["Uuid"];
+      interval: components["schemas"]["MarketInterval"];
+      /**
+       * @default iex
+       * @enum {string}
+       */
+      feed: "iex" | "sip" | "twelve_data";
+      /**
+       * @default raw
+       * @enum {string}
+       */
+      adjustment: "raw" | "split" | "dividend" | "all";
+      /**
+       * Format: date-time
+       * @description Use with to_date, at most 366 days apart. Omit both for the last 30 days on Alpaca or the verified probe window on Twelve Data.
+       */
+      from_date?: string;
+      /**
+       * Format: date-time
+       * @description Use with from_date.
+       */
+      to_date?: string;
+    };
+    MarketImport: {
+      id: components["schemas"]["Uuid"];
+      job_id: components["schemas"]["Uuid"];
+      instrument_id: components["schemas"]["Uuid"];
+      status: components["schemas"]["JobStatus"];
+      error_code: string | null;
+      interval: components["schemas"]["MarketInterval"];
+      /** Format: date-time */
+      requested_from: string | null;
+      /** Format: date-time */
+      requested_to: string | null;
+      /** Format: date-time */
+      actual_from: string | null;
+      /** Format: date-time */
+      actual_to: string | null;
+      inserted_count: number;
+      updated_count: number;
+      missing_count: number;
+      selected_route: components["schemas"]["MarketImportRoute"];
+      quality_flags: string[];
+      issues: string[];
+      created_at: components["schemas"]["Timestamp"];
+      /** Format: date-time */
+      started_at: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
+    MarketImportRoute: {
+      provider: string;
+      provider_symbol: string | null;
+      feed: components["schemas"]["MarketFeed"];
+      adjustment: string;
+      delayed: boolean | null;
+      stale: boolean | null;
+      /** Format: date-time */
+      fetched_at: string | null;
+      entitlement?: string | null;
+      /** @enum {string|null} */
+      methodology?:
+        | "ALPACA_STOCK_BARS_V1"
+        | "TWELVE_RAW_DAILY_EXCHANGE_DATE_V1"
+        | null;
+      /** @enum {string} */
+      freshness?: "UNKNOWN" | "NOT_FETCHED";
+      provider_venue?: string;
+      currency?: string;
+      timezone?: string;
+      /** @enum {string} */
+      session_coverage?: "verified" | "unknown";
+      fallback_decisions?: {
+        /** @enum {string} */
+        provider: "ALPACA" | "TWELVE_DATA";
+        error_code: string;
+      }[];
+    };
+    Candle: {
+      /** Format: int64 */
+      id: number;
+      instrument_id: components["schemas"]["Uuid"];
+      interval: components["schemas"]["MarketInterval"];
+      open_time: components["schemas"]["Timestamp"];
+      close_time: components["schemas"]["Timestamp"];
+      open: components["schemas"]["MarketDecimal"];
+      high: components["schemas"]["MarketDecimal"];
+      low: components["schemas"]["MarketDecimal"];
+      close: components["schemas"]["MarketDecimal"];
+      volume: string | null;
+      currency: string;
+      price_basis: string;
+      provider: string;
+      provider_symbol: string;
+      feed: components["schemas"]["MarketFeed"];
+      adjustment: string;
+      delayed: boolean;
+      stale: boolean;
+      fetched_at: components["schemas"]["Timestamp"];
+      is_closed: boolean;
+      quality_flags: string[];
+    };
+    MarketDecimal: string;
+    NullableMarketDecimal: string | null;
+    MarketQuote: {
+      symbol: string;
+      price: components["schemas"]["NullableMarketDecimal"];
+      currency: string;
+      /** Format: date-time */
+      as_of: string | null;
+      /** @enum {string} */
+      source: "ALPACA" | "TWELVE_DATA";
+      provider_symbol: string;
+      exchange: string;
+      provider_venue: string;
+      /** @enum {string} */
+      feed: "iex" | "sip" | "twelve_data";
+      /** @enum {string} */
+      price_basis: "BID_ASK_MIDPOINT" | "PROVIDER_QUOTE";
+      bid: components["schemas"]["NullableMarketDecimal"];
+      ask: components["schemas"]["NullableMarketDecimal"];
+      delayed: boolean | null;
+      /** @enum {string} */
+      freshness: "FRESH" | "STALE" | "UNKNOWN";
+      field_availability: {
+        [key: string]: "AVAILABLE" | "MISSING";
+      };
+    };
+    MarketFundamentals: {
+      symbol: string;
+      /** Format: date-time */
+      as_of: string | null;
+      /** @enum {string} */
+      source: "ALPACA" | "TWELVE_DATA";
+      provider_symbol: string;
+      provider_venue: string;
+      /** @enum {string} */
+      feed: "twelve_data";
+      exchange?: string;
+      /** @enum {string} */
+      methodology?: "PROVIDER_REPORTED_FUNDAMENTALS";
+      currency: string;
+      values: {
+        [key: string]: unknown;
+      };
+      units: {
+        [key: string]: string;
+      };
+      /** @enum {string} */
+      freshness: "FRESH" | "STALE" | "UNKNOWN";
+      field_availability: {
+        [key: string]: "AVAILABLE" | "MISSING" | "UNSUPPORTED";
+      };
+      field_provenance?: {
+        [key: string]: {
+          /** @enum {string} */
+          source: "TWELVE_DATA";
+          /** @enum {string|null} */
+          endpoint: "STATISTICS" | "PROFILE" | null;
+          /** Format: date-time */
+          as_of: string | null;
+        };
+      };
+    };
+    CandlePage: {
+      instrument: components["schemas"]["Uuid"];
+      interval: components["schemas"]["MarketInterval"];
+      candles: components["schemas"]["Candle"][];
+      next_cursor: string | null;
+    };
     DiagnosticRequest: {
       /** @enum {string} */
       mode: "SUCCESS" | "FAILURE_ONCE" | "FAILURE_ALWAYS";
@@ -164,16 +987,82 @@ export interface components {
       check: "SHA256";
       checksum: string;
     };
+    MarketImportJobResult: {
+      import_id: components["schemas"]["Uuid"];
+      inserted: number;
+      updated: number;
+      candles: number;
+      selected_route: components["schemas"]["MarketImportRoute"];
+      quality_flags: string[];
+    };
+    /** @description Terminal result shape from pre-1A checkpoint runs. */
+    LegacyMarketImportJobResult: {
+      /** @enum {string} */
+      status: "SUCCEEDED";
+      import_id?: components["schemas"]["Uuid"];
+      inserted: string;
+      updated: string;
+      candles: string;
+    };
+    SourceTestJobResult: {
+      /** @enum {string} */
+      provider: "ALPACA" | "TWELVE_DATA";
+      /** @enum {string} */
+      market: "US";
+      /** @enum {string} */
+      feed: "iex" | "sip" | "twelve_data";
+      provider_symbol: string;
+      interval: string | null;
+      /** @enum {string} */
+      adjustment: "raw";
+      /** Format: date-time */
+      checked_at: string;
+      latency_ms: number;
+      latest_quote_entitlement_verified?: boolean;
+      provider_venue?: string;
+      coverage_start?: components["schemas"]["Timestamp"];
+      coverage_end?: components["schemas"]["Timestamp"];
+      observed_daily_opens?: components["schemas"]["Timestamp"][];
+    };
+    TechnicalAnalysisJobResult: {
+      /** @enum {string} */
+      outcome: "COMPLETED" | "INSUFFICIENT_DATA";
+      analysis_run_id: components["schemas"]["Uuid"];
+      snapshot_id: components["schemas"]["Uuid"];
+      /** Format: uri-reference */
+      result_url: string;
+      /** Format: uri-reference */
+      snapshot_url: string;
+    };
     Job: {
       id: components["schemas"]["Uuid"];
       /** @enum {string} */
-      job_type: "SYSTEM_DIAGNOSTIC";
+      job_type:
+        | "SYSTEM_DIAGNOSTIC"
+        | "MARKET_IMPORT"
+        | "SOURCE_TEST"
+        | "TECHNICAL_ANALYSIS"
+        | "AI_ANALYSIS"
+        | "FULL_ANALYSIS";
+      /** @description Frozen AI or full-analysis run ID, when available even if no successful report exists. */
+      analysis_run_id?: components["schemas"]["Uuid"];
+      /** @description Import run ID returned by the MARKET_IMPORT job detail endpoint. */
+      import_id?: components["schemas"]["Uuid"];
       status: components["schemas"]["JobStatus"];
       generation: number;
       attempt_count: number;
       progress: number;
       current_step: string | null;
-      result: components["schemas"]["Result"] | null;
+      result:
+        | (
+            | components["schemas"]["Result"]
+            | components["schemas"]["MarketImportJobResult"]
+            | components["schemas"]["LegacyMarketImportJobResult"]
+            | components["schemas"]["SourceTestJobResult"]
+            | components["schemas"]["TechnicalAnalysisJobResult"]
+            | (never | null)
+          )
+        | null;
       error_code: string | null;
       error_message: string | null;
       trace_id: string | null;
@@ -193,7 +1082,7 @@ export interface components {
       /** @enum {string} */
       trigger?: "INITIAL" | "AUTO_RETRY" | "MANUAL_RETRY";
       /** @enum {string} */
-      status?: "RUNNING" | "COMPLETED" | "FAILED" | "INTERRUPTED";
+      status?: "RUNNING" | "COMPLETED" | "FAILED" | "INTERRUPTED" | "CANCELLED";
       worker_id?: string;
       started_at?: components["schemas"]["Timestamp"];
       finished_at?: components["schemas"]["Timestamp"] | null;
@@ -211,7 +1100,7 @@ export interface components {
       step_id?: string;
       step_type?: string;
       /** @enum {string} */
-      status?: "RUNNING" | "COMPLETED" | "FAILED" | "INTERRUPTED";
+      status?: "RUNNING" | "COMPLETED" | "FAILED" | "INTERRUPTED" | "CANCELLED";
       attempt_number?: number;
       started_at?: components["schemas"]["Timestamp"];
       finished_at?: components["schemas"]["Timestamp"] | null;
@@ -247,6 +1136,102 @@ export interface components {
       /** Format: uri */
       swagger: string;
     };
+    InstrumentSearchMatch: {
+      symbol: string;
+      exchange: string;
+      currency: string;
+      /** @enum {string} */
+      type: "STOCK" | "ETF" | "US_EQUITY";
+      name: string;
+      /** @enum {string} */
+      provider: "ALPACA" | "TWELVE_DATA";
+      /** @enum {string} */
+      capability: "HISTORICAL_BARS" | "DISCOVERY_ONLY";
+      /** @enum {string} */
+      asset_class: "us_equity" | "equity";
+      /** @enum {string} */
+      status: "active" | "discovered";
+    };
+    RegisterInstrumentRequest: {
+      /** @enum {string} */
+      provider: "ALPACA" | "TWELVE_DATA";
+      provider_symbol: string;
+      exchange: string;
+      /** @description Required for Twelve Data. */
+      currency?: string;
+      /** @enum {string} */
+      type: "STOCK" | "ETF" | "US_EQUITY";
+    };
+    RegisteredInstrument: {
+      id: components["schemas"]["Uuid"];
+      ticker: string;
+      exchange: string;
+      currency: string;
+      /** @enum {string} */
+      type: "STOCK" | "ETF" | "US_EQUITY";
+      name: string;
+      timezone: string;
+      provider_mapping: {
+        /** @enum {string} */
+        provider: "ALPACA" | "TWELVE_DATA";
+        provider_symbol: string;
+        venue: string;
+      };
+    };
+    Source: {
+      /** @enum {string} */
+      id: "ALPACA" | "TWELVE_DATA";
+      name: string;
+      /** @enum {string} */
+      role: "primary" | "optional";
+      /** @enum {string} */
+      status:
+        | "CONFIGURED"
+        | "NOT_CONFIGURED"
+        | "UNKNOWN"
+        | "UP"
+        | "DEGRADED"
+        | "DOWN";
+      configured: boolean;
+      primary: boolean;
+      tested?: boolean;
+      /** @enum {string} */
+      test_status?: "NOT_CONFIGURED";
+      /** @enum {string} */
+      market?: "US";
+      /** @enum {string} */
+      feed?: "iex" | "sip" | "twelve_data";
+      instrument_types?: ("STOCK" | "ETF" | "US_EQUITY")[];
+      intervals?: ("5m" | "15m" | "1h" | "1D")[];
+      adjustments?: ("raw" | "split" | "dividend" | "all")[];
+      /** Format: date-time */
+      checked_at?: string | null;
+      stale?: boolean;
+      latency_ms?: number | null;
+      error_code?: string | null;
+      /** @enum {string} */
+      capability_status?:
+        | "NOT_CONFIGURED"
+        | "LIMITED"
+        | "CONFIGURED_UNVERIFIED"
+        | "PROBED";
+      provider_symbol?: string;
+      provider_venue?: string;
+      /** @enum {string|null} */
+      freshness?: "REALTIME" | "DELAYED" | "HISTORICAL" | "UNKNOWN" | null;
+      /** Format: date-time */
+      coverage_start?: string | null;
+      /** Format: date-time */
+      coverage_end?: string | null;
+      quota_remaining?: number | null;
+      /** Format: date-time */
+      quota_reset_at?: string | null;
+    };
+    SourceList: {
+      /** @enum {string} */
+      primary: "ALPACA" | "TWELVE_DATA";
+      sources: components["schemas"]["Source"][];
+    };
     Health: {
       /** @enum {string} */
       status: "UP" | "DOWN" | "DEGRADED" | "UNKNOWN";
@@ -260,13 +1245,39 @@ export interface components {
         detail?: string | null;
       }[];
     };
+    JobSummary: {
+      /** Format: uuid */
+      id: string;
+      job_type: string;
+      status: components["schemas"]["JobStatus"];
+      progress: number;
+      attempt_count: number;
+      instrument: {
+        /** Format: uuid */
+        id: string;
+        ticker: string;
+        exchange: string;
+      } | null;
+      /** Format: uri-reference */
+      status_url: string;
+      /** Format: uri-reference */
+      result_url: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** Format: date-time */
+      started_at: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
     JobPage: {
       count: number;
       /** Format: uri */
       next: string | null;
       /** Format: uri */
       previous: string | null;
-      results: components["schemas"]["Job"][];
+      results: components["schemas"]["JobSummary"][];
     };
     ExecutionPage: {
       count: number;
@@ -362,6 +1373,283 @@ export interface operations {
       };
     };
   };
+  listMarketDataSources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Configured market-data providers without credentials. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SourceList"];
+        };
+      };
+    };
+  };
+  testMarketDataSource: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        source_id: "ALPACA" | "TWELVE_DATA";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Legacy response for unconfigured Twelve Data; no probe ran. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Source"];
+        };
+      };
+      /** @description Source test accepted; poll the job and refresh source status after a terminal result. */
+      202: {
+        headers: {
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  searchMarketInstruments: {
+    parameters: {
+      query: {
+        provider?: "ALPACA" | "TWELVE_DATA";
+        q: string;
+        exchange?: string;
+        type?: "STOCK" | "ETF" | "US_EQUITY";
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Matching instrument identities with bounded venue and capability metadata. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            results: components["schemas"]["InstrumentSearchMatch"][];
+          };
+        };
+      };
+      400: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  registerMarketInstrument: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegisterInstrumentRequest"];
+      };
+    };
+    responses: {
+      /** @description Existing verified canonical instrument and mapping. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegisteredInstrument"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  createMarketImport: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MarketImportRequest"];
+      };
+    };
+    responses: {
+      /** @description Import accepted for asynchronous processing. */
+      202: {
+        headers: {
+          /** @description URL of the accepted job. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+    };
+  };
+  getMarketImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Import lifecycle status, terminal outcome and data coverage. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketImport"];
+        };
+      };
+      404: components["responses"]["Problem"];
+    };
+  };
+  getInstrumentQuote: {
+    parameters: {
+      query?: {
+        provider?: "ALPACA" | "TWELVE_DATA";
+      };
+      header?: never;
+      path: {
+        instrument_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Quote with explicit source, as-of, freshness and field availability. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketQuote"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      422: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  getInstrumentFundamentals: {
+    parameters: {
+      query?: {
+        provider?: "ALPACA" | "TWELVE_DATA";
+      };
+      header?: never;
+      path: {
+        instrument_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Basic fundamentals with per-field availability, source and as-of. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarketFundamentals"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      422: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  listCandles: {
+    parameters: {
+      query: {
+        interval: components["schemas"]["MarketInterval"];
+        /** @description Inclusive open time; use with to, at most 366 days apart. Omit both for the last 366 days. */
+        from?: components["schemas"]["Timestamp"];
+        /** @description Exclusive open time; use with from. */
+        to?: components["schemas"]["Timestamp"];
+        /** @description Optional filter; otherwise each row identifies its own feed. */
+        feed?: components["schemas"]["MarketFeed"];
+        /** @description Optional filter; otherwise each row identifies its own adjustment. */
+        adjustment?: "raw" | "adjusted" | "split" | "dividend" | "all";
+        limit?: number;
+        /** @description next_cursor from a previous page with the same filters; use explicit from/to for a fixed range. */
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        instrument_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded page of candles with lossless OHLCV values and per-row provenance. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CandlePage"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
   createDiagnosticJob: {
     parameters: {
       query?: never;
@@ -397,9 +1685,23 @@ export interface operations {
   listJobs: {
     parameters: {
       query?: {
-        page?: components["parameters"]["Page"];
+        /** @description For older jobs narrow the filters once the page limit is reached. */
+        page?: number;
         page_size?: components["parameters"]["PageSize"];
         status?: components["schemas"]["JobStatus"];
+        type?:
+          | "SYSTEM_DIAGNOSTIC"
+          | "MARKET_IMPORT"
+          | "SOURCE_TEST"
+          | "TECHNICAL_ANALYSIS"
+          | "AI_ANALYSIS"
+          | "FULL_ANALYSIS";
+        /** @description Canonical instrument UUID. */
+        instrument?: string;
+        /** @description Inclusive creation time with UTC offset. Supply with to, at most 366 days apart. */
+        from?: string;
+        /** @description Exclusive creation time with UTC offset. Supply with from, at most 366 days apart. */
+        to?: string;
       };
       header?: never;
       path?: never;
@@ -501,6 +1803,288 @@ export interface operations {
       403: components["responses"]["Problem"];
       404: components["responses"]["Problem"];
       409: components["responses"]["Problem"];
+    };
+  };
+  cancelAnalysisJob: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        job_id: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Active AI or full analysis cancelled; repeat cancellation preserves this outcome. */
+      202: {
+        headers: {
+          /** @description Job status URL */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+    };
+  };
+  getAnalysisConfiguration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Technical defaults and candle bounds, plus sanitized AI configuration and budget readiness. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisConfiguration"];
+        };
+      };
+    };
+  };
+  createTechnicalRun: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TechnicalRunRequest"];
+      };
+    };
+    responses: {
+      /** @description Technical-analysis job accepted. Poll the returned job status URL. If the selected range contains more closed candles than the configuration's max_input_candles, the job reaches terminal FAILED with error_code TECHNICAL_INPUT_LIMIT_EXCEEDED and a null result. The worker does not retry, truncate inputs, or publish a partial result. */
+      202: {
+        headers: {
+          /** @description Job status URL */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+    };
+  };
+  createAIRun: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AIRunRequest"];
+      };
+    };
+    responses: {
+      /** @description Analysis job accepted; poll the returned job status URL. */
+      202: {
+        headers: {
+          /** @description Job status URL */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  createFullRun: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FullRunRequest"];
+      };
+    };
+    responses: {
+      /** @description Analysis job accepted; poll the returned job status URL. */
+      202: {
+        headers: {
+          /** @description Job status URL */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobAccepted"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      403: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+      429: components["responses"]["Problem"];
+      503: components["responses"]["Problem"];
+    };
+  };
+  getAnalysisRun: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Technical or tagged AI/full run; AI report remains null unless completed. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | components["schemas"]["AnalysisRun"]
+            | components["schemas"]["AIAnalysisRun"];
+        };
+      };
+      404: components["responses"]["Problem"];
+    };
+  };
+  getAnalysisSnapshot: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        run_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Immutable snapshot metadata and bounded candle page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | components["schemas"]["AnalysisSnapshot"]
+            | components["schemas"]["AIAnalysisSnapshot"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
+  getAnalysisRunUsage: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        run_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded newest-first model invocation metadata for this AI/full run only. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LLMUsagePage"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
+  getLLMBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Global UTC daily and monthly accounting, in USD. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LLMBudget"];
+        };
+      };
+    };
+  };
+  getLLMUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        usage_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Scoped call metadata and separately retained sanitized payload, if available. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LLMUsageDetail"];
+        };
+      };
+      404: components["responses"]["Problem"];
     };
   };
 }

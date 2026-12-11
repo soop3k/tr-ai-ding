@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from jobs.models import Job
 from market_data.models import ImportRun, Instrument
+from technical_analysis.models import AnalysisRun, AnalysisSnapshot
 
 pytestmark = [pytest.mark.django_db, pytest.mark.contract]
 PATH = "/api/v1/system/jobs"
@@ -83,6 +84,8 @@ def test_history_combines_filters_and_preserves_them_across_pages() -> None:
     [
         "page=1001",
         "page_size=101",
+        "limit=10",
+        "unexpected=value",
         "status=WRONG",
         "type=ORDER",
         "instrument=bad",
@@ -91,6 +94,7 @@ def test_history_combines_filters_and_preserves_them_across_pages() -> None:
         "from=2026-03-01T00:00:00Z&to=2025-03-01T00:00:00Z",
         "from=2020-03-01T00:00:00Z&to=2026-03-01T00:00:00Z",
         "status=FAILED&status=RUNNING",
+        "page=1&page=2",
     ],
 )
 def test_bad_history_query_returns_problem_without_querying_jobs(
@@ -103,3 +107,80 @@ def test_bad_history_query_returns_problem_without_querying_jobs(
     assert response.status_code == 400
     assert response["Content-Type"].startswith("application/problem+json")
     assert response.data["type"] == "urn:traiding:error:validation-error"
+
+
+def test_history_accepts_technical_analysis_type_filter() -> None:
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    expected = make_job(created, job_type="TECHNICAL_ANALYSIS")
+    make_job(created + timedelta(seconds=1), job_type="MARKET_IMPORT")
+
+    response = APIClient().get(PATH, {"type": "TECHNICAL_ANALYSIS"})
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.data["results"]] == [str(expected.id)]
+
+
+def test_history_filters_technical_analysis_jobs_by_instrument() -> None:
+    instrument = Instrument.objects.create(
+        ticker="MSFT",
+        exchange="XNAS",
+        currency="USD",
+        instrument_type="STOCK",
+    )
+    other_instrument = Instrument.objects.create(
+        ticker="AAPL",
+        exchange="XNAS",
+        currency="USD",
+        instrument_type="STOCK",
+    )
+
+    def attach_analysis_run(job: Job, target: Instrument) -> None:
+        snapshot = AnalysisSnapshot.objects.create(
+            instrument=target,
+            interval="1D",
+            instrument_timezone="America/New_York",
+            requested_from=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            requested_to=datetime(2026, 1, 2, tzinfo=timezone.utc),
+            candles=[],
+            config_version="test",
+            content_hash="0" * 64,
+        )
+        AnalysisRun.objects.create(instrument=target, input_snapshot=snapshot, job=job)
+
+    expected = make_job(datetime(2026, 1, 1, tzinfo=timezone.utc), job_type="TECHNICAL_ANALYSIS")
+    attach_analysis_run(expected, instrument)
+    # A Job may match through both reverse relations; pagination must still
+    # count it once. The semijoin on AnalysisRun prevents row multiplication.
+    ImportRun.objects.create(
+        job=expected, instrument=instrument, interval="1D", provider="ALPACA", status="COMPLETED"
+    )
+    unrelated = make_job(datetime(2026, 1, 2, tzinfo=timezone.utc), job_type="TECHNICAL_ANALYSIS")
+    attach_analysis_run(unrelated, other_instrument)
+    make_job(datetime(2026, 1, 3, tzinfo=timezone.utc), job_type="MARKET_IMPORT")
+
+    response = APIClient().get(
+        PATH,
+        {"type": "TECHNICAL_ANALYSIS", "instrument": str(instrument.id), "page_size": "1"},
+    )
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["next"] is None
+    assert [row["id"] for row in response.data["results"]] == [str(expected.id)]
+
+
+def test_history_uses_id_as_stable_newest_first_tiebreaker() -> None:
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    older_id = uuid4()
+    newer_id = uuid4()
+    first = make_job(created, id=older_id)
+    second = make_job(created, id=newer_id)
+    Job.objects.filter(id__in=(first.id, second.id)).update(created_at=created)
+
+    response = APIClient().get(PATH)
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.data["results"]] == [
+        str(max(older_id, newer_id)),
+        str(min(older_id, newer_id)),
+    ]

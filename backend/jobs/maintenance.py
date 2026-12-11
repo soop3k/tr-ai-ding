@@ -6,10 +6,11 @@ from datetime import timedelta
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
+from .consumer_identity import CONSUMER_NAME
 from .models import Inbox, Job, JobAttempt, JobStep, Outbox
-from .worker import CONSUMER_NAME
 from market_data.import_job import resolve_failed_import_run
 
 
@@ -104,11 +105,19 @@ def reap_expired_leases(*, now: Any | None = None) -> int:
 
 
 def cleanup_terminal_jobs(*, now: Any | None = None, batch_size: int = 100) -> int:
-    """Delete only old terminal jobs whose related outbox work is published."""
+    """Delete old terminal jobs only after publication and without analysis links."""
+    from analysis.models import AIAnalysisRun
+    from llm.models import Usage
+
+    retained_run = Exists(AIAnalysisRun.objects.filter(job_id=OuterRef("pk")))
+    retained_usage = Exists(Usage.objects.filter(job_id=OuterRef("pk")))
+    disposable = Job.objects.filter(
+        ~retained_run, ~retained_usage, technical_analysis_run__isnull=True
+    )
     current = now or timezone.now()
     cutoff = current - timedelta(days=JOB_RETENTION_DAYS)
     deleted = 0
-    candidates = Job.objects.filter(
+    candidates = disposable.filter(
         # INTERRUPTED jobs remain explicitly recoverable through manual retry
         # and must retain their history and idempotency records.
         status__in=(Job.Status.COMPLETED, Job.Status.FAILED),
@@ -128,6 +137,7 @@ def cleanup_terminal_jobs(*, now: Any | None = None, batch_size: int = 100) -> i
                 or Outbox.objects.filter(
                     message_key=str(job.pk), published_at__isnull=True
                 ).exists()
+                or not disposable.filter(pk=locked.pk).exists()
             ):
                 continue
             locked.delete()

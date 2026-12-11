@@ -11,9 +11,11 @@ from decimal import Decimal, InvalidOperation
 import os
 from time import monotonic
 from typing import Any, Callable
+from zoneinfo import ZoneInfo
 
 from market_data.provider_port import (
     Adjustment,
+    CapabilityError,
     Candle,
     DataRequest,
     Feed,
@@ -25,6 +27,9 @@ from market_data.provider_port import (
     ProviderErrorCode,
     ProviderProvenance,
     ProviderResult,
+    QuoteProvider,
+    QuoteSnapshot,
+    parse_retry_after,
     validate_capability,
 )
 
@@ -35,12 +40,15 @@ _INTERVAL_TIMEFRAMES = {
     Interval.HOUR_1: ("Hour", 1),
     Interval.DAY: ("Day", 1),
 }
+# Documented account-wide stock market-data floor, not listing coverage:
+# https://docs.alpaca.markets/us/docs/about-market-data-api
+_STOCK_HISTORY_FLOOR = datetime(2016, 1, 1, tzinfo=timezone.utc)
 _HTTP_TIMEOUT_SECONDS = 10.0
 _HTTP_BATCH_DEADLINE_SECONDS = 60.0
 _SUPPORTED_ADJUSTMENTS = (Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL)
 
 
-class AlpacaStockHistoricalAdapter(MarketDataProvider):
+class AlpacaStockHistoricalAdapter(MarketDataProvider, QuoteProvider):
     """Fetch and normalize one bounded Alpaca historical-bars request."""
 
     name = "alpaca"
@@ -54,6 +62,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         client: Any | None = None,
         request_factory: Callable[..., Any] | None = None,
         max_pages: int = 1_000,
+        sip_entitlement_verified: bool = False,
     ) -> None:
         self._api_key = (
             api_key if api_key is not None else os.getenv("APCA_API_KEY_ID", "")
@@ -75,20 +84,54 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         self._client = client
         self._request_factory = request_factory
         self._max_pages = max_pages
+        # A configured SIP feed is only a request, never proof of entitlement.
+        # The source-test flow may bypass this check for its live verification
+        # probe; normal routing requires a recent successful persisted probe.
+        self._sip_probe = sip_entitlement_verified
         self._transport_deadline = 0.0
 
     def capabilities(self) -> tuple[ProviderCapability, ...]:
+        sip_available = self._feed is Feed.SIP and (
+            self._sip_probe or self._sip_entitlement_is_verified()
+        )
         return (
             ProviderCapability(
                 provider=self.name,
                 instruments=(InstrumentType.STOCK, InstrumentType.ETF, InstrumentType.US_EQUITY),
                 intervals=tuple(_INTERVAL_TIMEFRAMES),
-                feeds=(Feed.IEX, Feed.SIP),
+                feeds=(Feed.IEX, Feed.SIP) if sip_available else (Feed.IEX,),
                 adjustments=_SUPPORTED_ADJUSTMENTS,
+                coverage_start=_STOCK_HISTORY_FLOOR,
+                methodology="ALPACA_STOCK_BARS_V1",
                 configured=bool(self._api_key and self._api_secret) or self._client is not None,
-                entitlement="configured credentials; SIP requires Alpaca entitlement",
+                entitlement=(
+                    "validated SIP entitlement" if sip_available else "IEX; SIP unverified"
+                ),
             ),
         )
+
+    @staticmethod
+    def _sip_entitlement_is_verified() -> bool:
+        """Use only a recent successful SIP source test as entitlement evidence."""
+        try:
+            from datetime import timedelta
+
+            from django.utils import timezone
+
+            from market_data.models import SourceStatus
+
+            status = SourceStatus.objects.filter(
+                provider="ALPACA",
+                market="US",
+                feed=Feed.SIP.value,
+                status=SourceStatus.Status.UP,
+                capabilities__latest_quote_entitlement_verified=True,
+                checked_at__gte=timezone.now() - timedelta(minutes=15),
+            ).exists()
+            return status
+        except Exception:
+            # Missing database/configuration cannot establish entitlement.
+            return False
 
     def historical_bars(self, request: DataRequest) -> ProviderResult:
         capability = self.capabilities()[0]
@@ -106,9 +149,8 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
             )
         try:
             validate_capability(request, capability)
-        except ValueError as exc:
-            code = getattr(exc, "code", ProviderErrorCode.UNSUPPORTED_CAPABILITY)
-            raise ProviderError(code, str(exc), provider=self.name) from exc
+        except CapabilityError as exc:
+            raise ProviderError(exc.code, str(exc), provider=self.name) from exc
 
         self._transport_deadline = monotonic() + _HTTP_BATCH_DEADLINE_SECONDS
         client = self._get_client()
@@ -151,7 +193,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
             candles=tuple(candles),
             provenance=ProviderProvenance(
                 provider=self.name,
-                provider_symbol=request.instrument.ticker,
+                provider_symbol=request.symbol,
                 feed=request.feed,
                 adjustment=request.adjustment,
                 delayed=True,
@@ -159,6 +201,70 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                 fetched_at=datetime.now(timezone.utc),
             ),
             request_count=request_count,
+        )
+
+    def quote(self, *, symbol: str, venue: str = "") -> QuoteSnapshot:
+        """Read Alpaca's latest quote on the configured feed, without fallback."""
+        if not symbol or symbol != symbol.strip().upper():
+            raise ProviderError(
+                ProviderErrorCode.UNSUPPORTED_CAPABILITY,
+                "quote symbol is not canonical",
+                provider=self.name,
+            )
+        if self._feed is Feed.SIP and not (self._sip_probe or self._sip_entitlement_is_verified()):
+            raise ProviderError(
+                ProviderErrorCode.UNSUPPORTED_CAPABILITY,
+                "SIP entitlement is unverified",
+                provider=self.name,
+            )
+        self._transport_deadline = monotonic() + _HTTP_TIMEOUT_SECONDS
+        client = self._get_client()
+        try:
+            from alpaca.data.enums import DataFeed
+            from alpaca.data.requests import StockLatestQuoteRequest
+
+            request = StockLatestQuoteRequest(
+                symbol_or_symbols=symbol,
+                feed=getattr(DataFeed, self._feed.name),
+            )
+            response = client.get_stock_latest_quote(request)
+        except Exception as exc:
+            raise self._translate_error(exc) from exc
+        if not isinstance(response, dict) or symbol not in response:
+            raise ProviderError(
+                ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
+                "Alpaca latest quote omitted the requested symbol",
+                provider=self.name,
+            )
+        raw = response[symbol]
+        try:
+            timestamp = self._utc(getattr(raw, "timestamp"))
+            bid = self._decimal(getattr(raw, "bid_price"))
+            ask_raw = getattr(raw, "ask_price")
+            ask = self._decimal(ask_raw) if ask_raw is not None else None
+        except (AttributeError, TypeError, ValueError, InvalidOperation) as exc:
+            raise ProviderError(
+                ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
+                "Alpaca latest quote is malformed",
+                provider=self.name,
+            ) from exc
+        if not bid.is_finite() or (ask is not None and not ask.is_finite()):
+            raise ProviderError(
+                ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
+                "Alpaca latest quote contains a non-finite value",
+                provider=self.name,
+            )
+        price = (bid + ask) / 2 if bid > 0 and ask is not None and ask > 0 else None
+        return QuoteSnapshot(
+            provider="ALPACA",
+            symbol=symbol,
+            currency="USD",
+            as_of=timestamp,
+            price=price,
+            bid=bid if bid > 0 else None,
+            ask=ask if ask is not None and ask > 0 else None,
+            feed=self._feed,
+            delayed=None,
         )
 
     def _get_client(self) -> Any:
@@ -204,7 +310,7 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
         unit_name, amount = _INTERVAL_TIMEFRAMES[request.interval]
         timeframe = TimeFrame(amount, getattr(TimeFrameUnit, unit_name))
         fields = dict(
-            symbol_or_symbols=request.instrument.ticker,
+            symbol_or_symbols=request.symbol,
             timeframe=timeframe,
             start=request.start,
             end=request.end,
@@ -227,7 +333,9 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                 "Alpaca bars payload is malformed",
                 provider=self.name,
             )
-        bars = data.get(request.instrument.ticker)
+        bars = data.get(request.symbol)
+        if not data:
+            return []
         if not isinstance(bars, (list, tuple)):
             raise ProviderError(
                 ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
@@ -235,10 +343,13 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                 provider=self.name,
             )
         duration = self._duration(request.interval)
+        now = datetime.now(timezone.utc)
         result: list[Candle] = []
         for bar in bars:
             try:
                 open_time = self._utc(getattr(bar, "timestamp"))
+                if not request.start <= open_time < request.end:
+                    continue
                 values = [
                     self._decimal(getattr(bar, field)) for field in ("open", "high", "low", "close")
                 ]
@@ -253,23 +364,37 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
                     "Alpaca bar payload is malformed",
                     provider=self.name,
                 ) from exc
-            if any(not value.is_finite() for value in values) or (
-                volume is not None and not volume.is_finite()
+            if (
+                min(values) <= 0
+                or values[2] > min(values[0], values[3])
+                or values[1] < max(values[0], values[3], values[2])
+                or (volume is not None and volume < 0)
+                or open_time > now
             ):
                 raise ProviderError(
                     ProviderErrorCode.INVALID_PROVIDER_RESPONSE,
-                    "Alpaca bar contains a non-finite value",
+                    "Alpaca bar contains invalid values or timestamp",
                     provider=self.name,
                 )
+            if request.interval is Interval.DAY:
+                # The provider labels daily bars in exchange-local time;
+                # a day spanning a DST change is not always 24 UTC hours.
+                local = open_time.astimezone(ZoneInfo("America/New_York"))
+                close_time = (local + duration).astimezone(timezone.utc)
+            else:
+                close_time = open_time + duration
+            closed = close_time <= now
             result.append(
                 Candle(
                     open_time,
-                    open_time + duration,
+                    close_time,
                     values[0],
                     values[1],
                     values[2],
                     values[3],
                     volume=volume,
+                    is_closed=closed,
+                    quality_flags=() if closed else ("OPEN_CANDLE",),
                 )
             )
         return result
@@ -326,15 +451,11 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider):
             retry_after = getattr(getattr(error, "response", None), "headers", {}).get(
                 "Retry-After"
             )
-        try:
-            retry_after = int(retry_after) if retry_after is not None else None
-        except (TypeError, ValueError):
-            retry_after = None
         return ProviderError(
             code=code,
-            message=str(error),
+            message="Alpaca request did not return usable data.",
             provider="alpaca",
-            retry_after_seconds=retry_after,
+            retry_after_seconds=parse_retry_after(retry_after),
         )
 
 

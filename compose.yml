@@ -238,12 +238,18 @@ services:
       APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-${ALPACA_API_SECRET:-}}
       ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+      LLM_ROUTING_CONFIG: /run/traiding/llm-routes.yaml
+      OPENAI_API_KEY_PRESENT: ${OPENAI_API_KEY:+true}
+      ANTHROPIC_API_KEY_PRESENT: ${ANTHROPIC_API_KEY:+true}
+      GEMINI_API_KEY_PRESENT: ${GEMINI_API_KEY:+true}
       OTEL_SERVICE_NAME: traiding-backend
       OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
       PYTHONUNBUFFERED: "1"
     command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]
+    volumes:
+      - ${LLM_ROUTING_CONFIG_FILE:-./backend/llm/routes.yaml}:/run/traiding/llm-routes.yaml:ro
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev
@@ -313,12 +319,18 @@ services:
       APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-${ALPACA_API_SECRET:-}}
       ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+      LLM_ROUTING_CONFIG: /run/traiding/llm-routes.yaml
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OTEL_SERVICE_NAME: traiding-jobs-worker
       OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
       PYTHONUNBUFFERED: "1"
     command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec faststream run messaging.worker_app:app --workers 1"]
+    volumes:
+      - ${LLM_ROUTING_CONFIG_FILE:-./backend/llm/routes.yaml}:/run/traiding/llm-routes.yaml:ro
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev
@@ -390,6 +402,7 @@ services:
     volumes:
       - ./backend:/workspace/backend:ro
       - ./tests:/workspace/tests:ro
+      - ./infrastructure/nginx/public.conf.template:/workspace/infrastructure/nginx/public.conf.template:ro
       - ./monitoring/loki/config.yml:/workspace/monitoring/loki/config.yml:ro
       - ./monitoring/promtail/config.yml:/workspace/monitoring/promtail/config.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock

@@ -1,0 +1,7 @@
+# Versioned operator settings; disabled unless configured and authorized.
+# Environment variables hold credentials; neither keys nor destination URLs belong here.
+version: routing-v1
+daily_usd: 0
+monthly_usd: 0
+default_route: null
+routes: {}

@@ -7,6 +7,19 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 
+class ImmutableQuerySet(models.QuerySet[Any, Any]):
+    """Prevent updates and deletes that would bypass model-level append-only guards."""
+
+    def update(self, **kwargs: Any) -> int:
+        raise ValidationError("persisted analysis records are immutable")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise ValidationError("persisted analysis records are immutable")
+
+
+ImmutableManager = models.Manager.from_queryset(ImmutableQuerySet)
+
+
 class AnalysisSnapshot(models.Model):
     """Append-only identity and exact inputs for one technical-analysis run."""
 
@@ -37,8 +50,11 @@ class AnalysisSnapshot(models.Model):
             models.Index(fields=("content_hash",), name="analysis_snap_hash"),
         ]
 
+    objects = ImmutableManager()
+
     def save(self, *args: Any, **kwargs: Any) -> None:
-        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+        using = kwargs.get("using") or self._state.db
+        if self.pk and type(self).objects.using(using).filter(pk=self.pk).exists():
             raise ValidationError("analysis snapshots are immutable")
         super().save(*args, **kwargs)
 
@@ -51,6 +67,7 @@ class AnalysisRun(models.Model):
         PENDING = "PENDING", "Pending"
         RUNNING = "RUNNING", "Running"
         COMPLETED = "COMPLETED", "Completed"
+        INSUFFICIENT_DATA = "INSUFFICIENT_DATA", "Insufficient data"
         FAILED = "FAILED", "Failed"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -69,7 +86,7 @@ class AnalysisRun(models.Model):
     )
     effective_config = models.JSONField(default=dict)
     result_schema_version = models.CharField(max_length=32, default="1")
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 
@@ -114,8 +131,11 @@ class TechnicalAnalysisResult(models.Model):
             models.Index(fields=("snapshot",), name="technical_result_snapshot"),
         ]
 
+    objects = ImmutableManager()
+
     def save(self, *args: Any, **kwargs: Any) -> None:
-        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+        using = kwargs.get("using") or self._state.db
+        if self.pk and type(self).objects.using(using).filter(pk=self.pk).exists():
             raise ValidationError("technical analysis results are immutable")
         super().save(*args, **kwargs)
 

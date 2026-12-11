@@ -9,21 +9,41 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable
+from math import ceil
+from typing import Iterable, TypedDict, Unpack
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import Candle as CandleModel
-from .models import ImportRun, Instrument as InstrumentModel
+from .models import ImportRun, Instrument as InstrumentModel, SourceStatus
 from .provider_port import (
     CapabilityError,
     DataRequest,
+    Feed,
     MarketDataProvider,
     ProviderCapability,
+    ProviderErrorCode,
     ProviderResult,
     validate_capability,
 )
+
+
+def observed_quota_backoff(provider: str, feed: Feed) -> int | None:
+    """Hold only a provider-declared, unexpired zero-quota observation."""
+    now = timezone.now()
+    reset = (
+        SourceStatus.objects.filter(
+            provider=provider,
+            feed=feed.value,
+            market="US",
+            quota_remaining=0,
+            quota_reset_at__gt=now,
+        )
+        .values_list("quota_reset_at", flat=True)
+        .first()
+    )
+    return ceil((reset - now).total_seconds()) if reset else None
 
 
 class RouteSelectionError(CapabilityError):
@@ -98,6 +118,8 @@ class MarketDataService:
         instrument: InstrumentModel,
         interval: str,
         result: ProviderResult,
+        *,
+        preserve_closed: bool = False,
     ) -> UpsertSummary:
         """Upsert a normalized provider page without duplicate effects.
 
@@ -148,6 +170,10 @@ class MarketDataService:
             if created:
                 inserted += 1
             else:
+                if preserve_closed and candle.is_closed:
+                    # A previously persisted closed bar is already verified
+                    # coverage for this exact feed/adjustment identity.
+                    continue
                 for field, value in defaults.items():
                     setattr(candle, field, value)
                 candle.save(
@@ -205,15 +231,11 @@ class MarketDataService:
         return locked
 
 
-def _unsupported_capability_code():
-    from .provider_port import ProviderErrorCode
-
+def _unsupported_capability_code() -> ProviderErrorCode:
     return ProviderErrorCode.UNSUPPORTED_CAPABILITY
 
 
-def _data_incompatible_code():
-    from .provider_port import ProviderErrorCode
-
+def _data_incompatible_code() -> ProviderErrorCode:
     return ProviderErrorCode.DATA_INCOMPATIBLE
 
 
@@ -241,6 +263,17 @@ def upsert_candles(
     return MarketDataService().upsert_candles(instrument, interval, result)
 
 
-def finalize_import_run(run: ImportRun, **kwargs: object) -> ImportRun:
+class _FinalizeImportRunKwargs(TypedDict, total=False):
+    inserted: int
+    updated: int
+    missing: int
+    actual_from: datetime | None
+    actual_to: datetime | None
+    status: str
+    issues: list[str] | None
+    selected_route: dict[str, object] | None
+
+
+def finalize_import_run(run: ImportRun, **kwargs: Unpack[_FinalizeImportRunKwargs]) -> ImportRun:
     """Finalize an import run with the same idempotency guarantees as the service."""
     return MarketDataService().finalize_import_run(run, **kwargs)

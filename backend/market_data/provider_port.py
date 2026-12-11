@@ -6,9 +6,11 @@ need to know about an SDK's request/response classes or exception hierarchy.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from email.utils import parsedate_to_datetime
 from enum import StrEnum
 import re
 from typing import Protocol
@@ -95,7 +97,7 @@ class Instrument:
     def __hash__(self) -> int:
         return hash(tuple(self))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         yield self.ticker
         yield self.exchange
         yield self.instrument_type
@@ -112,6 +114,16 @@ class DataRequest:
     feed: Feed
     adjustment: Adjustment
     limit: int = MAX_CANDLES
+    provider_symbol: str | None = None
+    provider_venue: str | None = None
+
+    @property
+    def symbol(self) -> str:
+        return self.provider_symbol or self.instrument.ticker
+
+    @property
+    def venue(self) -> str:
+        return self.provider_venue or self.instrument.exchange
 
     def __post_init__(self) -> None:
         if not isinstance(self.interval, Interval):
@@ -126,6 +138,12 @@ class DataRequest:
             raise ValueError("start must be before end")
         if self.end - self.start > MAX_RANGE:
             raise ValueError("maximum range is 366 days")
+        if self.provider_symbol is not None and not _SYMBOL.fullmatch(self.provider_symbol):
+            raise ValueError("provider_symbol is not canonical")
+        if self.provider_venue is not None and not re.fullmatch(
+            r"[A-Z0-9]{2,8}", self.provider_venue
+        ):
+            raise ValueError("provider_venue is not canonical")
         if not 1 <= self.limit <= MAX_CANDLES:
             raise ValueError(f"limit must be between 1 and {MAX_CANDLES}")
 
@@ -144,6 +162,7 @@ class ProviderCapability:
     coverage_start: datetime | None = None
     coverage_end: datetime | None = None
     session_opens: tuple[datetime, ...] = ()
+    methodology: str | None = None
 
     def supports(self, request: DataRequest) -> bool:
         return (
@@ -199,6 +218,50 @@ class ProviderProvenance:
 
 
 @dataclass(frozen=True, slots=True)
+class QuoteSnapshot:
+    """Normalized quote observation; price semantics remain explicit."""
+
+    provider: str
+    symbol: str
+    currency: str
+    as_of: datetime | None
+    price: Decimal | None
+    feed: Feed
+    bid: Decimal | None = None
+    ask: Decimal | None = None
+    delayed: bool | None = None
+    exchange: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FundamentalsSnapshot:
+    provider: str
+    symbol: str
+    currency: str
+    as_of: datetime | None
+    values: dict[str, Decimal | str | None]
+    units: dict[str, str]
+    feed: Feed
+    exchange: str = ""
+    unsupported_fields: tuple[str, ...] = ()
+    field_provenance: dict[str, tuple[str, datetime | None]] = field(default_factory=dict)
+
+
+class QuoteProvider(Protocol):
+    """Typed optional quote capability, independent of historical-bar support."""
+
+    def quote(self, *, symbol: str, venue: str = "") -> QuoteSnapshot: ...
+
+
+class FundamentalsProvider(Protocol):
+    """Typed optional fundamental snapshot capability."""
+
+    def fundamentals(
+        self, *, symbol: str, venue: str = "", currency: str = ""
+    ) -> FundamentalsSnapshot: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Candle:
     open_time: datetime
     close_time: datetime
@@ -239,6 +302,25 @@ class ProviderError(Exception):
         return cls(code=code, message=str(error), provider=provider)
 
 
+def parse_retry_after(value: object, *, now: datetime | None = None) -> int | None:
+    """Normalize a trusted HTTP Retry-After delta/date, not an upstream message."""
+    if type(value) is int:
+        return max(0, min(value, 86_400))
+    if not isinstance(value, str) or len(value) > 64:
+        return None
+    if value.isascii() and value.isdigit():
+        return max(0, min(int(value), 86_400))
+    try:
+        retry_at = parsedate_to_datetime(value)
+        if retry_at.tzinfo is None:
+            return None
+        return max(
+            0, min(int((retry_at - (now or datetime.now(timezone.utc))).total_seconds()), 86_400)
+        )
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def _sanitize_error(message: str) -> str:
     message = re.sub(r"(?i)bearer\s+[^\s,;]+", "[redacted]", message)
     message = re.sub(
@@ -263,6 +345,8 @@ __all__ = [
     "Candle",
     "DataRequest",
     "Feed",
+    "FundamentalsProvider",
+    "FundamentalsSnapshot",
     "Instrument",
     "InstrumentType",
     "Interval",
@@ -272,5 +356,7 @@ __all__ = [
     "ProviderErrorCode",
     "ProviderProvenance",
     "ProviderResult",
+    "QuoteProvider",
+    "QuoteSnapshot",
     "validate_capability",
 ]

@@ -15,6 +15,8 @@ from market_data.models import (
     Candle,
     ImportRun,
     Instrument,
+    InstrumentMutation,
+    JobIdempotencyKey,
     ProviderCapability,
     ProviderMapping,
     SourceStatus,
@@ -141,14 +143,47 @@ def test_import_run_links_existing_mvp0_job_and_keeps_route_checkpoint():
     assert run.checkpoint["next_page_token"] == "page-2"
 
 
+def test_existing_idempotency_tables_are_represented_by_models():
+    instrument = _instrument()
+    mutation = InstrumentMutation.objects.create(
+        key=uuid4(),
+        instrument=instrument,
+        request_hash="a" * 64,
+        response={"id": str(instrument.pk)},
+    )
+    job = Job.objects.create(
+        job_type="MARKET_IMPORT",
+        active_message_id=uuid4(),
+        request_idempotency_key=uuid4(),
+        request_hash="b" * 64,
+    )
+    idempotency_key = JobIdempotencyKey.objects.create(key=uuid4(), job=job, request_hash="c" * 64)
+
+    assert InstrumentMutation.objects.get(pk=mutation.pk).response == {"id": str(instrument.pk)}
+    assert InstrumentMutation.objects.get(pk=mutation.pk).instrument_id == instrument.pk
+    assert JobIdempotencyKey.objects.get(pk=idempotency_key.pk).job_id == job.pk
+
+
 @pytest.mark.django_db(transaction=True)
 def test_market_data_migration_can_roll_back_without_touching_jobs():
     executor = MigrationExecutor(connection)
-    executor.migrate([("market_data", None)])
-    tables = connection.introspection.table_names()
-    assert "market_data_instrument" not in tables
-    assert "jobs_job" in tables
+    applied = executor.loader.applied_migrations
+    original_leaves = [
+        key
+        for key, node in executor.loader.graph.node_map.items()
+        if key in applied and all(child.key not in applied for child in node.children)
+    ]
 
-    executor = MigrationExecutor(connection)
-    executor.migrate([("market_data", "0001_initial")])
-    assert "market_data_instrument" in connection.introspection.table_names()
+    try:
+        executor.migrate([("market_data", None)])
+        tables = connection.introspection.table_names()
+        assert "market_data_instrument" not in tables
+        assert "jobs_job" in tables
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([("market_data", "0001_initial")])
+        assert "market_data_instrument" in connection.introspection.table_names()
+    finally:
+        # Rolling back market_data also removes dependent apps' migrations.
+        # Restore the entry schema before the next test reuses this database.
+        MigrationExecutor(connection).migrate(original_leaves)

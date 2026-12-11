@@ -178,7 +178,7 @@ export function DiagnosticPanel({ refresh }: { refresh: () => void }) {
           <span style={{ width: `${job.progress}%` }} />
         </div>
       )}
-      {job?.result && status === "COMPLETED" && (
+      {job?.result && "check" in job.result && status === "COMPLETED" && (
         <div className="result-block">
           <span className="label">SHA-256 result</span>
           <code>{job.result.checksum}</code>

@@ -1,13 +1,23 @@
-from django.conf import settings
 from django.urls import path
 
 from .health import HealthView, LiveView, ReadyView
+from analysis.presentation import (
+    AIRunCreateView,
+    AnalysisRunUsageView,
+    ExtendedAnalysisConfigurationView,
+    ExtendedAnalysisRunView,
+    ExtendedAnalysisSnapshotView,
+    FullRunCreateView,
+    LLMBudgetView,
+    LLMUsageView,
+)
 from jobs.presentation import (
     CsrfView,
     DiagnosticJobCreateView,
     MarketImportJobCreateView,
     ExecutionListView,
     JobListView,
+    JobCancelView,
     JobRetryView,
     JobStatusView,
     LinksView,
@@ -21,10 +31,10 @@ from market_data.presentation import (
     SourceListView,
     SourceTestView,
 )
-
-# CSRF failures occur in middleware before DRF can render an API response.
-# Route them through the same RFC 9457 contract without changing global settings.
-settings.CSRF_FAILURE_VIEW = "jobs.presentation.csrf_failure"
+from market_data.read_views import FundamentalsView, QuoteView
+from technical_analysis.presentation import (
+    TechnicalRunCreateView,
+)
 
 urlpatterns = [
     path("api/v1/system/health", HealthView.as_view()),
@@ -37,6 +47,17 @@ urlpatterns = [
     path("api/v1/instruments", InstrumentRegisterView.as_view()),
     path("api/v1/instruments/search", InstrumentSearchView.as_view()),
     path("api/v1/instruments/<uuid:instrument_id>/candles", CandleListView.as_view()),
+    path("api/v1/instruments/<uuid:instrument_id>/quote", QuoteView.as_view()),
+    path("api/v1/instruments/<uuid:instrument_id>/fundamentals", FundamentalsView.as_view()),
+    path("api/v1/analysis/configuration", ExtendedAnalysisConfigurationView.as_view()),
+    path("api/v1/analysis/technical-runs", TechnicalRunCreateView.as_view()),
+    path("api/v1/analysis/ai-runs", AIRunCreateView.as_view()),
+    path("api/v1/analysis/runs", FullRunCreateView.as_view()),
+    path("api/v1/analysis/runs/<uuid:run_id>", ExtendedAnalysisRunView.as_view()),
+    path("api/v1/analysis/runs/<uuid:run_id>/snapshot", ExtendedAnalysisSnapshotView.as_view()),
+    path("api/v1/analysis/runs/<uuid:run_id>/usage", AnalysisRunUsageView.as_view()),
+    path("api/v1/llm/budget", LLMBudgetView.as_view()),
+    path("api/v1/llm/usage/<uuid:usage_id>", LLMUsageView.as_view()),
     path("api/schema/", OpenApiSchemaView.as_view()),
     path("api/docs/", SwaggerDocsView.as_view()),
     path("health/live", LiveView.as_view()),
@@ -47,4 +68,5 @@ urlpatterns = [
     path("api/v1/system/jobs", JobListView.as_view()),
     path("api/v1/system/jobs/<uuid:job_id>/executions", ExecutionListView.as_view()),
     path("api/v1/system/jobs/<uuid:job_id>/retry", JobRetryView.as_view()),
+    path("api/v1/system/jobs/<uuid:job_id>/cancel", JobCancelView.as_view()),
 ]

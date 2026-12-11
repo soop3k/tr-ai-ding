@@ -57,6 +57,8 @@ def _digest(value: Any) -> str:
 
 
 def _serialize_candle(candle: Candle) -> dict[str, Any]:
+    if candle.open_time.tzinfo is None or candle.open_time.utcoffset() is None:
+        raise ValueError("snapshot candle timestamps must be timezone-aware")
     return {
         "open_time": _json_value(candle.open_time),
         "high": _json_value(candle.high),
@@ -87,12 +89,17 @@ def create_input_snapshot(
     ordered = tuple(candles)
     if any(left.open_time >= right.open_time for left, right in zip(ordered, ordered[1:])):
         raise ValueError("snapshot candles must be strictly ordered by open_time")
+    if any(
+        candle.open_time < requested_from or candle.open_time > requested_to for candle in ordered
+    ):
+        raise ValueError("snapshot candles must fall within the requested range")
     normalized_candles = [_serialize_candle(candle) for candle in ordered]
     normalized_provenance = _json_value(provenance)
     normalized_indicators = _json_value(selected_indicators)
     normalized_versions = _json_value(algorithm_versions)
     identity = {
         "instrument": {
+            "id": str(instrument.pk),
             "ticker": instrument.ticker,
             "exchange": instrument.exchange,
             "currency": instrument.currency,
@@ -107,6 +114,8 @@ def create_input_snapshot(
         "selected_indicators": normalized_indicators,
         "algorithm_versions": normalized_versions,
         "config_version": config_version,
+        "schema_version": "1",
+        "content_hash_algorithm": "sha256",
     }
     return AnalysisSnapshot.objects.create(
         instrument=instrument,
@@ -181,7 +190,7 @@ def persist_indicator_result(
     payload = {
         "indicator_key": result.key,
         "algorithm_version": result.algorithm_version,
-        "parameters": dict(result.parameters),
+        "parameters": _json_value(result.parameters),
         "status": result.status,
         "unit": result.unit,
         "values": normalized_values,
@@ -193,7 +202,7 @@ def persist_indicator_result(
         "snapshot_id": run.input_snapshot_id,
         "indicator_key": result.key,
         "algorithm_version": result.algorithm_version,
-        "parameters": dict(result.parameters),
+        "parameters": _json_value(result.parameters),
         "status": result.status,
         "unit": result.unit,
         "values": normalized_values,
