@@ -28,17 +28,21 @@ tasks:
     desc: Python BDD tests
     cmds:
       - "bash tasks/docker-guard.sh isolated docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m bdd"
+  contract-schema:
+    desc: Check baseline OpenAPI schema consistency
+    cmds:
+      - "cmp -s specification/mvp-0/contracts/openapi.yaml backend/docs/openapi.yaml"
   contracts:
     desc: Backend contract tests
     cmds:
-      - "cmp -s specification/mvp-0/contracts/openapi.yaml backend/docs/openapi.yaml"
+      - task: :backend:contract-schema
       - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m contract"
   architecture:
     desc: Architecture boundary tests
     cmds:
       - "bash tasks/docker-guard.sh shared docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m architecture"
   coverage:
-    desc: Backend coverage with configured thresholds
+    desc: All backend test categories in one coverage run
     cmds:
       - "bash tasks/docker-guard.sh isolated docker compose --profile checks run --rm --no-deps -T backend-check python -m pytest -m 'unit or integration or bdd or contract or architecture' --cov --cov-report=term-missing"
   django-check:

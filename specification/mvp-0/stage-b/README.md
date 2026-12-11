@@ -6,4 +6,4 @@ Rozwijamy istniejący 0A do pełnego fundamentu. Warunki wejścia: odbiór 0A i 
 - [Plan](IMPLEMENTATION_PLAN.md)
 - [Kryteria odbioru](ACCEPTANCE_CRITERIA.md)
 
-Obowiązuje pełna wspólna [specyfikacja MVP-0](../README.md). Po 0B pełny QG-3 i odbiór użytkownika; nie przechodź automatycznie do MVP-1.
+Obowiązuje pełna wspólna [specyfikacja MVP-0](../README.md). Po 0B odbiór użytkownika na podstawie wymaganej weryfikacji; nie przechodź automatycznie do MVP-1.

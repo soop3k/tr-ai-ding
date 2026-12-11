@@ -47,3 +47,7 @@ PoC potwierdza minimalną zdolność technologii istniejącym adekwatnym testem 
 
 ## Framework 2.0 (2026-12-08)
 Jedna akceptacja OpenSpec i planu; jeden odbiór funkcjonalności i końcowy odbiór MVP. Bez trybów FAST/STANDARD/STRICT i osobnych bramek zadań. Dotychczasowe akceptacje, zakończony AFR, wymagania produktu, bezpieczeństwa, testów i odbioru pozostają ważne. Starsze nazwy G1/G2 i QG-1/2/3 w historii oznaczają poprzedni proces, nie dodatkowe etapy. Szczegóły: AGENTS.md oraz .agents/skills/openspec-omx/SKILL.md.
+
+## Uproszczenie procesu developmentu (2026-12-11)
+
+Natywne Codex/OMX i OpenSpec bez własnych QG, obowiązkowego Team, dodatkowych pętli naprawczych ani raportów procesowych. Pozostaje akceptacja nowego zakresu i planu, wymagane testy i niezależny review oraz odbiór funkcjonalności i MVP. Wykorzystywać ważne dowody zamiast powtarzać kontrole. Starsze instrukcje procesowe, bramki G1/G2/QG-1/2/3 i Framework 2.0 są historyczne i nie stanowią dodatkowych warunków realizacji; nie otwierać ponownie zakończonego AFR, wcześniejszych odbiorów ani zweryfikowanych PoC. Nie zmienia to wymagań produktu, zależności technicznych i obowiązkowych kontroli. Aktualne reguły: AGENTS.md.
