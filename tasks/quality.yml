@@ -21,7 +21,7 @@ tasks:
       - task: :backend:security
       - task: :frontend:security
   check:
-    desc: Full static and framework checks
+    desc: Full static application checks
     cmds:
       - task: :quality:lint
       - task: :quality:format
