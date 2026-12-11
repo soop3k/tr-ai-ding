@@ -155,7 +155,7 @@ The application is being rebuilt from a clean implementation baseline. Existing 
 
 ## Development
 
-Development uses native OMX for interview, planning, coordination and review, with actual OMX Team workers for implementation. Reviewed planning output is materialized in OpenSpec before user approval; existing approved changes resume without replanning. Use reusable skills, proportional verification and independent review, and deliver a working increment. Product acceptance remains authoritative.
+Development uses native Codex or OMX. Use OMX interview, planning and Team only when useful; direct implementation is allowed. Materialize new reviewed scope and plan in OpenSpec before user approval; resume approved work without replanning. Use native verification and independent review, reuse valid evidence and deliver a working increment. No separate project quality-gate workflow.
 
 For new changes or resume, invoke `$openspec-omx` with the requested MVP/feature. See [integration skill](.agents/skills/openspec-omx/SKILL.md) and [project rules](AGENTS.md).
 
@@ -196,9 +196,9 @@ OMX_AUTO_UPDATE=0 omx
 ```
 In a new session verify skill discovery and the installed native roles. Use a small authorized real feature in an isolated worktree. Confirm:
 - Existing requirements inform native interview; there is no second interview or independent planning pass.
-- Native plan/review artifacts remain intact; OpenSpec proposal, design, tasks and capability deltas match the reviewed plan. Stop at QG-1 until explicitly approved.
-- Actual OMX Team workers implement, leader does not edit application code; normal default up to three workers on the VPS, maximum six only within resource and runtime limits. Observe native status/HUD and verify actual skill use.
-- Independent review and required tests produce actual evidence; resume does not reopen approved work or mark unverified tasks complete.
+- Native plan/review artifacts remain intact; OpenSpec proposal, design, tasks and capability deltas match the reviewed plan. Obtain user approval of new scope and plan before implementation.
+- Use direct implementation or native OMX Team when justified by the task; respect VPS resource limits.
+- Independent review and required tests produce actual evidence; reuse valid results instead of repeating tests or reopening verified work.
 - Final acceptance triggers native OpenSpec sync/archive and one PR; no automatic merge.
 
 The trial has no live secrets or database by default. Follow AGENTS.md and tasks/README.md for the single-stack Docker guard; never stop unrelated services or run destructive tests against development data. Do not modify native tool skills or configuration to simulate a successful smoke test. Report actual version or runtime incompatibilities.

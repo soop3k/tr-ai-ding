@@ -5,6 +5,6 @@ Pierwszy działający przyrost docelowej aplikacji, nie osobny projekt ani kod d
 - [Zakres](SCOPE.md)
 - [Plan](IMPLEMENTATION_PLAN.md)
 - [Kryteria odbioru](ACCEPTANCE_CRITERIA.md)
-- [Agent Framework Review](AGENT_FRAMEWORK_REVIEW.md) — obowiązkowa bramka przed [0B](../stage-b/README.md).
+- [Agent Framework Review](AGENT_FRAMEWORK_REVIEW.md) — historyczny przegląd przed [0B](../stage-b/README.md).
 
-Wspólne wymagania i kontrakty: [MVP-0](../README.md). Nie redukuj bezpieczeństwa transakcji ani bramek G1/G2/QG-1/QG-2.
+Wspólne wymagania i kontrakty: [MVP-0](../README.md). Zachowaj bezpieczeństwo transakcji, wymagane testy i odbiór; aktualny proces określa AGENTS.md.

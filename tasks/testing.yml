@@ -23,12 +23,10 @@ tasks:
       - task: :backend:contracts
       - task: :frontend:contracts
   all:
-    desc: Full test suite sequentially
+    desc: Full suite sequentially, backend tests once with coverage
     cmds:
-      - task: :test:unit
-      - task: :test:integration
-      - task: :test:bdd
-      - task: :test:contracts
-      - task: :backend:architecture
-      - task: :test:e2e
+      - task: :backend:contract-schema
       - task: :backend:coverage
+      - task: :frontend:unit
+      - task: :frontend:contracts
+      - task: :test:e2e

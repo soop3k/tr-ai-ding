@@ -2,5 +2,5 @@ schema: spec-driven
 context: |
   Approved product requirements and architecture in specification/ and project policies in AGENTS.md are authoritative.
   Use .agents/skills/openspec-omx/SKILL.md to materialize reviewed native OMX planning outputs; do not run a parallel discovery, planning or implementation workflow.
-  OpenSpec owns durable change requirements; OMX owns execution. Follow project approval, verification and delivery rules.
+  OpenSpec owns durable change requirements; use native Codex or OMX execution. Team is optional. Follow AGENTS.md; reuse valid evidence and do not add separate process gates.
   Docker images require explicit versioned tags; digest pinning, immutable tags and bit-for-bit identity are not required. Keep standard builds, dependency locks and security checks.
