@@ -141,7 +141,7 @@ class TechnicalAnalysisCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     message_id: UUID
-    message_type: Literal["RunTechnicalAnalysis"]
+    message_type: Literal["RunTechnicalAnalysis", "RunAIAnalysis", "RunFullAnalysis"]
     message_kind: Literal["COMMAND"]
     schema_version: Literal[1]
     correlation_id: UUID
@@ -178,7 +178,11 @@ class JobConsumerAdapter:
                 command = MarketImportCommand.model_validate(body)
             elif body.get("message_type") == "TestMarketDataSource":
                 command = SourceTestCommand.model_validate(body)
-            elif body.get("message_type") == "RunTechnicalAnalysis":
+            elif body.get("message_type") in {
+                "RunTechnicalAnalysis",
+                "RunAIAnalysis",
+                "RunFullAnalysis",
+            }:
                 command = TechnicalAnalysisCommand.model_validate(body)
             else:
                 command = DiagnosticCommand.model_validate(body)

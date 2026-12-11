@@ -8,7 +8,7 @@ export function StatusBadge({
   const value = status ?? "UNKNOWN";
   return (
     <span className={`status-chip status-${value.toLowerCase()}`} role="status">
-      <span aria-hidden="true">●</span> {value}
+      <span aria-hidden="true">●</span> <span>{value}</span>
     </span>
   );
 }

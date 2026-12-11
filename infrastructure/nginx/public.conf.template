@@ -36,6 +36,10 @@ http {
       limit_req zone=api_mutations burst=10 nodelay;
       proxy_pass http://backend:8000;
     }
+    location ~ ^/api/v1/sources/[^/]+/test$ {
+      limit_req zone=api_mutations burst=10 nodelay;
+      proxy_pass http://backend:8000;
+    }
     location /api/ { proxy_pass http://backend:8000; }
     location /health/ { proxy_pass http://backend:8000; }
     location / { proxy_pass http://frontend:80; }

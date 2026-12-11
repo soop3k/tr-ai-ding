@@ -4,5 +4,7 @@ httpx==0.28.1
 djangorestframework==3.18.2
 psycopg[binary]==3.2.3
 crewai==1.15.50
+litellm==1.113.2
 faststream[kafka]==0.7.9
 aiokafka==0.15.0
+exchange-calendars==4.13.4

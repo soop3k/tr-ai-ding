@@ -1,6 +1,13 @@
 # Import job history
 
 ## ADDED Requirements
+### Requirement: retain bounded import/job history
+Submitted imports and other listed jobs MUST remain durably discoverable through the existing job registry after the user leaves the source/import view, subject to existing retention policy. The job-list contract MUST be bounded and MUST NOT expose secrets or unsanitized provider errors.
+
+#### Scenario: reopen a previously submitted job
+- **WHEN** a user returns to UI-16 after submitting an import
+- **THEN** the job remains discoverable while retained and its detail link opens the existing live or terminal job status/result
+
 ### Requirement: list submitted jobs
 The API MUST provide a bounded, read-only job list sorted by newest creation time, with filters for status, job type, instrument and time range, and pagination.
 

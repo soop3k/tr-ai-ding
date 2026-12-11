@@ -4,7 +4,7 @@ import { DiagnosticPanel } from "../features/diagnostics/DiagnosticPanel";
 import { HealthCards } from "../features/health/HealthCards";
 import { History } from "../features/history/History";
 import { ImportJobMonitor } from "../features/imports/ImportJobMonitor";
-import { MarketSources } from "../features/sources/MarketSources";
+import { SourceData } from "../features/source-data/SourceData";
 import type { components } from "../generated/api";
 import { json } from "../shared/api";
 import { date } from "../shared/formatting";
@@ -146,7 +146,7 @@ export function AppShell() {
       </aside>
       <main>
         {route === SOURCES ? (
-          <MarketSources />
+          <SourceData />
         ) : route === "/backtesting" ? (
           <Backtesting />
         ) : path === MONITOR ? (

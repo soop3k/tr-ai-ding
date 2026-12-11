@@ -1,0 +1,24 @@
+# Bounded development identities, not an instrument catalog or feed entitlement.
+# Listing identity originates from the issuer; availability still requires a
+# successful Market Data API response on the configured feed before registration.
+- symbol: AAPL
+  name: Apple Inc.
+  exchange: XNAS
+  currency: USD
+  timezone: America/New_York
+  instrument_type: STOCK
+  listing_source: https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm
+- symbol: SPY
+  name: State Street SPDR S&P 500 ETF Trust
+  exchange: ARCX
+  currency: USD
+  timezone: America/New_York
+  instrument_type: ETF
+  listing_source: https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy
+- symbol: IBM
+  name: International Business Machines Corporation
+  exchange: XNYS
+  currency: USD
+  timezone: America/New_York
+  instrument_type: STOCK
+  listing_source: https://www.sec.gov/Archives/edgar/data/51143/000005114326000010/ibm-20251231.htm

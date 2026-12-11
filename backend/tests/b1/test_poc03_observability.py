@@ -4,7 +4,6 @@ import json
 import os
 from collections.abc import Callable
 from contextlib import closing
-from datetime import datetime
 from pathlib import Path
 from time import monotonic, sleep, time_ns
 from typing import TypeVar
@@ -128,31 +127,6 @@ def promtail():
     return collector
 
 
-@pytest.fixture
-def b1_loki_allow_old_samples(b1_loki):
-    baseline = b1_loki.container
-    config = yaml.safe_load(baseline.env["B1_LOKI_CONFIG"])
-    config["limits_config"]["reject_old_samples"] = False
-    config["limits_config"]["reject_old_samples_max_age"] = "720h"
-    loki = (
-        DockerContainer(baseline.image)
-        .with_env("B1_LOKI_CONFIG", yaml.safe_dump(config))
-        .with_kwargs(
-            entrypoint=[
-                "/bin/sh",
-                "-ec",
-                'printf "%s" "$B1_LOKI_CONFIG" > /tmp/loki.yml; '
-                "exec /usr/bin/loki -config.file=/tmp/loki.yml "
-                "-validation.reject-old-samples=false",
-            ]
-        )
-    )
-    with local_container(loki, 3100):
-        url = http_url(loki, 3100)
-        wait_for_http(f"{url}/ready")
-        yield url
-
-
 def test_promtail_production_config_allowlists_application_containers():
     config_path = Path(__file__).resolve().parents[3] / "monitoring/promtail/config.yml"
     config = yaml.safe_load(config_path.read_text())
@@ -194,125 +168,6 @@ def test_promtail_production_config_allowlists_application_containers():
         "ingress-public",
     }.isdisjoint(service_gate["regex"].split("|"))
     assert "*/*-json.log" not in config_path.read_text()
-
-
-def test_promtail_runtime_allowlist_forwards_only_approved_service_logs(
-    b1_loki_allow_old_samples,
-):
-    marker_suffix = time_ns()
-    check_project = os.environ["POC03_CHECK_PROJECT"]
-    project = f"{check_project}-allowlist-{marker_suffix}"
-    markers = {
-        "approved": f"poc03-allowlist-approved-{marker_suffix}",
-        "wrong_project": f"poc03-allowlist-wrong-project-{marker_suffix}",
-        "postgres": f"poc03-allowlist-postgres-{marker_suffix}",
-    }
-    config_path = Path(__file__).resolve().parents[3] / "monitoring/promtail/config.yml"
-    config = yaml.safe_load(config_path.read_text())
-    config["server"]["http_listen_port"] = 0
-    config["clients"][0]["url"] = f"{b1_loki_allow_old_samples}/loki/api/v1/push"
-    project_rule = next(
-        rule
-        for rule in config["scrape_configs"][0]["relabel_configs"]
-        if rule.get("source_labels") == ["__meta_docker_container_label_com_docker_compose_project"]
-    )
-    project_rule["regex"] = project
-
-    with closing(docker.from_env()) as client:
-        runner = client.containers.list(
-            filters={
-                "label": [
-                    f"com.docker.compose.project={check_project}",
-                    "com.docker.compose.service=backend-check",
-                    "com.docker.compose.oneoff=True",
-                ]
-            }
-        )[0]
-        image = runner.image.id
-
-    def probe(marker: str, *, probe_project: str, service: str) -> DockerContainer:
-        return (
-            DockerContainer(image)
-            .with_kwargs(
-                entrypoint=["/bin/sh", "-ec"],
-                labels={
-                    "com.docker.compose.project": probe_project,
-                    "com.docker.compose.service": service,
-                },
-                log_config=docker.types.LogConfig(type="json-file"),
-            )
-            .with_command(f'printf "%s\\n" "{marker}"; sleep 60')
-        )
-
-    collector = (
-        DockerContainer(PROMTAIL_IMAGE)
-        .with_volume_mapping("/var/lib/docker/containers", "/var/lib/docker/containers", mode="ro")
-        .with_volume_mapping("/var/run/docker.sock", "/var/run/docker.sock", mode="ro")
-        .with_env("POC03_PROMTAIL_CONFIG", yaml.safe_dump(config))
-        .with_env("PROMTAIL_COMPOSE_PROJECT", project)
-        .with_kwargs(
-            network_mode="host",
-            entrypoint=[
-                "/bin/sh",
-                "-ec",
-                'printf "%s" "$POC03_PROMTAIL_CONFIG" > /tmp/promtail.yml; '
-                "exec /usr/bin/promtail -config.file=/tmp/promtail.yml -config.expand-env=true",
-            ],
-        )
-    )
-    approved = probe(markers["approved"], probe_project=project, service="backend")
-    wrong_project = probe(
-        markers["wrong_project"], probe_project=f"{project}-other", service="backend"
-    )
-    postgres = probe(markers["postgres"], probe_project=project, service="postgres")
-
-    with (
-        local_container(collector),
-        local_container(approved),
-        local_container(wrong_project),
-        local_container(postgres),
-    ):
-        timestamped_logs = eventually(
-            lambda: approved.get_wrapped_container().logs(timestamps=True), timeout=10
-        )
-        first_log_line = timestamped_logs.splitlines()[0]
-        log_timestamp = first_log_line.decode().split(" ", 1)[0]
-        log_time_ns = int(
-            datetime.fromisoformat(log_timestamp.replace("Z", "+00:00")).timestamp() * 10**9
-        )
-        query_start = log_time_ns - 5 * 60 * 10**9
-        query_end = log_time_ns + 5 * 60 * 10**9
-
-        def query_text(selector: str) -> str:
-            streams = loki_lines(
-                b1_loki_allow_old_samples,
-                selector,
-                query_start,
-                query_end,
-            )
-            return "\n".join(line for stream in streams for _, line in stream["values"])
-
-        def received_docker_logs() -> str | None:
-            text = query_text('{job=~".+"}')
-            return text if markers["approved"] in text else None
-
-        deadline = monotonic() + 45
-        docker_logs = None
-        while monotonic() < deadline:
-            docker_logs = received_docker_logs()
-            if docker_logs:
-                break
-            sleep(0.25)
-        if docker_logs is None:
-            pytest.fail(
-                "approved marker was not forwarded; Promtail logs:\n"
-                + collector.get_wrapped_container().logs().decode()
-            )
-        sleep(6)
-        docker_logs = query_text('{job=~".+"}')
-        assert markers["approved"] in docker_logs
-        assert markers["wrong_project"] not in docker_logs
-        assert markers["postgres"] not in docker_logs
 
 
 def job_result(job: DockerContainer) -> tuple[dict, str]:

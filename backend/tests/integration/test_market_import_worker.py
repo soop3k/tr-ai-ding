@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from asgiref.sync import sync_to_async
 from faststream.kafka import KafkaBroker
+from django.conf import settings
 from django.db import close_old_connections
 
 import pytest
@@ -119,8 +120,14 @@ async def wait_for(check):
 
 def configure_fake_provider(monkeypatch, fn):
     monkeypatch.setenv("CREWAI_DISABLE_VERSION_CHECK", "true")
-    monkeypatch.setenv("APCA_API_KEY_ID", "fixture-key")
-    monkeypatch.setenv("APCA_API_SECRET_KEY", "fixture-secret")
+    # Provider configuration is validated at Django startup. Changing the
+    # environment after startup does not configure the adapter registry.
+    monkeypatch.setattr(settings, "MARKET_DATA_ALPACA_API_KEY", "fixture-key")
+    monkeypatch.setattr(settings, "MARKET_DATA_ALPACA_API_SECRET", "fixture-secret")
+    monkeypatch.setattr(settings, "MARKET_DATA_ALPACA_FEED", "iex")
+    monkeypatch.setattr(
+        settings, "MARKET_DATA_PROVIDER_CONFIGURED", {"ALPACA": True, "TWELVE_DATA": False}
+    )
     monkeypatch.setattr(AlpacaStockHistoricalAdapter, "historical_bars", fn)
 
 
@@ -178,6 +185,16 @@ def test_real_faststream_path_recovers_publication_and_retries_provider_once(
             await broker.start()
             assert await publisher.publish_once() >= 1
             await wait_for(lambda: Job.objects.get(pk=job.pk).status == Job.Status.RETRYING)
+            retrying = await Job.objects.aget(pk=job.pk)
+            retry_command = await Outbox.objects.aget(pk=retrying.active_message_id)
+            assert retry_command.lease_until is not None
+            assert retry_command.lease_until > datetime.now(timezone.utc)
+            assert await publisher.publish_once() == 0
+            await wait_for(
+                lambda: Outbox.objects.filter(
+                    pk=retry_command.pk, lease_until__lte=datetime.now(timezone.utc)
+                ).exists()
+            )
             assert await publisher.publish_once() >= 1
             await wait_for(lambda: Job.objects.get(pk=job.pk).status == Job.Status.COMPLETED)
             # Publish the already-resolved command again through real Kafka.

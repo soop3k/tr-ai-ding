@@ -10,6 +10,7 @@ from collections.abc import Mapping, MutableMapping
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar, Literal
 
+from opentelemetry import trace
 from crewai.flow.flow import Flow, start
 from pydantic import BaseModel
 
@@ -141,41 +142,44 @@ async def execute_diagnostic(
         trace_id=safe_trace_id,
         correlation_id=safe_correlation_id,
     )
-    try:
-        if command == "DIAGNOSTIC_SIMULATED_TIMEOUT":
-            await asyncio.wait_for(asyncio.sleep(delay_seconds), timeout=timeout_seconds)
-            return await asyncio.to_thread(_kickoff, state)
-        return await asyncio.wait_for(asyncio.to_thread(_kickoff, state), timeout=timeout_seconds)
-    except asyncio.TimeoutError:
-        return FlowOutcome(
-            status="TIMED_OUT",
-            step=DiagnosticFlow.step_name,
-            trace_id=safe_trace_id,
-            correlation_id=safe_correlation_id,
-            error_code="FLOW_STEP_TIMEOUT",
-            evidence={
-                "step": DiagnosticFlow.step_name,
-                "status": "TIMED_OUT",
-                "error_code": "FLOW_STEP_TIMEOUT",
-                "trace_id": safe_trace_id,
-                "correlation_id": safe_correlation_id,
-            },
-        )
-    except Exception:
-        return FlowOutcome(
-            status="FAILED",
-            step=DiagnosticFlow.step_name,
-            trace_id=safe_trace_id,
-            correlation_id=safe_correlation_id,
-            error_code="FLOW_STEP_FAILED",
-            evidence={
-                "step": DiagnosticFlow.step_name,
-                "status": "FAILED",
-                "error_code": "FLOW_STEP_FAILED",
-                "trace_id": safe_trace_id,
-                "correlation_id": safe_correlation_id,
-            },
-        )
+    with trace.get_tracer("traiding.flow").start_as_current_span("diagnostic.flow"):
+        try:
+            if command == "DIAGNOSTIC_SIMULATED_TIMEOUT":
+                await asyncio.wait_for(asyncio.sleep(delay_seconds), timeout=timeout_seconds)
+                return await asyncio.to_thread(_kickoff, state)
+            return await asyncio.wait_for(
+                asyncio.to_thread(_kickoff, state), timeout=timeout_seconds
+            )
+        except asyncio.TimeoutError:
+            return FlowOutcome(
+                status="TIMED_OUT",
+                step=DiagnosticFlow.step_name,
+                trace_id=safe_trace_id,
+                correlation_id=safe_correlation_id,
+                error_code="FLOW_STEP_TIMEOUT",
+                evidence={
+                    "step": DiagnosticFlow.step_name,
+                    "status": "TIMED_OUT",
+                    "error_code": "FLOW_STEP_TIMEOUT",
+                    "trace_id": safe_trace_id,
+                    "correlation_id": safe_correlation_id,
+                },
+            )
+        except Exception:
+            return FlowOutcome(
+                status="FAILED",
+                step=DiagnosticFlow.step_name,
+                trace_id=safe_trace_id,
+                correlation_id=safe_correlation_id,
+                error_code="FLOW_STEP_FAILED",
+                evidence={
+                    "step": DiagnosticFlow.step_name,
+                    "status": "FAILED",
+                    "error_code": "FLOW_STEP_FAILED",
+                    "trace_id": safe_trace_id,
+                    "correlation_id": safe_correlation_id,
+                },
+            )
 
 
 run_diagnostic = execute_diagnostic

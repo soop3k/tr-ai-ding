@@ -1,13 +1,16 @@
-# MVP-1B Provider Routing and Import History
+# MVP-1B Market Capabilities, Provider Routing and Import History
 
 ## Why
-MVP-1A delivers a real Alpaca import but the application cannot yet use a second market-data source or reopen previously submitted imports after leaving the source page. MVP-1B adds the approved two-provider path and makes UI-16 useful as a durable job history/detail entry point.
+MVP-1B consolidates the approved market-data increment: make Alpaca the primary market-data source for US stocks and ETFs, allow optional Twelve Data where its verified capabilities fit, and route by request capability rather than assuming equivalent provider coverage. The user must be able to search and explicitly identify/register an instrument, inspect quote/fundamental data with honest provenance and source status, and reopen submitted imports from durable bounded job history. The archived MVP-1A OpenSpec change specifies Alpaca IEX; the separate historical `execution/mvp-1/progress.md` records Yahoo-based implementation and runtime evidence. Preserve both records as written; neither history should be relabeled as the other. Yahoo is superseded and is not an allowed provider under the approved 1B architecture.
 
 ## Scope
-- Add the optional Twelve Data adapter through the existing typed provider port, with explicit capability discovery, source testing, routing/fallback, provenance and sanitized errors.
-- Extend the market-data model/service path for quotes/fundamentals and session-aware gap/quality/upsert behavior only where provider capabilities are verified.
-- Add a durable `GET /api/v1/system/jobs` list contract with bounded filters/pagination and a UI-16 history list linking to existing job detail monitoring.
-- Verify both providers only in their actually configured/entitled ranges; no fabricated success when credentials or capability are unavailable.
+- Use the existing typed provider port and current provider/code boundaries. Alpaca Market Data API is primary for US stocks/ETFs; Twelve Data is optional/configurable. Add or complete adapters, capability discovery and source testing only as required for these approved sources; no brokerage, account or order operations.
+- Route and fall back per instrument identity (including exchange/MIC), data type, timeframe, historical coverage, freshness, feed, adjustment policy, quota, availability, cost and batch capability. Use explicit IEX-labelled Alpaca development data by default; SIP requires entitlement. Never silently mix feed, adjustment, currency, timezone or methodology; return a typed incompatibility/unavailability outcome or a separately identified series.
+- Add bounded provider search and require explicit instrument identity (symbol, venue/exchange, type and currency where applicable) before registration; do not build a full catalog.
+- Provide quotes and basic fundamentals (including market capitalization, sector and industry where available) with source, as-of/freshness and field-level availability/provenance. Unsupported or unavailable fields remain explicit/null; do not fabricate data.
+- Extend session-aware gap/quality/upsert behavior only where provider capabilities and calendar/session evidence are verified; preserve duplicate idempotency, open-candle handling, delayed/stale and missing-data quality.
+- Add durable `GET /api/v1/system/jobs` history with bounded filters/pagination and a UI-16 history list linking to existing job detail monitoring. Show provider/source status, selected route and fallback/provenance in the relevant source/import UI.
+- Verify Alpaca and any configured Twelve Data adapter only in their actually available/entitled ranges. Zero paid market-data subscription is the default target; expose licensing/capability limits and do not fabricate coverage or success. Twelve Data Basic is accepted for non-commercial/internal use subject to its documented limits.
 
 ## Out of scope
-Business scheduling/automatic import cycles (MVP-3), indicators (MVP-1C), AI analysis (MVP-1D), full monitoring metrics/DAG/DLQ/retention (MVP-1E), orders or brokerage APIs, and new public ports.
+Business scheduling/automatic import cycles (MVP-3), indicators (MVP-1C), AI analysis (MVP-1D), full monitoring metrics/DAG/DLQ/retention (MVP-1E), news/macro data, full instrument catalog, orders or brokerage APIs, paid data subscriptions by default, and new public ports. No Yahoo adapter, configuration, or fallback is in scope.

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import ast
 import importlib
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -48,3 +50,31 @@ def test_application_layer_does_not_import_presentation_or_worker_adapters() -> 
         name == "jobs.presentation" or name.startswith("jobs.presentation.") for name in modules
     )
     assert not any(name == "jobs.worker" or name.startswith("jobs.worker.") for name in modules)
+
+
+def test_lease_maintenance_command_import_does_not_load_worker_or_crewai() -> None:
+    probe = """
+import sys
+from importlib.abc import MetaPathFinder
+
+class ForbidWorkerRuntime(MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "jobs.worker" or fullname == "crewai" or fullname.startswith("crewai."):
+            raise AssertionError(f"Maintenance startup imported {fullname}")
+
+sys.meta_path.insert(0, ForbidWorkerRuntime())
+
+import django
+django.setup()
+from jobs.management.commands.reap_expired_leases import Command
+assert callable(Command.handle)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=BACKEND,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

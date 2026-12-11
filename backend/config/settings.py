@@ -5,7 +5,17 @@ from urllib.parse import urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
+from llm.configuration import RouterConfigurationError, load_config
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+# Price and provider destinations are controlled by our adapter, not by a
+# framework-side remote model catalog. Set before any CrewAI/LiteLLM import.
+os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
+try:
+    LLM_ROUTER_CONFIG = load_config()
+except RouterConfigurationError as exc:
+    raise ImproperlyConfigured("Invalid LLM routing configuration") from exc
+
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 TEST_MODE = os.getenv("DJANGO_TESTING", "false").lower() == "true"
 _development_secret = "foundation-development-key"
@@ -27,6 +37,8 @@ SECRET_KEY = _secret_key
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SAMESITE = "Lax"
+# Middleware rejections must use the same Problem Details contract as REST views.
+CSRF_FAILURE_VIEW = "jobs.presentation.csrf_failure"
 SESSION_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -49,6 +61,8 @@ INSTALLED_APPS = [
     "jobs",
     "market_data",
     "technical_analysis",
+    "llm.apps.LlmConfig",
+    "analysis.apps.AnalysisConfig",
 ]
 TEMPLATES: list[dict[str, object]] = []
 WSGI_APPLICATION = "config.wsgi.application"
@@ -92,6 +106,8 @@ MARKET_DATA_ALPACA_API_SECRET = os.getenv(
     "APCA_API_SECRET_KEY", os.getenv("ALPACA_API_SECRET", "")
 ).strip()
 MARKET_DATA_ALPACA_FEED = os.getenv("ALPACA_DATA_FEED", "iex").strip().lower()
+# This is the requested series only. SIP is not advertised or routed until a
+# recent successful SIP source test validates the account's data entitlement.
 if MARKET_DATA_ALPACA_FEED not in {"iex", "sip"}:
     raise ImproperlyConfigured("ALPACA_DATA_FEED must be one of: iex, sip")
 MARKET_DATA_TWELVE_DATA_API_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()

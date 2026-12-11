@@ -1,8 +1,11 @@
 import { type FormEvent, useRef, useState } from "react";
-import type { components } from "../../generated/marketApi";
+import type { components } from "../../generated/api";
 import { ApiError, mutate } from "../../shared/api";
-import { makeIdempotencyKey } from "../../shared/formatting";
+import { date, makeIdempotencyKey } from "../../shared/formatting";
 import { InstrumentPicker } from "./InstrumentPicker";
+import { MarketDetails } from "../source-data/MarketDetails";
+import { useSources } from "../source-data/useSources";
+import { StatusBadge } from "../../shared/StatusBadge";
 
 type ImportRequest = components["schemas"]["MarketImportRequest"];
 type Accepted = components["schemas"]["JobAccepted"];
@@ -31,19 +34,53 @@ function importError(error: unknown) {
   return "Nie udało się potwierdzić zlecenia. Spróbuj ponownie.";
 }
 
-export function MarketImportForm({
-  available,
-  feed = "iex",
-}: {
-  available: boolean;
-  feed?: NonNullable<ImportRequest["feed"]>;
-}) {
-  const [instrument, setInstrument] = useState<string | null>(null);
+export function MarketImportForm() {
+  const [instrument, setInstrument] = useState<
+    components["schemas"]["RegisteredInstrument"] | null
+  >(null);
+  const { sources, loading, error: sourceError, refresh } = useSources();
   const [interval, setInterval] = useState<ImportRequest["interval"]>("1D");
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const intent = useRef<{ key: string; fingerprint: string } | null>(null);
+
+  const source = sources?.find(({ id, primary }) =>
+    instrument ? id === instrument.provider_mapping.provider : primary,
+  );
+  const feed = source?.feed;
+  const twelveData = feed === "twelve_data";
+  const intervals = INTERVALS.filter(
+    (value) =>
+      (!twelveData || value === "1D") && source?.intervals?.includes(value),
+  );
+  const selectedInterval = intervals.includes(interval)
+    ? interval
+    : intervals[0];
+  const verifiedWindow =
+    source?.feed === "twelve_data" &&
+    instrument &&
+    source.status === "UP" &&
+    !source.stale &&
+    source.provider_symbol &&
+    source.provider_venue &&
+    source.provider_symbol === instrument.provider_mapping.provider_symbol &&
+    source.provider_venue === instrument.provider_mapping.venue &&
+    source.coverage_start &&
+    source.coverage_end &&
+    Date.parse(source.coverage_start) < Date.parse(source.coverage_end)
+      ? { from_date: source.coverage_start, to_date: source.coverage_end }
+      : null;
+  const available =
+    !!source?.configured &&
+    !loading &&
+    !sourceError &&
+    !!feed &&
+    !!selectedInterval &&
+    (!twelveData || !!verifiedWindow) &&
+    (!instrument ||
+      !source.instrument_types ||
+      source.instrument_types.includes(instrument.type));
 
   function resetResult() {
     setError(null);
@@ -52,13 +89,22 @@ export function MarketImportForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!available || submitting || jobId || !instrument) return;
+    if (
+      !available ||
+      submitting ||
+      jobId ||
+      !instrument ||
+      !feed ||
+      !selectedInterval
+    )
+      return;
 
     const request: ImportRequest = {
-      instrument_id: instrument,
-      interval,
+      instrument_id: instrument.id,
+      interval: selectedInterval,
       feed,
       adjustment: "raw",
+      ...(verifiedWindow ?? {}),
     };
     const fingerprint = JSON.stringify(request);
     if (intent.current?.fingerprint !== fingerprint)
@@ -89,28 +135,89 @@ export function MarketImportForm({
     >
       <h2 id="market-import-heading">Import historyczny</h2>
       <p className="muted">
-        Import wymaga zarejestrowanego instrumentu. Zakres: ostatnie 30 dni,
-        ceny bez korekt. Kanał SIP wymaga uprawnień u dostawcy.
+        Import wymaga zarejestrowanego instrumentu. Ceny bez korekt. Kanał SIP
+        wymaga uprawnień u dostawcy.
       </p>
-      {!available && (
+      {loading && <p role="status">Ładowanie statusu źródeł…</p>}
+      {sourceError && (
+        <p role="alert">
+          Nie można potwierdzić statusu źródeł.{" "}
+          <button type="button" className="secondary-action" onClick={refresh}>
+            Ponów odczyt źródeł
+          </button>
+        </p>
+      )}
+      {source && (
         <p className="muted">
-          Import wymaga potwierdzonej konfiguracji źródła.
+          {source.name}{" "}
+          <StatusBadge
+            status={source.configured ? source.status : "Brak kluczy"}
+          />
+          {(source.stale || sourceError) && " (nieaktualne)"}
+          {" · "}
+          <a className="text-link" href="/settings/sources">
+            Zobacz status i testy źródeł
+          </a>
+        </p>
+      )}
+      {source?.configured && !twelveData && (
+        <p className="muted">Domyślny zakres Alpaca: ostatnie 30 dni.</p>
+      )}
+      {twelveData && verifiedWindow && (
+        <p className="muted">
+          Zweryfikowany zakres Twelve Data:{" "}
+          <time dateTime={verifiedWindow.from_date}>
+            {date(verifiedWindow.from_date)}
+          </time>{" "}
+          –{" "}
+          <time dateTime={verifiedWindow.to_date}>
+            {date(verifiedWindow.to_date)}
+          </time>
+          .
+        </p>
+      )}
+      {twelveData && !verifiedWindow && (
+        <p className="muted">
+          Brak aktualnego, zweryfikowanego zakresu Twelve Data dla tego symbolu
+          i rynku.
+        </p>
+      )}
+      {!loading && !available && (
+        <p className="muted">
+          Import wymaga skonfigurowanego źródła z potwierdzonym zakresem.
         </p>
       )}
       <InstrumentPicker
-        available={available && !submitting}
-        onRegister={(id) => {
-          setInstrument(id);
+        available={!submitting}
+        forImport
+        searchProviders={sources?.filter((item) => item.configured)}
+        onRegister={(_, value) => {
+          setInstrument(value);
           resetResult();
         }}
       />
+      {instrument && (
+        <>
+          <p>
+            Instrument: {instrument.ticker} · {instrument.exchange} ·{" "}
+            {instrument.currency} · {instrument.type} · ID{" "}
+            <code>{instrument.id}</code>
+          </p>
+          <p className="muted">
+            Mapowanie źródła: {instrument.provider_mapping.provider} ·{" "}
+            {instrument.provider_mapping.provider_symbol} ·{" "}
+            {instrument.provider_mapping.venue}
+          </p>
+          <MarketDetails key={instrument.id} instrumentId={instrument.id} />
+        </>
+      )}
       <form onSubmit={(event) => void submit(event)} aria-busy={submitting}>
         <fieldset className="filter-row" disabled={!available || submitting}>
           <legend className="label">Parametry importu</legend>
           <label htmlFor="market-interval">Interwał</label>
           <select
             id="market-interval"
-            value={interval}
+            value={selectedInterval ?? ""}
             onChange={(event) => {
               const selected = INTERVALS.find(
                 (value) => value === event.target.value,
@@ -119,11 +226,11 @@ export function MarketImportForm({
               resetResult();
             }}
           >
-            {INTERVALS.map((value) => (
+            {intervals.map((value) => (
               <option key={value}>{value}</option>
             ))}
           </select>
-          <span>Kanał danych: {feed.toUpperCase()}</span>
+          <span>Kanał danych: {feed?.toUpperCase() ?? "—"}</span>
         </fieldset>
         <button
           type="submit"

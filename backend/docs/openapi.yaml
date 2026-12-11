@@ -94,8 +94,11 @@ paths:
   /api/v1/instruments/search:
     get:
       operationId: searchMarketInstruments
-      description: Search active U.S. equities by symbol prefix through the read-only Alpaca Assets API. Results use US_EQUITY unless an existing verified canonical mapping identifies a stock or ETF. Results do not imply feed entitlement.
+      description: Search verified local Alpaca mappings or bounded documented bootstrap identities, and optionally Twelve Data market-data discovery. Discovery metadata does not imply feed, quote, fundamentals or history entitlement.
       parameters:
+        - name: provider
+          in: query
+          schema: { type: string, enum: [ALPACA, TWELVE_DATA] }
         - name: q
           in: query
           required: true
@@ -111,7 +114,7 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
       responses:
         '200':
-          description: Matching Alpaca assets and the verified canonical type, when known.
+          description: Matching instrument identities with bounded venue and capability metadata.
           content:
             application/json:
               schema:
@@ -130,8 +133,9 @@ paths:
   /api/v1/instruments:
     post:
       operationId: registerMarketInstrument
-      description: Verify the active Alpaca symbol and venue and register the canonical mapping idempotently. Register an unmapped asset as US_EQUITY because Alpaca does not distinguish stocks from ETFs. STOCK and ETF require an existing verified canonical mapping.
+      description: Resolve a verified Alpaca mapping, verify a documented Alpaca bootstrap identity on the selected market-data feed, or register an explicit Twelve Data discovery identity idempotently. Currency is required for Twelve Data. Registration does not establish entitlement.
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true
@@ -147,6 +151,8 @@ paths:
         '400':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
@@ -203,6 +209,52 @@ paths:
                 $ref: '#/components/schemas/MarketImport'
         '404':
           $ref: '#/components/responses/Problem'
+  /api/v1/instruments/{instrument_id}/quote:
+    get:
+      operationId: getInstrumentQuote
+      description: Prefer a verified Alpaca mapping; otherwise select the available Twelve Data quote route before acquisition. Never substitute after a provider error.
+      parameters:
+        - name: instrument_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: provider
+          in: query
+          schema: { type: string, enum: [ALPACA, TWELVE_DATA] }
+      responses:
+        '200':
+          description: Quote with explicit source, as-of, freshness and field availability.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketQuote' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/instruments/{instrument_id}/fundamentals:
+    get:
+      operationId: getInstrumentFundamentals
+      description: Defaults to Twelve Data. A missing provider as-of timestamp is explicitly unknown.
+      parameters:
+        - name: instrument_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: provider
+          in: query
+          schema: { type: string, enum: [ALPACA, TWELVE_DATA] }
+      responses:
+        '200':
+          description: Basic fundamentals with per-field availability, source and as-of.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketFundamentals' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /api/v1/instruments/{instrument_id}/candles:
     get:
       operationId: listCandles
@@ -310,7 +362,7 @@ paths:
             $ref: '#/components/schemas/JobStatus'
         - name: type
           in: query
-          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS] }
+          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS, AI_ANALYSIS, FULL_ANALYSIS] }
         - name: instrument
           in: query
           description: Canonical instrument UUID.
@@ -397,12 +449,36 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}/cancel:
+    post:
+      operationId: cancelAnalysisJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '202':
+          description: Active AI or full analysis cancelled; repeat cancellation preserves this outcome.
+          headers:
+            Location: { description: Job status URL, schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /api/v1/analysis/configuration:
     get:
       operationId: getAnalysisConfiguration
       responses:
         '200':
-          description: Sanitized technical indicator configuration and per-run candle bound.
+          description: Technical defaults and candle bounds, plus sanitized AI configuration and budget readiness.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AnalysisConfiguration' }
@@ -434,6 +510,58 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /api/v1/analysis/ai-runs:
+    post:
+      operationId: createAIRun
+      summary: Run evidence-backed AI interpretation of an existing completed technical run.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AIRunRequest' }
+      responses:
+        '202':
+          description: Analysis job accepted; poll the returned job status URL.
+          headers:
+            Location: { description: Job status URL, schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/analysis/runs:
+    post:
+      operationId: createFullRun
+      summary: Acquire compatible missing data, compute indicators and run evidence-backed analysis.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FullRunRequest' }
+      responses:
+        '202':
+          description: Analysis job accepted; poll the returned job status URL.
+          headers:
+            Location: { description: Job status URL, schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /api/v1/analysis/runs/{run_id}:
     get:
       operationId: getAnalysisRun
@@ -444,10 +572,13 @@ paths:
           schema: { $ref: '#/components/schemas/Uuid' }
       responses:
         '200':
-          description: Technical analysis run and structured result values.
+          description: Technical or tagged AI/full run; AI report remains null unless completed.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AnalysisRun' }
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AnalysisRun'
+                  - $ref: '#/components/schemas/AIAnalysisRun'
         '404': { $ref: '#/components/responses/Problem' }
   /api/v1/analysis/runs/{run_id}/snapshot:
     get:
@@ -468,8 +599,57 @@ paths:
           description: Immutable snapshot metadata and bounded candle page.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AnalysisSnapshot' }
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AnalysisSnapshot'
+                  - $ref: '#/components/schemas/AIAnalysisSnapshot'
         '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/analysis/runs/{run_id}/usage:
+    get:
+      operationId: getAnalysisRunUsage
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Bounded newest-first model invocation metadata for this AI/full run only.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LLMUsagePage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/llm/budget:
+    get:
+      operationId: getLLMBudget
+      responses:
+        '200':
+          description: Global UTC daily and monthly accounting, in USD.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LLMBudget' }
+  /api/v1/llm/usage/{usage_id}:
+    get:
+      operationId: getLLMUsage
+      parameters:
+        - name: usage_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Scoped call metadata and separately retained sanitized payload, if available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LLMUsageDetail' }
         '404': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
@@ -520,11 +700,293 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    AIRole:
+      type: string
+      enum: [technical, fundamental, synthesis]
+    AIConfiguration:
+      type: object
+      additionalProperties: false
+      required: [status, agents, routing_version, full_history_days_max, models]
+      properties:
+        status: { type: string, enum: [READY, NOT_CONFIGURED, BUDGET_BLOCKED] }
+        agents:
+          type: array
+          items: { $ref: '#/components/schemas/AIRole' }
+        routing_version: { type: string }
+        full_history_days_max: { type: object, additionalProperties: { type: integer } }
+        models:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [alias, provider, model, temperature, max_output_tokens, override_allowed]
+            properties:
+              alias: { type: string }
+              provider: { type: string, enum: [openai, anthropic, gemini] }
+              model: { type: string }
+              temperature: { type: number, minimum: 0, maximum: 2 }
+              max_output_tokens: { type: integer, minimum: 1, maximum: 16384 }
+              override_allowed: { type: boolean }
+    AIModelOverride:
+      type: object
+      additionalProperties: false
+      properties:
+        route: { type: string, maxLength: 48 }
+        temperature: { type: number, minimum: 0, maximum: 2 }
+        max_output_tokens: { type: integer, minimum: 1, maximum: 16384 }
+    AIRunRequest:
+      type: object
+      additionalProperties: false
+      required: [instrument_id, technical_run_id]
+      properties:
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        technical_run_id: { $ref: '#/components/schemas/Uuid' }
+        agents:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          maxItems: 3
+          description: Optional. Synthesis requires both upstream roles.
+          items: { $ref: '#/components/schemas/AIRole' }
+        model_overrides:
+          type: object
+          description: Optional model overrides keyed by selected role. Only allowlisted route aliases are accepted.
+          additionalProperties: { $ref: '#/components/schemas/AIModelOverride' }
+    FullRunRequest:
+      type: object
+      additionalProperties: false
+      required: [instrument_id, interval]
+      properties:
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        history_days:
+          type: integer
+          minimum: 1
+          maximum: 1827
+          description: Use either history_days or an explicit range; choose an interval-specific bound from configuration.
+        from_date: { $ref: '#/components/schemas/Timestamp' }
+        to_date: { $ref: '#/components/schemas/Timestamp' }
+        indicators:
+          type: object
+          description: Optional. Send available indicator keys and scalar overrides, or omit to use configured defaults.
+          additionalProperties: { type: object, additionalProperties: { type: integer } }
+        agents:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          maxItems: 3
+          description: Optional. Synthesis requires both upstream roles.
+          items: { $ref: '#/components/schemas/AIRole' }
+        model_overrides:
+          type: object
+          description: Optional overrides keyed by selected role. Only allowlisted route aliases are accepted.
+          additionalProperties: { $ref: '#/components/schemas/AIModelOverride' }
+    AIFinding:
+      type: object
+      additionalProperties: false
+      required: [text, evidence_refs]
+      properties:
+        text: { type: string, maxLength: 1000 }
+        evidence_refs: { type: array, minItems: 1, maxItems: 12, items: { type: string } }
+    AIAgentReport:
+      type: object
+      additionalProperties: false
+      required: [schema_version, role, summary, trend, observations, strengths, weaknesses, risks, missing_data]
+      properties:
+        schema_version: { type: string, enum: ['1'] }
+        role: { $ref: '#/components/schemas/AIRole' }
+        summary: { type: string, maxLength: 1000 }
+        trend: { type: string, enum: [UP, DOWN, SIDEWAYS, UNKNOWN] }
+        observations: { type: array, items: { $ref: '#/components/schemas/AIFinding' } }
+        strengths: { type: array, items: { $ref: '#/components/schemas/AIFinding' } }
+        weaknesses: { type: array, items: { $ref: '#/components/schemas/AIFinding' } }
+        risks: { type: array, items: { $ref: '#/components/schemas/AIFinding' } }
+        missing_data: { type: array, items: { type: string } }
+    AIAnalysisReport:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required: [schema_version, scope, selected_roles, agent_results, evidence_refs, limitations]
+      properties:
+        schema_version: { type: string, enum: ['1'] }
+        scope: { type: string, enum: [FULL, EXPLICIT_SUBSET] }
+        selected_roles: { type: array, items: { $ref: '#/components/schemas/AIRole' } }
+        agent_results: { type: array, items: { $ref: '#/components/schemas/AIAgentReport' } }
+        evidence_refs: { type: array, items: { type: string } }
+        limitations: { type: array, items: { type: string } }
+    AIIndicatorEvidence:
+      type: object
+      additionalProperties: false
+      required: [ref, available, latest_value, key, version, status, unit, parameters]
+      properties:
+        ref: { type: string }
+        available: { type: boolean }
+        latest_value: { type: object, additionalProperties: true, nullable: true }
+        key: { type: string }
+        version: { type: string }
+        status: { type: string, enum: [available, insufficient_data] }
+        unit: { type: string }
+        parameters: { type: object, additionalProperties: { type: integer } }
+    AIAnalysisRun:
+      type: object
+      additionalProperties: false
+      required: [kind, id, job_id, instrument_id, snapshot_id, status, outcome, config, report, created_at, finished_at, usage_url, technical_indicators]
+      properties:
+        kind: { type: string, enum: [AI_ANALYSIS, FULL_ANALYSIS] }
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        snapshot_id: { $ref: '#/components/schemas/Uuid' }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        outcome: { type: string, nullable: true, enum: [COMPLETED, INSUFFICIENT_DATA, null] }
+        config:
+          type: object
+          additionalProperties: false
+          required: [selected_roles, routing_version, prompt_version, routes]
+          properties:
+            selected_roles: { type: array, items: { $ref: '#/components/schemas/AIRole' } }
+            routing_version: { type: string }
+            prompt_version: { type: string }
+            routes:
+              type: object
+              additionalProperties:
+                type: object
+                required: [primary, fallback, temperature, max_output_tokens]
+                properties:
+                  primary: { type: string }
+                  fallback: { type: array, items: { type: string } }
+                  temperature: { type: string }
+                  max_output_tokens: { type: integer }
+        report: { $ref: '#/components/schemas/AIAnalysisReport' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+        usage_url: { type: string, format: uri-reference }
+        technical_indicators: { type: array, items: { $ref: '#/components/schemas/AIIndicatorEvidence' } }
+    AIAnalysisSnapshot:
+      type: object
+      additionalProperties: false
+      required: [kind, id, job_id, instrument_id, content_hash, interval, requested_from, requested_to, coverage, technical_source, facts, indicators, candles, offset, limit, total]
+      properties:
+        kind: { type: string, enum: [AI_ANALYSIS, FULL_ANALYSIS] }
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        instrument_id: { $ref: '#/components/schemas/Uuid' }
+        content_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        interval: { $ref: '#/components/schemas/MarketInterval' }
+        requested_from: { $ref: '#/components/schemas/Timestamp' }
+        requested_to: { $ref: '#/components/schemas/Timestamp' }
+        coverage: { type: string, enum: [COMPLETE, PARTIAL, UNKNOWN] }
+        technical_source:
+          type: object
+          nullable: true
+          required: [run_id, snapshot_id, content_hash, provenance]
+          properties:
+            run_id: { $ref: '#/components/schemas/Uuid' }
+            snapshot_id: { $ref: '#/components/schemas/Uuid' }
+            content_hash: { type: string }
+            provenance: { type: object, additionalProperties: true }
+        facts:
+          type: array
+          items:
+            type: object
+            required: [ref, kind, field, availability, value, source, as_of]
+            properties:
+              ref: { type: string }
+              kind: { type: string, enum: [quote, fundamental] }
+              field: { type: string }
+              availability: { type: string, enum: [AVAILABLE, UNSUPPORTED, MISSING, NOT_APPLICABLE] }
+              value: { type: string, nullable: true }
+              source: { type: string, nullable: true }
+              provider_symbol: { type: string, nullable: true }
+              provider_venue: { type: string, nullable: true }
+              feed: { type: string, nullable: true }
+              currency: { type: string, nullable: true }
+              unit: { type: string, nullable: true }
+              methodology: { type: string, nullable: true }
+              as_of: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+              captured_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+              freshness: { type: string, enum: [FRESH, STALE, UNKNOWN] }
+              delayed: { type: boolean, nullable: true }
+        indicators: { type: array, items: { $ref: '#/components/schemas/AIIndicatorEvidence' } }
+        candles: { type: array, items: { type: object, additionalProperties: true } }
+        offset: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 500 }
+        total: { type: integer, minimum: 0 }
+    LLMBudgetPeriod:
+      type: object
+      additionalProperties: false
+      required: [starts_on, ends_on, limit_usd, spent_usd, reserved_usd, uncertain_usd, remaining_usd]
+      properties:
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date, description: Exclusive UTC period boundary. }
+        limit_usd: { type: string }
+        spent_usd: { type: string }
+        reserved_usd: { type: string }
+        uncertain_usd: { type: string }
+        remaining_usd: { type: string }
+    LLMBudget:
+      type: object
+      additionalProperties: false
+      required: [currency, daily, monthly]
+      properties:
+        currency: { type: string, enum: [USD] }
+        daily: { $ref: '#/components/schemas/LLMBudgetPeriod' }
+        monthly: { $ref: '#/components/schemas/LLMBudgetPeriod' }
+    LLMUsage:
+      type: object
+      required: [id, job_id, run_id, step_key, generation, attempt, route_index, provider, model, actual_model, trace_id, config_version, pricing_version, outcome, reserved_usd, cost_usd, prompt_tokens, completion_tokens, duration_ms, created_at, finished_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        run_id: { $ref: '#/components/schemas/Uuid' }
+        step_key: { type: string }
+        generation: { type: integer, minimum: 1 }
+        attempt: { type: integer, minimum: 1 }
+        route_index: { type: integer, minimum: 0 }
+        provider: { type: string }
+        model: { type: string }
+        actual_model: { type: string, nullable: true }
+        trace_id: { type: string, nullable: true, pattern: '^[a-f0-9]{32}$' }
+        config_version: { type: string }
+        pricing_version: { type: string }
+        outcome: { type: string, enum: [RESERVED, UNKNOWN, CHARGED, NON_CHARGE] }
+        reserved_usd: { type: string }
+        cost_usd: { type: string, nullable: true, description: Null until a known billable or no-charge outcome. }
+        prompt_tokens: { type: integer, minimum: 0, nullable: true }
+        completion_tokens: { type: integer, minimum: 0, nullable: true }
+        duration_ms: { type: integer, minimum: 0, nullable: true }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
+    LLMUsageDetail:
+      allOf:
+        - $ref: '#/components/schemas/LLMUsage'
+        - type: object
+          required: [payload_status, payload]
+          properties:
+            payload_status: { type: string, enum: [AVAILABLE, EXPIRED_OR_NOT_RETAINED] }
+            payload:
+              type: object
+              nullable: true
+              additionalProperties: false
+              required: [instructions, input, output, expires_at]
+              properties:
+                instructions: { type: string }
+                input: { type: string }
+                output: { type: string }
+                expires_at: { $ref: '#/components/schemas/Timestamp' }
+    LLMUsagePage:
+      type: object
+      additionalProperties: false
+      required: [results, next_offset]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/LLMUsage' } }
+        next_offset: { type: integer, minimum: 0, maximum: 10000, nullable: true }
     AnalysisConfiguration:
       type: object
       required: [config_version, indicators, defaults, max_input_candles]
       properties:
         config_version: { type: string }
+        ai: { $ref: '#/components/schemas/AIConfiguration' }
         max_input_candles:
           type: integer
           minimum: 1
@@ -634,25 +1096,25 @@ components:
       format: date-time
     JobStatus:
       type: string
-      enum: [PENDING, RUNNING, RETRYING, COMPLETED, FAILED, INTERRUPTED]
+      enum: [PENDING, RUNNING, RETRYING, COMPLETED, FAILED, INTERRUPTED, CANCELLED]
     MarketInterval:
       type: string
       enum: [5m, 15m, 1h, 1D]
     MarketFeed:
       type: string
-      enum: [iex, sip]
+      enum: [iex, sip, twelve_data]
     MarketImportRequest:
       type: object
       required: [instrument_id, interval]
       properties:
         instrument_id: { $ref: '#/components/schemas/Uuid' }
         interval: { $ref: '#/components/schemas/MarketInterval' }
-        feed: { type: string, enum: [iex, sip], default: iex }
+        feed: { type: string, enum: [iex, sip, twelve_data], default: iex }
         adjustment: { type: string, enum: [raw, split, dividend, all], default: raw }
         from_date:
           type: string
           format: date-time
-          description: Use with to_date, at most 366 days apart. Omit both for the last 30 days.
+          description: Use with to_date, at most 366 days apart. Omit both for the last 30 days on Alpaca or the verified probe window on Twelve Data.
         to_date:
           type: string
           format: date-time
@@ -698,6 +1160,21 @@ components:
         stale: { type: boolean, nullable: true }
         fetched_at: { type: string, format: date-time, nullable: true }
         entitlement: { type: string, nullable: true }
+        methodology: { type: string, enum: [ALPACA_STOCK_BARS_V1, TWELVE_RAW_DAILY_EXCHANGE_DATE_V1, null], nullable: true }
+        freshness: { type: string, enum: [UNKNOWN, NOT_FETCHED] }
+        provider_venue: { type: string }
+        currency: { type: string }
+        timezone: { type: string }
+        session_coverage: { type: string, enum: [verified, unknown] }
+        fallback_decisions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [provider, error_code]
+            properties:
+              provider: { type: string, enum: [ALPACA, TWELVE_DATA] }
+              error_code: { type: string }
     Candle:
       type: object
       required: [id, instrument_id, interval, open_time, close_time, open, high, low, close, volume, currency, price_basis, provider, provider_symbol, feed, adjustment, delayed, stale, fetched_at, is_closed, quality_flags]
@@ -729,6 +1206,57 @@ components:
     MarketDecimal:
       type: string
       pattern: '^-?[0-9]+([.][0-9]+)?$'
+    NullableMarketDecimal:
+      type: string
+      pattern: '^-?[0-9]+([.][0-9]+)?$'
+      nullable: true
+    MarketQuote:
+      type: object
+      required: [symbol, price, currency, as_of, source, provider_symbol, exchange, provider_venue, feed, price_basis, bid, ask, delayed, freshness, field_availability]
+      additionalProperties: false
+      properties:
+        symbol: { type: string }
+        price: { $ref: '#/components/schemas/NullableMarketDecimal' }
+        currency: { type: string }
+        as_of: { type: string, format: date-time, nullable: true }
+        source: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        provider_symbol: { type: string }
+        exchange: { type: string }
+        provider_venue: { type: string }
+        feed: { type: string, enum: [iex, sip, twelve_data] }
+        price_basis: { type: string, enum: [BID_ASK_MIDPOINT, PROVIDER_QUOTE] }
+        bid: { $ref: '#/components/schemas/NullableMarketDecimal' }
+        ask: { $ref: '#/components/schemas/NullableMarketDecimal' }
+        delayed: { type: boolean, nullable: true }
+        freshness: { type: string, enum: [FRESH, STALE, UNKNOWN] }
+        field_availability: { type: object, additionalProperties: { type: string, enum: [AVAILABLE, MISSING] } }
+    MarketFundamentals:
+      type: object
+      required: [symbol, as_of, source, provider_symbol, provider_venue, feed, currency, values, units, freshness, field_availability]
+      additionalProperties: false
+      properties:
+        symbol: { type: string }
+        as_of: { type: string, format: date-time, nullable: true }
+        source: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        provider_symbol: { type: string }
+        provider_venue: { type: string }
+        feed: { type: string, enum: [twelve_data] }
+        exchange: { type: string }
+        methodology: { type: string, enum: [PROVIDER_REPORTED_FUNDAMENTALS] }
+        currency: { type: string }
+        values: { type: object, additionalProperties: true }
+        units: { type: object, additionalProperties: { type: string } }
+        freshness: { type: string, enum: [FRESH, STALE, UNKNOWN] }
+        field_availability: { type: object, additionalProperties: { type: string, enum: [AVAILABLE, MISSING, UNSUPPORTED] } }
+        field_provenance:
+          type: object
+          additionalProperties:
+            type: object
+            required: [source, endpoint, as_of]
+            properties:
+              source: { type: string, enum: [TWELVE_DATA] }
+              endpoint: { type: string, enum: [STATISTICS, PROFILE, null], nullable: true }
+              as_of: { type: string, format: date-time, nullable: true }
     CandlePage:
       type: object
       required: [instrument, interval, candles, next_cursor]
@@ -802,14 +1330,21 @@ components:
       additionalProperties: false
       required: [provider, market, feed, provider_symbol, interval, adjustment, checked_at, latency_ms]
       properties:
-        provider: { type: string, enum: [ALPACA] }
+        provider: { type: string, enum: [ALPACA, TWELVE_DATA] }
         market: { type: string, enum: [US] }
-        feed: { type: string, enum: [iex, sip] }
+        feed: { type: string, enum: [iex, sip, twelve_data] }
         provider_symbol: { type: string }
-        interval: { type: string, enum: [1D] }
+        interval: { type: string, nullable: true }
         adjustment: { type: string, enum: [raw] }
         checked_at: { type: string, format: date-time }
         latency_ms: { type: integer, minimum: 0 }
+        latest_quote_entitlement_verified: { type: boolean }
+        provider_venue: { type: string }
+        coverage_start: { $ref: '#/components/schemas/Timestamp' }
+        coverage_end: { $ref: '#/components/schemas/Timestamp' }
+        observed_daily_opens:
+          type: array
+          items: { $ref: '#/components/schemas/Timestamp' }
     TechnicalAnalysisJobResult:
       type: object
       additionalProperties: false
@@ -826,7 +1361,10 @@ components:
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
-        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS] }
+        job_type: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS, AI_ANALYSIS, FULL_ANALYSIS] }
+        analysis_run_id:
+          description: Frozen AI or full-analysis run ID, when available even if no successful report exists.
+          allOf: [{ $ref: '#/components/schemas/Uuid' }]
         import_id:
           description: Import run ID returned by the MARKET_IMPORT job detail endpoint.
           allOf: [{ $ref: '#/components/schemas/Uuid' }]
@@ -864,7 +1402,7 @@ components:
         attempt_in_generation: { type: integer, minimum: 1 }
         message_id: { $ref: '#/components/schemas/Uuid' }
         trigger: { type: string, enum: [INITIAL, AUTO_RETRY, MANUAL_RETRY] }
-        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, CANCELLED] }
         worker_id: { type: string }
         started_at: { $ref: '#/components/schemas/Timestamp' }
         finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
@@ -885,7 +1423,7 @@ components:
         job_id: { $ref: '#/components/schemas/Uuid' }
         step_id: { type: string }
         step_type: { type: string }
-        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, CANCELLED] }
         attempt_number: { type: integer, minimum: 1 }
         started_at: { $ref: '#/components/schemas/Timestamp' }
         finished_at: { allOf: [{ $ref: '#/components/schemas/Timestamp' }], nullable: true }
@@ -935,21 +1473,22 @@ components:
       properties:
         symbol: { type: string }
         exchange: { type: string }
-        currency: { type: string, enum: [USD] }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
         type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         name: { type: string }
-        provider: { type: string, enum: [ALPACA] }
-        capability: { type: string, enum: [HISTORICAL_BARS] }
-        asset_class: { type: string, enum: [us_equity] }
-        status: { type: string, enum: [active] }
+        provider: { type: string, enum: [ALPACA, TWELVE_DATA] }
+        capability: { type: string, enum: [HISTORICAL_BARS, DISCOVERY_ONLY] }
+        asset_class: { type: string, enum: [us_equity, equity] }
+        status: { type: string, enum: [active, discovered] }
     RegisterInstrumentRequest:
       type: object
       additionalProperties: false
       required: [provider, provider_symbol, exchange, type]
       properties:
-        provider: { type: string, enum: [ALPACA] }
+        provider: { type: string, enum: [ALPACA, TWELVE_DATA] }
         provider_symbol: { type: string, minLength: 1, maxLength: 32 }
         exchange: { type: string, minLength: 2, maxLength: 8 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', description: Required for Twelve Data. }
         type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
     RegisteredInstrument:
       type: object
@@ -959,7 +1498,7 @@ components:
         id: { $ref: '#/components/schemas/Uuid' }
         ticker: { type: string }
         exchange: { type: string }
-        currency: { type: string, enum: [USD] }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
         type: { type: string, enum: [STOCK, ETF, US_EQUITY] }
         name: { type: string }
         timezone: { type: string }
@@ -968,7 +1507,7 @@ components:
           additionalProperties: false
           required: [provider, provider_symbol, venue]
           properties:
-            provider: { type: string, enum: [ALPACA] }
+            provider: { type: string, enum: [ALPACA, TWELVE_DATA] }
             provider_symbol: { type: string }
             venue: { type: string }
     Source:
@@ -985,7 +1524,7 @@ components:
         tested: { type: boolean }
         test_status: { type: string, enum: [NOT_CONFIGURED] }
         market: { type: string, enum: [US] }
-        feed: { type: string, enum: [iex, sip] }
+        feed: { type: string, enum: [iex, sip, twelve_data] }
         instrument_types:
           type: array
           items: { type: string, enum: [STOCK, ETF, US_EQUITY] }
@@ -999,6 +1538,14 @@ components:
         stale: { type: boolean }
         latency_ms: { type: integer, minimum: 0, nullable: true }
         error_code: { type: string, nullable: true }
+        capability_status: { type: string, enum: [NOT_CONFIGURED, LIMITED, CONFIGURED_UNVERIFIED, PROBED] }
+        provider_symbol: { type: string }
+        provider_venue: { type: string }
+        freshness: { type: string, enum: [REALTIME, DELAYED, HISTORICAL, UNKNOWN, null], nullable: true }
+        coverage_start: { type: string, format: date-time, nullable: true }
+        coverage_end: { type: string, format: date-time, nullable: true }
+        quota_remaining: { type: integer, minimum: 0, nullable: true }
+        quota_reset_at: { type: string, format: date-time, nullable: true }
     SourceList:
       type: object
       required: [primary, sources]

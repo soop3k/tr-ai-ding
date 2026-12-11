@@ -2,7 +2,12 @@ import type { components } from "../generated/api";
 
 export type JobStatus = components["schemas"]["JobStatus"];
 
-export const TERMINAL: JobStatus[] = ["COMPLETED", "FAILED", "INTERRUPTED"];
+export const TERMINAL: JobStatus[] = [
+  "COMPLETED",
+  "FAILED",
+  "INTERRUPTED",
+  "CANCELLED",
+];
 
 export function makeIdempotencyKey() {
   const c = globalThis.crypto;

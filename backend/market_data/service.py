@@ -9,22 +9,41 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from math import ceil
 from typing import Iterable, TypedDict, Unpack
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import Candle as CandleModel
-from .models import ImportRun, Instrument as InstrumentModel
+from .models import ImportRun, Instrument as InstrumentModel, SourceStatus
 from .provider_port import (
     CapabilityError,
     DataRequest,
+    Feed,
     MarketDataProvider,
     ProviderCapability,
     ProviderErrorCode,
     ProviderResult,
     validate_capability,
 )
+
+
+def observed_quota_backoff(provider: str, feed: Feed) -> int | None:
+    """Hold only a provider-declared, unexpired zero-quota observation."""
+    now = timezone.now()
+    reset = (
+        SourceStatus.objects.filter(
+            provider=provider,
+            feed=feed.value,
+            market="US",
+            quota_remaining=0,
+            quota_reset_at__gt=now,
+        )
+        .values_list("quota_reset_at", flat=True)
+        .first()
+    )
+    return ceil((reset - now).total_seconds()) if reset else None
 
 
 class RouteSelectionError(CapabilityError):
@@ -99,6 +118,8 @@ class MarketDataService:
         instrument: InstrumentModel,
         interval: str,
         result: ProviderResult,
+        *,
+        preserve_closed: bool = False,
     ) -> UpsertSummary:
         """Upsert a normalized provider page without duplicate effects.
 
@@ -149,6 +170,10 @@ class MarketDataService:
             if created:
                 inserted += 1
             else:
+                if preserve_closed and candle.is_closed:
+                    # A previously persisted closed bar is already verified
+                    # coverage for this exact feed/adjustment identity.
+                    continue
                 for field, value in defaults.items():
                     setattr(candle, field, value)
                 candle.save(

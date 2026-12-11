@@ -3,17 +3,20 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import connection, transaction
 from django.utils import timezone
 
-from .models import Job, MarketImportRequestKey, Outbox, RetryRequest
+from .models import Inbox, Job, JobAttempt, JobStep, MarketImportRequestKey, Outbox, RetryRequest
+from .consumer_identity import CONSUMER_NAME
 from telemetry.propagation import outbox_headers
 
 
 MAX_ATTEMPTS = 3
+AI_ANALYSIS_TYPES = frozenset({"AI_ANALYSIS", "FULL_ANALYSIS"})
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,8 @@ JOB_REGISTRY: dict[str, JobTypePolicy] = {
     "TECHNICAL_ANALYSIS": JobTypePolicy(
         "TECHNICAL_ANALYSIS", timeout_seconds=120, lease_seconds=140
     ),
+    "AI_ANALYSIS": JobTypePolicy("AI_ANALYSIS", timeout_seconds=240, lease_seconds=255),
+    "FULL_ANALYSIS": JobTypePolicy("FULL_ANALYSIS", timeout_seconds=300, lease_seconds=315),
 }
 
 
@@ -146,12 +151,15 @@ def enqueue_job_command(
     attempt: int,
     causation_id: uuid.UUID | None = None,
     headers: dict[str, str] | None = None,
+    not_before: datetime | None = None,
 ) -> None:
     message_type = {
         "MARKET_IMPORT": "ImportMarketData",
         "SOURCE_TEST": "TestMarketDataSource",
         "SYSTEM_DIAGNOSTIC": "RunSystemDiagnostic",
         "TECHNICAL_ANALYSIS": "RunTechnicalAnalysis",
+        "AI_ANALYSIS": "RunAIAnalysis",
+        "FULL_ANALYSIS": "RunFullAnalysis",
     }[job.job_type]
     is_diagnostic = job.job_type == "SYSTEM_DIAGNOSTIC"
     command_input = (
@@ -173,7 +181,11 @@ def enqueue_job_command(
             "timestamp": timezone.now().isoformat(),
             "source": "system"
             if is_diagnostic
-            else ("analysis" if job.job_type == "TECHNICAL_ANALYSIS" else "market-data"),
+            else (
+                "analysis"
+                if job.job_type in AI_ANALYSIS_TYPES | {"TECHNICAL_ANALYSIS"}
+                else "market-data"
+            ),
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,
@@ -182,13 +194,121 @@ def enqueue_job_command(
             },
         },
         headers=headers if headers is not None else outbox_headers(str(job.correlation_id)),
+        # The existing publication gate observes lease_until even when the
+        # row has not yet been claimed, so no worker sleep/new scheduler is needed.
+        lease_until=not_before,
     )
+
+
+def _lock_analysis_intent(job_type: str, digest: str) -> None:
+    _lock_create_key(uuid.uuid5(uuid.NAMESPACE_URL, f"urn:traiding:{job_type}:{digest}"))
+
+
+@transaction.atomic
+def accept_ai_or_full_job(
+    *,
+    job_type: str,
+    payload: dict[str, object],
+    idempotency_key: uuid.UUID,
+    freeze_config: Callable[[], dict[str, object]],
+) -> AcceptedJob:
+    if job_type not in AI_ANALYSIS_TYPES:
+        raise ValueError("unsupported analysis job type")
+    _lock_create_key(idempotency_key)
+    identity = dict(payload)
+    if payload.get("history_days") is not None:
+        full_request = payload.get("full_request")
+        if isinstance(full_request, dict):
+            identity["full_request"] = {
+                name: value for name, value in full_request.items() if name not in {"start", "end"}
+            }
+    digest = market_import_request_hash(identity)
+    previous = _job_for_create_key(idempotency_key)
+    if previous is not None:
+        if previous.job_type != job_type or previous.request_hash != digest:
+            raise ValueError("idempotency-conflict")
+        return AcceptedJob(previous, replay=True)
+
+    _lock_analysis_intent(job_type, digest)
+    config = freeze_config()
+    active = Job.objects.filter(
+        job_type=job_type,
+        request_hash=digest,
+        status__in=ACTIVE_JOB_STATES,
+        config_snapshot__analysis=config,
+    ).first()
+    if active is not None:
+        MarketImportRequestKey.objects.create(key=idempotency_key, job=active)
+        return AcceptedJob(active, replay=True)
+
+    job = Job.objects.create(
+        job_type=job_type,
+        payload=payload,
+        active_message_id=uuid.uuid4(),
+        request_idempotency_key=idempotency_key,
+        request_hash=digest,
+        config_snapshot={"max_attempts": policy_for(job_type).max_attempts, "analysis": config},
+    )
+    enqueue_job_command(job, attempt=1)
+    return AcceptedJob(job, replay=False)
+
+
+@transaction.atomic
+def cancel_analysis_job(job_id: uuid.UUID) -> Job:
+    # Serialize with manual retry (intent lock before job lock). No outbox
+    # lock is needed: claim checks the current job and Inbox under the job lock.
+    previous = Job.objects.filter(pk=job_id).values("job_type", "request_hash").first()
+    if previous is None:
+        raise LookupError("job-not-found")
+    if previous["job_type"] not in AI_ANALYSIS_TYPES:
+        raise ValueError("job-not-cancellable")
+    _lock_analysis_intent(previous["job_type"], previous["request_hash"])
+    job = Job.objects.select_for_update().get(pk=job_id)
+    if job.status == Job.Status.CANCELLED:
+        return job
+    if job.status not in ACTIVE_JOB_STATES:
+        raise ValueError("job-not-cancellable")
+    now = timezone.now()
+    if job.active_execution_id is not None:
+        JobAttempt.objects.filter(
+            pk=job.active_execution_id, status=JobAttempt.Status.RUNNING
+        ).update(status=JobAttempt.Status.CANCELLED, finished_at=now, heartbeat_at=now)
+        JobStep.objects.filter(
+            execution_id=job.active_execution_id, status=JobStep.Status.RUNNING
+        ).update(status=JobStep.Status.CANCELLED, finished_at=now, heartbeat_at=now)
+    Inbox.objects.get_or_create(
+        message_id=job.active_message_id,
+        consumer_name=CONSUMER_NAME,
+        defaults={"outcome": Inbox.Outcome.IGNORED},
+    )
+    job.status = Job.Status.CANCELLED
+    job.current_step = None
+    job.active_execution_id = None
+    job.heartbeat_at = None
+    job.lease_until = None
+    job.finished_at = now
+    job.error_code = None
+    job.error_message = None
+    job.save(
+        update_fields=(
+            "status",
+            "current_step",
+            "active_execution_id",
+            "heartbeat_at",
+            "lease_until",
+            "finished_at",
+            "error_code",
+            "error_message",
+            "updated_at",
+        )
+    )
+    return job
 
 
 @transaction.atomic
 def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UUID) -> AcceptedJob:
     """Accept a validated import command without performing provider I/O."""
-    from market_data.import_job import verified_alpaca_symbol
+    from market_data.import_job import verified_import_mapping, verified_twelve_default_window
     from market_data.models import ImportRun, Instrument
 
     _lock_create_key(idempotency_key)
@@ -221,12 +341,25 @@ def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UU
         if "from" in payload
         else end - timedelta(days=30)
     )
-    provider_symbol = verified_alpaca_symbol(instrument.pk, instrument.exchange)
+    provider = "TWELVE_DATA" if payload["feed"] == "twelve_data" else "ALPACA"
+    mapping = verified_import_mapping(instrument, provider)
+    provider_symbol = mapping.provider_symbol if mapping else None
+    provider_venue = mapping.venue if mapping else None
+    if (
+        provider == "TWELVE_DATA"
+        and provider_venue
+        and "from" not in payload
+        and "to" not in payload
+    ):
+        window = verified_twelve_default_window(instrument, provider_venue)
+        if window is not None:
+            start, end = window
     snapshot = {
         **payload,
         "from": start.isoformat(),
         "to": end.isoformat(),
         "provider_symbol": provider_symbol,
+        "provider_venue": provider_venue,
     }
     job = Job.objects.create(
         job_type="MARKET_IMPORT",
@@ -245,14 +378,15 @@ def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UU
         job=job,
         instrument=instrument,
         interval=str(payload["interval"]),
-        provider="ALPACA",
+        provider=provider,
         provider_symbol=provider_symbol,
         feed=str(payload["feed"]),
         adjustment=str(payload["adjustment"]),
         requested_from=start,
         requested_to=end,
         selected_route={
-            "provider": "ALPACA",
+            "provider": provider,
+            "provider_venue": provider_venue,
             "feed": payload["feed"],
             "adjustment": payload["adjustment"],
         },
@@ -351,6 +485,13 @@ def retry_job(*, job_id: uuid.UUID, idempotency_key: uuid.UUID) -> AcceptedJob:
     )
     if source_digest is not None:
         _lock_source_test_intent(source_digest)
+    ai_intent = (
+        Job.objects.filter(pk=job_id, job_type__in=AI_ANALYSIS_TYPES)
+        .values("job_type", "request_hash", "config_snapshot")
+        .first()
+    )
+    if ai_intent is not None:
+        _lock_analysis_intent(ai_intent["job_type"], ai_intent["request_hash"])
     job = Job.objects.select_for_update().filter(pk=job_id).first()
     if job is None:
         raise LookupError("job-not-found")
@@ -372,6 +513,17 @@ def retry_job(*, job_id: uuid.UUID, idempotency_key: uuid.UUID) -> AcceptedJob:
         ImportRun.objects.filter(pk=market_run.pk).update(
             status=ImportRun.Status.PENDING, finished_at=None, started_at=None, issues=[]
         )
+
+    if (
+        ai_intent is not None
+        and Job.objects.filter(
+            job_type=job.job_type,
+            request_hash=job.request_hash,
+            status__in=ACTIVE_JOB_STATES,
+            config_snapshot__analysis=job.config_snapshot["analysis"],
+        ).exists()
+    ):
+        raise ValueError("job-not-retryable")
 
     prior_message_id = job.active_message_id
     job.generation += 1

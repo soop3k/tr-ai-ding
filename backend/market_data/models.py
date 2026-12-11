@@ -45,6 +45,31 @@ class Instrument(models.Model):
         super().save(*args, **kwargs)
 
 
+class InstrumentMutation(models.Model):
+    """Idempotency record for explicit instrument registration requests."""
+
+    key = models.UUIDField(primary_key=True)
+    request_hash = models.CharField(max_length=64)
+    response = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    instrument = models.ForeignKey(Instrument, on_delete=models.CASCADE, related_name="mutations")
+
+    class Meta:
+        db_table = "market_data_instrument_mutation"
+
+
+class JobIdempotencyKey(models.Model):
+    """Idempotency key history retained for accepted market-data jobs."""
+
+    key = models.UUIDField(primary_key=True)
+    request_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    job = models.ForeignKey("jobs.Job", on_delete=models.CASCADE, related_name="idempotency_keys")
+
+    class Meta:
+        db_table = "market_data_job_idempotency"
+
+
 class ProviderMapping(models.Model):
     class VerificationStatus(models.TextChoices):
         UNVERIFIED = "UNVERIFIED", "Unverified"

@@ -860,3 +860,41 @@ footer {
     animation-iteration-count: 1 !important;
   }
 }
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.source-card,
+.detail-card,
+.market-details {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #263b5a;
+  border-radius: 6px;
+  background: #0f1b2e;
+}
+.market-details,
+.detail-card {
+  margin-top: 16px;
+}
+.source-card .text-link {
+  display: block;
+  margin-top: 10px;
+}
+.filter-row input:not([type="radio"]) {
+  width: min(100%, 18rem);
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #3a5275;
+  border-radius: 5px;
+  background: #14243b;
+  color: #d6e2f1;
+}
+.field-provenance {
+  display: block;
+  margin-top: 3px;
+  color: #9db0c9;
+}

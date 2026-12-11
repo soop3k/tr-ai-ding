@@ -16,7 +16,8 @@ from .provider_port import (
 from .providers.twelve_data import PROVIDER
 
 PROBE_SYMBOL = "AAPL"
-PROBE_MIC = "XNAS"
+PROBE_MIC = "XNGS"
+PROBE_CANONICAL_MIC = "XNAS"
 PROBE_TIMEZONE = "America/New_York"
 MAX_AGE = timedelta(hours=24)
 
@@ -30,8 +31,25 @@ def _timestamp(value: object) -> datetime:
     return parsed
 
 
-def load_twelve_capability(instrument: Instrument) -> tuple[ProviderCapability, ...]:
-    if not settings.MARKET_DATA_PROVIDER_CONFIGURED[PROVIDER]:
+def canonical_twelve_exchange(
+    symbol: str, venue: str, currency: str, instrument_type: str, timezone_name: str
+) -> str:
+    """Only this evidence-backed provider segment maps to the Nasdaq operating MIC."""
+    if (symbol, venue, currency, instrument_type, timezone_name) == (
+        PROBE_SYMBOL,
+        PROBE_MIC,
+        "USD",
+        InstrumentType.STOCK.value,
+        PROBE_TIMEZONE,
+    ):
+        return PROBE_CANONICAL_MIC
+    return venue
+
+
+def load_twelve_capability(
+    instrument: Instrument, provider_venue: str | None = None
+) -> tuple[ProviderCapability, ...]:
+    if not settings.MARKET_DATA_PROVIDER_CONFIGURED.get(PROVIDER):
         return ()
     evidence = (
         SourceStatus.objects.filter(
@@ -44,14 +62,15 @@ def load_twelve_capability(instrument: Instrument) -> tuple[ProviderCapability, 
         .values_list("capabilities", flat=True)
         .first()
     )
-    if not isinstance(evidence, dict) or not evidence:
+    if not isinstance(evidence, dict) or evidence.get("provider_venue") != PROBE_MIC:
         return ()
-    if (instrument.ticker, instrument.exchange, instrument.currency, instrument.timezone) != (
-        PROBE_SYMBOL,
-        PROBE_MIC,
-        "USD",
-        PROBE_TIMEZONE,
-    ) or instrument.instrument_type not in {InstrumentType.STOCK, InstrumentType.US_EQUITY}:
+    venue = provider_venue or instrument.exchange
+    if (
+        (instrument.ticker, venue, instrument.currency, instrument.timezone)
+        != (PROBE_SYMBOL, PROBE_MIC, "USD", PROBE_TIMEZONE)
+        or instrument.exchange not in {PROBE_CANONICAL_MIC, PROBE_MIC}
+        or instrument.instrument_type is not InstrumentType.STOCK
+    ):
         return ()
     try:
         start = _timestamp(evidence.get("coverage_start"))
@@ -75,7 +94,7 @@ def load_twelve_capability(instrument: Instrument) -> tuple[ProviderCapability, 
             adjustments=(Adjustment.RAW,),
             coverage_start=start,
             coverage_end=end,
-            session_opens=session_opens,
+            methodology="TWELVE_RAW_DAILY_EXCHANGE_DATE_V1",
             entitlement="VERIFIED_PROBE_WINDOW",
         ),
     )

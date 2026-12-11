@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { components } from "../../generated/marketApi";
 import { ApiError, json, mutate } from "../../shared/api";
 import { makeIdempotencyKey } from "../../shared/formatting";
-import { MarketImportForm } from "./MarketImportForm";
 
 type Source = components["schemas"]["Source"];
 type SourceList = components["schemas"]["SourceList"];
@@ -211,11 +210,21 @@ export function MarketSources() {
               <dd>Akcje i ETF z USA</dd>
               <dt>Konfiguracja</dt>
               <dd>
-                {alpaca.configured ? "Skonfigurowano" : "Brak konfiguracji"}
+                {alpaca.configured ? (
+                  "Skonfigurowano"
+                ) : (
+                  <>
+                    Brak konfiguracji <span>Brak kluczy</span>
+                  </>
+                )}
               </dd>
               <dt>Dostępność połączenia</dt>
               <dd>
-                {SOURCE_STATUS[alpaca.status]}
+                {
+                  SOURCE_STATUS[
+                    alpaca.configured ? alpaca.status : "NOT_CONFIGURED"
+                  ]
+                }
                 {(alpaca.stale || readError) && " (nieaktualne)"}
               </dd>
               <dt>Sprawdzono</dt>
@@ -271,10 +280,6 @@ export function MarketSources() {
           <p className="empty-state">Brak źródła Alpaca w odpowiedzi API.</p>
         )}
       </section>
-      <MarketImportForm
-        available={!!alpaca?.configured && !loading && !readError}
-        feed={alpaca?.feed}
-      />
     </>
   );
 }

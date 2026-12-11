@@ -1,0 +1,13 @@
+# Disposable Playwright route. The worker replaces the provider transport.
+version: e2e-guarded
+daily_usd: 0.25
+monthly_usd: 0.25
+default_route: browser-model
+routes:
+  browser-model:
+    provider: openai
+    model: browser-fixture
+    pricing_version: fixture-v1
+    input_usd_per_million: 1
+    output_usd_per_million: 1
+    max_prompt_tokens: 32768

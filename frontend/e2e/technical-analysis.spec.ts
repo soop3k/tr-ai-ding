@@ -22,20 +22,31 @@ async function chooseInstrumentAndSma(
   historyDays: number,
 ) {
   await page.goto("/agents");
+  const analysis = page.getByRole("region", {
+    name: "Nowa analiza techniczna",
+  });
   await expect(
-    page.getByRole("heading", { name: "Nowa analiza techniczna" }),
+    analysis.getByRole("heading", { name: "Nowa analiza techniczna" }),
   ).toBeVisible();
-  await page.getByLabel("Symbol instrumentu").fill(ticker);
-  await page.getByRole("button", { name: "Szukaj instrumentu" }).click();
-  await page.getByRole("radio", { name: new RegExp(`^${ticker} ·`) }).check();
-  await page.getByRole("button", { name: "Zarejestruj instrument" }).click();
-  await expect(page.getByText(`Zarejestrowano ${ticker}.`, { exact: true })).toBeVisible();
-  const range = page.getByRole("group", { name: "Zakres danych" });
+  await analysis.getByLabel("Symbol instrumentu", { exact: true }).fill(ticker);
+  await analysis
+    .getByRole("button", { name: "Szukaj instrumentu", exact: true })
+    .click();
+  await analysis
+    .getByRole("radio", { name: new RegExp(`^${ticker} ·`) })
+    .check();
+  await analysis
+    .getByRole("button", { name: "Zarejestruj instrument", exact: true })
+    .click();
+  await expect(
+    analysis.getByText(`Zarejestrowano ${ticker}.`, { exact: true }),
+  ).toBeVisible();
+  const range = analysis.getByRole("group", { name: "Zakres danych" });
   await range.getByRole("combobox").selectOption("1D");
   await range
     .getByRole("spinbutton", { name: "Liczba dni" })
     .fill(String(historyDays));
-  const controls = page.getByRole("group", { name: "Wskaźniki i parametry" });
+  const controls = analysis.getByRole("group", { name: "Wskaźniki i parametry" });
   for (const indicator of await controls.getByRole("checkbox", { name: /^(?!SMA\b)/ }).all()) {
     await indicator.uncheck();
   }

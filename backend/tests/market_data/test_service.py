@@ -165,6 +165,18 @@ def test_duplicate_pages_upsert_once_and_preserve_provenance():
     assert run.actual_from == candle(1).open_time
 
 
+def test_import_overlap_preserves_already_verified_closed_candle():
+    target = instrument()
+    service = MarketDataService([])
+    service.upsert_candles(target, "1D", result(candle(1)))
+
+    summary = service.upsert_candles(target, "1D", result(candle(1, "999")), preserve_closed=True)
+
+    stored = Candle.objects.get(instrument=target, open_time=candle(1).open_time)
+    assert (summary.inserted, summary.updated) == (0, 0)
+    assert stored.close == Decimal("101")
+
+
 def test_retry_partial_range_can_finalize_with_missing_count_and_quality():
     target = instrument()
     run = run_for(target)
