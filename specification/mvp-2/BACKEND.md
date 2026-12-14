@@ -1,22 +1,17 @@
-# Backend MVP-2 — szkic do uzgodnienia
+# Backend MVP-2
+Projekt techniczny do OpenSpec, zgodny z DECISIONS.md. Modularny monolit Django/DRF, PostgreSQL, React, istniejące Kafka/FastStream, Jobs i CrewAI/LiteLLM. Bez nowych workerów, usług, kontenerów i topiców jeśli istniejące mechanizmy wystarczają.
 
 ## Odpowiedzialność
-Pulpit, terminal z wykresami, ręczna watchlista, konfiguracja analizy, podstawowe ustawienia.
+- Lokalny katalog: istniejący Instrument i ProviderMapping, filtrowanie/paginacja, jawne wyszukiwanie dostawcy oraz rejestracja z MVP-1. Tożsamość UUID + zweryfikowany venue, waluta, typ; nie sam ticker. Sektor tylko gdy dostępny. Zakres katalogu: zarejestrowane instrumenty i wyszukiwanie na żądanie, nie masowe zasysanie rynku.
+- Watchlista: trwałe CRUD, unikalny instrument, tryb Full/Technical/Off jako przyszła preferencja (domyślnie Full zgodnie z UX, nie uruchamia jobów); bez limitu 20. Usunięcie tylko wpisu.
+- Read-side: odczyt PostgreSQL, ostatnia zapisana cena i czas, zmiana z porównywalną poprzednią ceną z jawną podstawą lub N/D; ostatni wynik RSI/RVOL z interwałem i czasem. Dashboard i watchlista bez N+1 zapytań zewnętrznych. Quote MVP-1 wywołuje dostawcę, nie używać automatycznie na otwarciu widoku.
+- Dane: provider, feed, adjustment, venue, waluta, jakość, świeżość i strefa czasu jawne. IEX nie jest SIP. Nie mieszać niezgodnych serii. Stale uwzględnia kalendarz sesji i opóźnienie feedu; nie nazywać ceny zapisanej live. Brak danych nie jest zerem. Nie wynajdywać cen/świec.
+- Import: ręczna akcja z istniejącym jobem, sprawdzenie zakresów i luk, pobranie brakujących świec oraz uzasadnionego okna korekt, idempotentne upsert wg istniejącej tożsamości serii. Nie importować całej historii ponownie bez potrzeby. Brak danych, quota, 429/Retry-After, awarie, nieobsługiwane capability widoczne; nie zastępować niezgodnym feedem.
+- Terminal: dwie niezależne serie, 500 widocznych świec na wykres przy starcie, dalej ograniczone strony czasowe, rosnący porządek w odpowiedzi, bez dublowania granic. Python liczy deterministycznie tym samym silnikiem MVP-1; historia rozgrzewki nie jest limitem renderowania. Wynik tej samej świecy/serii/parametrów przy stałej bazie wejściowej nie zmienia się z paginacją. EMA/MACD/Wilder wymagają spójnego punktu startowego/stanu, nie tylko dowolnych N świec. Jawne insufficient/truncated; nie pokazywać ostatniego elementu niepełnej serii jako aktualnego.
+- Podgląd techniki: dozwolone ograniczone obliczenie read-only z bazy, bez tworzenia runa, snapshotu, joba, LLM czy zapytania do dostawcy. Przełączanie załadowanej warstwy lokalne. Zapisywana technika na żądanie używa istniejącego mechanizmu Jobs i tworzy niezmienne wyniki dla wybranych interwałów. Aktualny drugi interwał nie jest częścią starego snapshotu.
+- AI: jawna akcja, istniejący AIRun/FullRun i kontrola budżetu; domyślnie tylko główny interwał. Reuse wyniku technicznego tylko przy zgodnej tożsamości instrumentu, interwale, zakresie/snapshocie, provenance, parametrach, wersjach algorytmu i aktualności wymaganej przez użytkownika. Nie używać niekompletnych wyników jako pełnych. Brak modelu nie blokuje Python. Raport opisowy, bez BUY/SHORT/WAIT/AVOID.
+- Historia: odczyt istniejących technicznych i AI runów z jawnymi identyfikatorami, statusem, konfiguracją, snapshotem, czasem i kosztami (Python N/D). Nie nadpisywać. Gdy drugi snapshot nie jest powiązany, pokaż niedostępność zamiast bieżących danych.
+- Preferencje: globalne ustawienia jednego użytkownika i niezależne ostatnie ustawienia obu wykresów; zmiana nie modyfikuje dawnych runów. Brak sekretów i edycji limitów AI.
 
-## Dane / proponowane encje (niezatwierdzone migracje)
-WatchlistEntry, AnalysisConfiguration, AppSetting; rozbudowa Candle i AnalysisRun.
-
-## REST (kandydaci, prefix /api/v1)
-GET /dashboard; GET /instruments/:id/candles; GET/POST /watchlist; PATCH/DELETE /watchlist/:id; POST /analysis/runs.
-
-## Kafka (kandydaci)
-watchlist.changed.v1; analysis.requested.v1.
-
-## Pytania przed zamknięciem
-- Dokładny zakres wejść/wyjść, właściciel danych i reguły walidacji?
-- Schemat tabel, klucze, indeksy, retencja i migracje?
-- Kontrakty REST, zdarzenia Kafka, klucz partycji, retry, DLQ i idempotencja?
-- Co liczy Python, co interpretuje CrewAI, jak testujemy błędy?
-- Kryteria odbioru, trace, koszty, bezpieczeństwo i zależności?
-
-Nie implementować na podstawie tego szkicu bez zatwierdzenia szczegółów etapu.
+## Niezawodność i bezpieczeństwo
+Zachować istniejące mechanizmy idempotencji, Problem Details, autoryzacji/CSRF, kontroli budżetu, retry/cancel/DLQ, trace, retencji, Docker Guard i separacji zasobów. Walidować daty, interwały, parametry i limity; ograniczać payload, czas i koszt obliczeń; debounce wyszukiwania, anulowanie nieaktualnych odczytów, brak agresywnego pollingu. Nie logować kluczy/promptów poza dotychczasową polityką. Brak nowych tematów Kafka dla CRUD preferencji/watchlisty. Szczegóły implementacji i indeksy zweryfikować wobec aktualnego kodu w OpenSpec.
