@@ -248,6 +248,7 @@ def test_sip_source_probe_uses_latest_quote_instead_of_entitlement_gated_history
 
     settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
     settings.MARKET_DATA_ALPACA_FEED = "sip"
+    settings.MARKET_DATA_SOURCE_PROBES = {"ALPACA": "NVDA:XNAS:STOCK"}
     seen = []
 
     def latest(self, *, symbol):
@@ -271,7 +272,7 @@ def test_sip_source_probe_uses_latest_quote_instead_of_entitlement_gated_history
 
     assert observation.error_code is None
     assert observation.capability().get("latest_quote_entitlement_verified") is True
-    assert seen == [(Feed.SIP, "AAPL")]
+    assert seen == [(Feed.SIP, "NVDA")]
 
 
 def test_alpaca_transport_error_never_exposes_arbitrary_sdk_message():

@@ -22,8 +22,18 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .application import AI_ANALYSIS_TYPES, accept_diagnostic, accept_market_import, retry_job
+from market_data.models import Instrument
+
+from .application import (
+    ACTIVE_JOB_STATES,
+    AI_ANALYSIS_TYPES,
+    accept_diagnostic,
+    accept_market_import,
+    retry_job,
+)
 from .models import Job, JobAttempt, JobStep
+
+HISTORY_ANALYSIS_TYPES = AI_ANALYSIS_TYPES | {"TECHNICAL_ANALYSIS"}
 
 
 class DiagnosticRequestSerializer(serializers.Serializer[dict[str, Any]]):
@@ -32,6 +42,7 @@ class DiagnosticRequestSerializer(serializers.Serializer[dict[str, Any]]):
 
 class MarketImportRequestSerializer(serializers.Serializer[dict[str, Any]]):
     instrument_id = serializers.UUIDField()
+    provider_venue = serializers.RegexField(r"\A[A-Z0-9]{2,8}\Z", required=False)
     interval = serializers.ChoiceField(choices=("5m", "15m", "1h", "1D"))
     from_date = serializers.DateTimeField(required=False, source="from")
     to_date = serializers.DateTimeField(required=False, source="to")
@@ -97,6 +108,13 @@ class MarketImportJobCreateView(APIView):
                 http_status=404,
             )
         except ValueError as exc:
+            if str(exc) == "unsupported-capability":
+                return problem(
+                    kind="unsupported-capability",
+                    title="Unsupported capability",
+                    detail="The selected provider venue is not verified for this instrument.",
+                    http_status=422,
+                )
             if str(exc) == "idempotency-conflict":
                 return problem(
                     kind="idempotency-conflict",
@@ -255,8 +273,7 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def serialize_job(job: Job) -> dict[str, object]:
-    attempts = list(job.attempts.order_by("attempt_number").values())
-    latest = attempts[-1] if attempts else None
+    latest = job.attempts.order_by("-attempt_number").values("trace_id").first()
     return {
         "id": str(job.id),
         "job_type": job.job_type,
@@ -401,6 +418,18 @@ def _page_params(request: Request) -> tuple[int, int] | Response:
 JOB_HISTORY_MAX_PAGE = 1000
 
 
+JOB_TYPES = (
+    "SYSTEM_DIAGNOSTIC",
+    "MARKET_IMPORT",
+    "SOURCE_TEST",
+    "TECHNICAL_ANALYSIS",
+    "AI_ANALYSIS",
+    "FULL_ANALYSIS",
+)
+MONITORED_AGENTS = ("technical", "fundamental", "synthesis")
+MONITORED_MODEL_PATTERN = r"\A[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}\Z"
+
+
 class JobHistoryDateTimeField(serializers.DateTimeField):
     def to_internal_value(self, value: Any) -> datetime:
         try:
@@ -418,17 +447,10 @@ class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
     page = serializers.IntegerField(min_value=1, max_value=JOB_HISTORY_MAX_PAGE, default=1)
     page_size = serializers.IntegerField(min_value=1, max_value=100, default=20)
     status = serializers.ChoiceField(choices=Job.Status.choices, required=False)
-    type = serializers.ChoiceField(
-        choices=(
-            "SYSTEM_DIAGNOSTIC",
-            "MARKET_IMPORT",
-            "SOURCE_TEST",
-            "TECHNICAL_ANALYSIS",
-            "AI_ANALYSIS",
-            "FULL_ANALYSIS",
-        ),
-        required=False,
-    )
+    active = serializers.BooleanField(required=False)
+    type = serializers.ChoiceField(choices=JOB_TYPES, required=False)
+    agent = serializers.ChoiceField(choices=MONITORED_AGENTS, required=False)
+    model = serializers.RegexField(MONITORED_MODEL_PATTERN, required=False)
     instrument = serializers.UUIDField(required=False)
     from_date = JobHistoryDateTimeField(required=False, source="from")
     to = JobHistoryDateTimeField(required=False)
@@ -446,12 +468,14 @@ class JobHistoryQuery(serializers.Serializer[dict[str, Any]]):
         return attrs
 
 
-def serialize_job_summary(job: Job) -> dict[str, object]:
+def serialize_job_summary(job: Job, instrument: Instrument | None) -> dict[str, object]:
     run = getattr(job, "market_import", None)
+    if run is not None:
+        instrument = run.instrument
     result_url = (
         f"/api/v1/imports/{run.pk}" if run is not None and run.status == "COMPLETED" else None
     )
-    if job.job_type in AI_ANALYSIS_TYPES and job.status == Job.Status.COMPLETED:
+    if job.job_type in HISTORY_ANALYSIS_TYPES and job.status == Job.Status.COMPLETED:
         run_id = getattr(job, "analysis_result_id", None)
         # Compose only the approved local URL from a valid stored identifier.
         if isinstance(run_id, str):
@@ -464,14 +488,15 @@ def serialize_job_summary(job: Job) -> dict[str, object]:
         "job_type": job.job_type,
         "status": job.status,
         "progress": job.progress,
+        "current_step": job.current_step,
         "attempt_count": job.attempt_count,
         "instrument": (
             {
-                "id": str(run.instrument_id),
-                "ticker": run.instrument.ticker,
-                "exchange": run.instrument.exchange,
+                "id": str(instrument.pk),
+                "ticker": instrument.ticker,
+                "exchange": instrument.exchange,
             }
-            if run is not None
+            if instrument is not None
             else None
         ),
         "status_url": f"/api/v1/system/jobs/{job.id}",
@@ -483,6 +508,16 @@ def serialize_job_summary(job: Job) -> dict[str, object]:
     }
 
 
+def _job_analysis_instrument_id(job: Job) -> uuid.UUID | None:
+    value = getattr(job, "analysis_instrument_id", None)
+    if isinstance(value, str):
+        try:
+            return uuid.UUID(value)
+        except ValueError:
+            pass
+    return None
+
+
 class JobListView(ContractAPIView):
     authentication_classes = ()
     permission_classes = ()
@@ -490,7 +525,18 @@ class JobListView(ContractAPIView):
     def get(self, request: Request) -> Response:
         raw = request.query_params
         values = raw.dict()
-        allowed = {"page", "page_size", "status", "type", "instrument", "from", "to"}
+        allowed = {
+            "page",
+            "page_size",
+            "status",
+            "active",
+            "type",
+            "instrument",
+            "from",
+            "to",
+            "agent",
+            "model",
+        }
         unknown = set(values) - allowed
         values.pop("from_date", None)
         if "from" in values:
@@ -514,6 +560,8 @@ class JobListView(ContractAPIView):
             )
         query = serializer.validated_data
         queryset = Job.objects.order_by("-created_at", "-id")
+        if query.get("active"):
+            queryset = queryset.filter(status__in=ACTIVE_JOB_STATES)
         for parameter, field in (
             ("status", "status"),
             ("type", "job_type"),
@@ -532,18 +580,34 @@ class JobListView(ContractAPIView):
             queryset = queryset.filter(
                 Q(market_import__instrument_id=instrument_id)
                 | Exists(analysis_for_job)
-                | Q(job_type__in=AI_ANALYSIS_TYPES, payload__instrument_id=str(instrument_id))
+                | Q(job_type__in=HISTORY_ANALYSIS_TYPES, payload__instrument_id=str(instrument_id))
             ).distinct()
+        if "agent" in query or "model" in query:
+            from llm.models import Usage
+
+            usage = Usage.objects.filter(job_id=OuterRef("pk"))
+            if "agent" in query:
+                usage = usage.filter(step_key=f"analysis_{query['agent']}")
+            if "model" in query:
+                usage = usage.filter(Q(model=query["model"]) | Q(actual_model=query["model"]))
+            queryset = queryset.filter(Exists(usage))
         queryset = (
             queryset.annotate(
+                analysis_instrument_id=Case(
+                    When(
+                        job_type__in=HISTORY_ANALYSIS_TYPES,
+                        then=KeyTextTransform("instrument_id", "payload"),
+                    ),
+                    output_field=CharField(),
+                ),
                 analysis_result_id=Case(
                     When(
-                        job_type__in=AI_ANALYSIS_TYPES,
+                        job_type__in=HISTORY_ANALYSIS_TYPES,
                         status=Job.Status.COMPLETED,
                         then=KeyTextTransform("analysis_run_id", "result"),
                     ),
                     output_field=CharField(),
-                )
+                ),
             )
             .select_related("market_import__instrument")
             .only(
@@ -551,6 +615,7 @@ class JobListView(ContractAPIView):
                 "job_type",
                 "status",
                 "progress",
+                "current_step",
                 "attempt_count",
                 "created_at",
                 "updated_at",
@@ -565,16 +630,25 @@ class JobListView(ContractAPIView):
         )
         paginator = Paginator(queryset, query["page_size"])
         current = paginator.get_page(query["page"])
+        jobs = [(job, _job_analysis_instrument_id(job)) for job in current.object_list]
+        instruments = Instrument.objects.only("id", "ticker", "exchange").in_bulk(
+            {instrument_id for _, instrument_id in jobs if instrument_id is not None}
+        )
         filters = {
             field: raw[field]
-            for field in ("status", "type", "instrument", "from", "to")
+            for field in ("status", "active", "type", "instrument", "from", "to", "agent", "model")
             if field in query
         }
         payload = _page_payload(
             request,
             current,
             paginator,
-            [serialize_job_summary(job) for job in current.object_list],
+            [
+                serialize_job_summary(
+                    job, instruments.get(instrument_id) if instrument_id is not None else None
+                )
+                for job, instrument_id in jobs
+            ],
             filters=filters,
             max_page=JOB_HISTORY_MAX_PAGE,
         )

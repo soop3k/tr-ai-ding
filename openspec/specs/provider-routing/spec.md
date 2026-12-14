@@ -1,6 +1,11 @@
-# Provider routing and capability fallback
+# provider-routing Specification
 
-## ADDED Requirements
+## Purpose
+
+Select market-data providers by verified instrument identity and capability, and retain source provenance for data, status checks, and imports.
+
+## Requirements
+
 ### Requirement: use approved market-data sources and identity
 The system MUST use Alpaca Market Data API as primary for US stocks and ETFs and MAY use configured Twelve Data only where verified capabilities satisfy the request. It MUST NOT implement or select Yahoo, brokerage, account-management or order APIs. Instrument search MUST be bounded and registration MUST require explicit identity, including venue/exchange (MIC where available), instrument type and currency where applicable.
 
@@ -55,3 +60,14 @@ The import path MUST account for verified trading-session coverage, preserve mis
 #### Scenario: repeated or partial range
 - **WHEN** an import overlaps existing provider data or has a missing session range
 - **THEN** only missing/open data is fetched and upserted, duplicate effects are avoided, and quality/provenance remain queryable
+
+### Requirement: configure an import from discovered listings
+The import form MUST allow the user to choose a configured provider, a specific listing, a supported interval and an explicit date range. Listing discovery MUST use verified mappings, bounded provider metadata or operator-configured listing metadata. It MUST NOT depend on a shipped list of ticker symbols.
+
+#### Scenario: import a listing outside the previous diagnostic window
+- **WHEN** the user submits a registered listing with an explicit range supported by the selected provider
+- **THEN** the worker verifies the selected series against the provider response and persists matching data with provenance
+
+#### Scenario: the provider cannot supply the selected series
+- **WHEN** the feed, listing, interval or requested data is unavailable
+- **THEN** the UI shows the available validation or job failure, without silently substituting a different instrument or feed

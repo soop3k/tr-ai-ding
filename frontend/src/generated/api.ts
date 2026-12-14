@@ -235,6 +235,56 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/jobs/statistics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Returns UTC buckets and persisted job and usage totals for a half-open time window. Missing usage is null, not zero. */
+    get: operations["getJobStatistics"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/jobs/{job_id}/steps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Returns the logical step graph with safe actual-attempt metadata. Planned steps have no attempts. */
+    get: operations["getJobSteps"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/jobs/{job_id}/steps/{step_key}/executions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listJobStepExecutions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/jobs/{job_id}": {
     parameters: {
       query?: never;
@@ -449,12 +499,110 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    MonitoringUsage: {
+      calls: number;
+      unknown_count: number;
+      reserved_count: number;
+      known_cost_usd: string | null;
+      unknown_hold_usd: string | null;
+      reserved_usd: string | null;
+      prompt_tokens: number | null;
+      completion_tokens: number | null;
+    };
+    JobStepExecution: {
+      id: components["schemas"]["Uuid"];
+      execution_id: components["schemas"]["Uuid"];
+      generation: number;
+      attempt_number: number;
+      /** @enum {string} */
+      status: "RUNNING" | "COMPLETED" | "FAILED" | "INTERRUPTED" | "CANCELLED";
+      /** Format: date-time */
+      started_at: string;
+      /** Format: date-time */
+      finished_at: string | null;
+      duration_ms: number | null;
+      trace_id: string | null;
+      error_code: string | null;
+      references: {
+        [key: string]: string;
+      };
+    };
+    JobStepGraph: {
+      job_id: components["schemas"]["Uuid"];
+      steps: {
+        step_id: string;
+        /** @enum {string} */
+        step_type: "PYTHON" | "AI";
+        dependencies: string[];
+        /** @enum {string} */
+        status:
+          | "PLANNED"
+          | "RUNNING"
+          | "COMPLETED"
+          | "FAILED"
+          | "INTERRUPTED"
+          | "CANCELLED";
+        latest_attempt: components["schemas"]["JobStepExecution"] | null;
+        /** Format: uri-reference */
+        executions_url: string;
+        usage: components["schemas"]["MonitoringUsage"] | null;
+      }[];
+    };
+    JobStepExecutionPage: {
+      count: number;
+      /** Format: uri */
+      next: string | null;
+      /** Format: uri */
+      previous: string | null;
+      results: components["schemas"]["JobStepExecution"][];
+    };
+    JobStatistics: {
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /** @enum {string} */
+      granularity: "hour" | "day";
+      status_counts: {
+        [key: string]: number;
+      };
+      retry_count: number;
+      active_count: number;
+      active_agents: {
+        [key: string]: number;
+      };
+      average_duration_ms: number | null;
+      /** @enum {string} */
+      currency: "USD";
+      usage: components["schemas"]["MonitoringUsage"];
+      usage_by_agent_model: (components["schemas"]["MonitoringUsage"] & {
+        step_key: string;
+        model: string;
+        actual_model: string | null;
+      })[];
+      usage_groups_truncated: boolean;
+      usage_timeline: (components["schemas"]["MonitoringUsage"] & {
+        /** Format: date-time */
+        bucket: string;
+      })[];
+      execution_timeline: {
+        /** Format: date-time */
+        bucket: string;
+        completed: number;
+        failed: number;
+        cancelled: number;
+        retry_count: number;
+        average_duration_ms: number | null;
+      }[];
+    };
     /** @enum {string} */
     AIRole: "technical" | "fundamental" | "synthesis";
     AIConfiguration: {
       /** @enum {string} */
       status: "READY" | "NOT_CONFIGURED" | "BUDGET_BLOCKED";
       agents: components["schemas"]["AIRole"][];
+      /** @description Roles whose default route has a configured credential. */
+      ready_agents?: components["schemas"]["AIRole"][];
       routing_version: string;
       full_history_days_max: {
         [key: string]: number;
@@ -467,6 +615,8 @@ export interface components {
         temperature: number;
         max_output_tokens: number;
         override_allowed: boolean;
+        /** @description Credential is configured; vendor entitlement is not implied. */
+        available?: boolean;
       }[];
     };
     AIModelOverride: {
@@ -736,6 +886,13 @@ export interface components {
     AnalysisRun: {
       id: components["schemas"]["Uuid"];
       job_id: components["schemas"]["Uuid"];
+      /** @description Current instrument identity from the local registry, outside immutable snapshot evidence. */
+      instrument?: {
+        ticker: string;
+        name: string;
+        exchange: string;
+        currency: string;
+      };
       /** @enum {string} */
       status:
         | "PENDING"
@@ -803,6 +960,8 @@ export interface components {
     MarketImportRequest: {
       instrument_id: components["schemas"]["Uuid"];
       interval: components["schemas"]["MarketInterval"];
+      /** @description The selected venue on the provider associated with the feed. */
+      provider_venue?: string;
       /**
        * @default iex
        * @enum {string}
@@ -815,12 +974,12 @@ export interface components {
       adjustment: "raw" | "split" | "dividend" | "all";
       /**
        * Format: date-time
-       * @description Use with to_date, at most 366 days apart. Omit both for the last 30 days on Alpaca or the verified probe window on Twelve Data.
+       * @description Use with to_date, at most 366 days apart. Omit both to use the verified Twelve Data window when available or the last 30 days.
        */
       from_date?: string;
       /**
        * Format: date-time
-       * @description Use with from_date.
+       * @description Exclusive endpoint. Use with from_date.
        */
       to_date?: string;
     };
@@ -1251,6 +1410,7 @@ export interface components {
       job_type: string;
       status: components["schemas"]["JobStatus"];
       progress: number;
+      current_step?: string | null;
       attempt_count: number;
       instrument: {
         /** Format: uuid */
@@ -1530,6 +1690,7 @@ export interface operations {
       403: components["responses"]["Problem"];
       404: components["responses"]["Problem"];
       409: components["responses"]["Problem"];
+      422: components["responses"]["Problem"];
     };
   };
   getMarketImport: {
@@ -1688,6 +1849,8 @@ export interface operations {
         /** @description For older jobs narrow the filters once the page limit is reached. */
         page?: number;
         page_size?: components["parameters"]["PageSize"];
+        /** @description Limit results to pending, running and retrying jobs. */
+        active?: boolean;
         status?: components["schemas"]["JobStatus"];
         type?:
           | "SYSTEM_DIAGNOSTIC"
@@ -1702,6 +1865,8 @@ export interface operations {
         from?: string;
         /** @description Exclusive creation time with UTC offset. Supply with from, at most 366 days apart. */
         to?: string;
+        agent?: components["schemas"]["AIRole"];
+        model?: string;
       };
       header?: never;
       path?: never;
@@ -1719,6 +1884,93 @@ export interface operations {
         };
       };
       400: components["responses"]["Problem"];
+    };
+  };
+  getJobStatistics: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+        /** @description Hour windows are limited to 7 days and day windows to 90 days. */
+        granularity?: "hour" | "day";
+        type?:
+          | "SYSTEM_DIAGNOSTIC"
+          | "MARKET_IMPORT"
+          | "SOURCE_TEST"
+          | "TECHNICAL_ANALYSIS"
+          | "AI_ANALYSIS"
+          | "FULL_ANALYSIS";
+        agent?: components["schemas"]["AIRole"];
+        model?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Job progress and model usage aggregates. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobStatistics"];
+        };
+      };
+      400: components["responses"]["Problem"];
+    };
+  };
+  getJobSteps: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: components["parameters"]["JobId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Step graph. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobStepGraph"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
+  listJobStepExecutions: {
+    parameters: {
+      query?: {
+        page?: number;
+        page_size?: components["parameters"]["PageSize"];
+      };
+      header?: never;
+      path: {
+        job_id: components["parameters"]["JobId"];
+        step_key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Safe paginated step attempts, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobStepExecutionPage"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
     };
   };
   getJob: {

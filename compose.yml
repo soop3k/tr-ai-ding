@@ -1,5 +1,16 @@
 name: traiding-mvp0
 
+x-execution-limits: &execution-limits
+  JOB_LANE_LIMITS_ENABLED: "${JOB_LANE_LIMITS_ENABLED:-true}"
+  JOB_IMPORT_CONCURRENCY: "${JOB_IMPORT_CONCURRENCY:-2}"
+  JOB_PYTHON_CONCURRENCY: "${JOB_PYTHON_CONCURRENCY:-2}"
+  JOB_LLM_CONCURRENCY: "${JOB_LLM_CONCURRENCY:-1}"
+  MARKET_DATA_SHARED_LIMITS: "${MARKET_DATA_SHARED_LIMITS:-true}"
+  ALPACA_REQUESTS_PER_MINUTE: "${ALPACA_REQUESTS_PER_MINUTE:-30}"
+  ALPACA_REQUEST_CONCURRENCY: "${ALPACA_REQUEST_CONCURRENCY:-2}"
+  TWELVE_DATA_REQUESTS_PER_MINUTE: "${TWELVE_DATA_REQUESTS_PER_MINUTE:-4}"
+  TWELVE_DATA_REQUEST_CONCURRENCY: "${TWELVE_DATA_REQUEST_CONCURRENCY:-1}"
+
 services:
   jaeger:
     image: jaegertracing/all-in-one:1.62.0@sha256:836e9b69c88afbedf7683ea7162e179de63b1f981662e83f5ebb68badadc710f
@@ -205,9 +216,13 @@ services:
       - /bin/sh
       - -c
       - >-
+        set -e;
         until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1;
         do sleep 2; done;
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic system.commands --partitions 1 --replication-factor 1;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic market-data.commands --partitions 4 --replication-factor 1;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic analysis.commands --partitions 4 --replication-factor 1;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic analysis.python.commands --partitions 4 --replication-factor 1;
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic system.events --partitions 1 --replication-factor 1
     read_only: true
     tmpfs:
@@ -229,6 +244,7 @@ services:
       dockerfile: Dockerfile
     image: traiding-backend:0.1.0
     environment:
+      <<: *execution-limits
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
@@ -237,11 +253,14 @@ services:
       APCA_API_KEY_ID: ${APCA_API_KEY_ID:-${ALPACA_API_KEY:-}}
       APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-${ALPACA_API_SECRET:-}}
       ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
+      ALPACA_LISTINGS: ${ALPACA_LISTINGS:-[]}
+      MARKET_TWELVE_DATA_API_KEY: ${MARKET_TWELVE_DATA_API_KEY:-}
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
       LLM_ROUTING_CONFIG: /run/traiding/llm-routes.yaml
       OPENAI_API_KEY_PRESENT: ${OPENAI_API_KEY:+true}
       ANTHROPIC_API_KEY_PRESENT: ${ANTHROPIC_API_KEY:+true}
       GEMINI_API_KEY_PRESENT: ${GEMINI_API_KEY:+true}
+      JOB_DOMAIN_LANES_ENABLED: ${JOB_DOMAIN_LANES_ENABLED:-true}
       OTEL_SERVICE_NAME: traiding-backend
       OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
@@ -306,29 +325,34 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  jobs-worker:
+  jobs-worker: &job-worker
     build:
       context: ./backend
       dockerfile: Dockerfile
     image: traiding-backend:0.1.0
-    environment:
+    environment: &job-worker-env
+      <<: *execution-limits
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       APCA_API_KEY_ID: ${APCA_API_KEY_ID:-${ALPACA_API_KEY:-}}
       APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-${ALPACA_API_SECRET:-}}
       ALPACA_DATA_FEED: ${ALPACA_DATA_FEED:-iex}
+      MARKET_TWELVE_DATA_API_KEY: ${MARKET_TWELVE_DATA_API_KEY:-}
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:-}
+      ALPACA_SOURCE_PROBE: ${ALPACA_SOURCE_PROBE:-}
+      TWELVE_DATA_SOURCE_PROBE: ${TWELVE_DATA_SOURCE_PROBE:-}
       LLM_ROUTING_CONFIG: /run/traiding/llm-routes.yaml
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      JOB_DOMAIN_LANES_ENABLED: ${JOB_DOMAIN_LANES_ENABLED:-true}
       OTEL_SERVICE_NAME: traiding-jobs-worker
       OTEL_ENVIRONMENT: ${OTEL_ENVIRONMENT:-development}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_EXPORTER_OTLP_TIMEOUT: ${OTEL_EXPORTER_OTLP_TIMEOUT:-5}
       PYTHONUNBUFFERED: "1"
-    command: ["/bin/sh", "-c", "python manage.py migrate --noinput && exec faststream run messaging.worker_app:app --workers 1"]
+    command: ["faststream", "run", "messaging.worker_app:app", "--workers", "1"]
     volumes:
       - ${LLM_ROUTING_CONFIG_FILE:-./backend/llm/routes.yaml}:/run/traiding/llm-routes.yaml:ro
     read_only: true
@@ -350,8 +374,25 @@ services:
       kafka-init:
         condition: service_completed_successfully
       backend:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
+
+  jobs-market-worker:
+    <<: *job-worker
+    environment:
+      <<: *job-worker-env
+      JOB_WORKER_LANE: market-data
+      OTEL_SERVICE_NAME: traiding-jobs-market-worker
+      OPENAI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      GEMINI_API_KEY: ""
+
+  jobs-analysis-worker:
+    <<: *job-worker
+    environment:
+      <<: *job-worker-env
+      JOB_WORKER_LANE: analysis
+      OTEL_SERVICE_NAME: traiding-jobs-analysis-worker
 
   jobs-maintenance:
     build:
@@ -450,6 +491,10 @@ services:
       jobs-publisher:
         condition: service_started
       jobs-worker:
+        condition: service_started
+      jobs-market-worker:
+        condition: service_started
+      jobs-analysis-worker:
         condition: service_started
 
   ingress:

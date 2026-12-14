@@ -11,12 +11,8 @@ type ImportRequest = components["schemas"]["MarketImportRequest"];
 type Accepted = components["schemas"]["JobAccepted"];
 
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const INTERVALS = [
-  "1D",
-  "1h",
-  "15m",
-  "5m",
-] as const satisfies readonly ImportRequest["interval"][];
+const DAY_MS = 86_400_000;
+const MAX_RANGE_DAYS = 366;
 function importError(error: unknown) {
   if (error instanceof ApiError) {
     switch (error.status) {
@@ -27,6 +23,8 @@ function importError(error: unknown) {
         return "Brak uprawnień do zlecania importu.";
       case 404:
         return "Nie znaleziono zarejestrowanego instrumentu.";
+      case 422:
+        return "Wybrany rynek nie jest zweryfikowany dla tego instrumentu i dostawcy.";
       case 429:
         return "Limit żądań. Spróbuj ponownie później.";
     }
@@ -40,6 +38,8 @@ export function MarketImportForm() {
   >(null);
   const { sources, loading, error: sourceError, refresh } = useSources();
   const [interval, setInterval] = useState<ImportRequest["interval"]>("1D");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -50,10 +50,7 @@ export function MarketImportForm() {
   );
   const feed = source?.feed;
   const twelveData = feed === "twelve_data";
-  const intervals = INTERVALS.filter(
-    (value) =>
-      (!twelveData || value === "1D") && source?.intervals?.includes(value),
-  );
+  const intervals = source?.intervals ?? [];
   const selectedInterval = intervals.includes(interval)
     ? interval
     : intervals[0];
@@ -71,16 +68,28 @@ export function MarketImportForm() {
     Date.parse(source.coverage_start) < Date.parse(source.coverage_end)
       ? { from_date: source.coverage_start, to_date: source.coverage_end }
       : null;
-  const available =
+  const hasDates = !!(fromDate || toDate);
+  const from = fromDate ? Date.parse(fromDate) : NaN;
+  const to = toDate ? Date.parse(toDate) + DAY_MS : NaN;
+  const validDates = to > from && to - from <= MAX_RANGE_DAYS * DAY_MS;
+  const selectedWindow = validDates
+    ? {
+        from_date: new Date(from).toISOString(),
+        to_date: new Date(to).toISOString(),
+      }
+    : null;
+  const range = hasDates ? selectedWindow : verifiedWindow;
+  const sourceAvailable =
     !!source?.configured &&
     !loading &&
     !sourceError &&
     !!feed &&
     !!selectedInterval &&
-    (!twelveData || !!verifiedWindow) &&
     (!instrument ||
       !source.instrument_types ||
       source.instrument_types.includes(instrument.type));
+  const available =
+    sourceAvailable && (!hasDates || validDates) && (!twelveData || !!range);
 
   function resetResult() {
     setError(null);
@@ -101,10 +110,11 @@ export function MarketImportForm() {
 
     const request: ImportRequest = {
       instrument_id: instrument.id,
+      provider_venue: instrument.provider_mapping.venue,
       interval: selectedInterval,
       feed,
       adjustment: "raw",
-      ...(verifiedWindow ?? {}),
+      ...(range ?? {}),
     };
     const fingerprint = JSON.stringify(request);
     if (intent.current?.fingerprint !== fingerprint)
@@ -176,15 +186,15 @@ export function MarketImportForm() {
           .
         </p>
       )}
-      {twelveData && !verifiedWindow && (
+      {twelveData && !verifiedWindow && !hasDates && (
         <p className="muted">
-          Brak aktualnego, zweryfikowanego zakresu Twelve Data dla tego symbolu
-          i rynku.
+          Wybierz zakres dat dla tego instrumentu. Dostępność danych sprawdzi
+          zadanie importu.
         </p>
       )}
-      {!loading && !available && (
+      {!loading && !sourceAvailable && (
         <p className="muted">
-          Import wymaga skonfigurowanego źródła z potwierdzonym zakresem.
+          Import wymaga skonfigurowanego źródła obsługującego ten instrument.
         </p>
       )}
       <InstrumentPicker
@@ -212,14 +222,14 @@ export function MarketImportForm() {
         </>
       )}
       <form onSubmit={(event) => void submit(event)} aria-busy={submitting}>
-        <fieldset className="filter-row" disabled={!available || submitting}>
+        <fieldset className="filter-row" disabled={submitting}>
           <legend className="label">Parametry importu</legend>
           <label htmlFor="market-interval">Interwał</label>
           <select
             id="market-interval"
             value={selectedInterval ?? ""}
             onChange={(event) => {
-              const selected = INTERVALS.find(
+              const selected = intervals.find(
                 (value) => value === event.target.value,
               );
               if (selected) setInterval(selected);
@@ -231,10 +241,35 @@ export function MarketImportForm() {
             ))}
           </select>
           <span>Kanał danych: {feed?.toUpperCase() ?? "—"}</span>
+          <label htmlFor="market-from">Od (UTC)</label>
+          <input
+            id="market-from"
+            type="date"
+            value={fromDate}
+            max={toDate || undefined}
+            onChange={(event) => {
+              setFromDate(event.target.value);
+              resetResult();
+            }}
+          />
+          <label htmlFor="market-to">Do (UTC, włącznie)</label>
+          <input
+            id="market-to"
+            type="date"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(event) => {
+              setToDate(event.target.value);
+              resetResult();
+            }}
+          />
         </fieldset>
+        {hasDates && !validDates && (
+          <p role="status">Podaj obie daty i zakres od 1 do 366 dni.</p>
+        )}
         <button
           type="submit"
-          className="primary-action"
+          className="primary-action market-import-submit"
           disabled={!available || !instrument || submitting || !!jobId}
         >
           Zleć import

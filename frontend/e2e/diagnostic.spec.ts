@@ -4,7 +4,7 @@ const EXPECTED_CHECKSUM =
   "924d68c19e8c2fbfe8db72d7c7093db3c52ce0b136f76e71b3b563360d9326e5";
 
 test("runs a SUCCESS diagnostic through the root proxy", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/system");
   await expect(
     page.getByRole("heading", { name: "System diagnostics" }),
   ).toBeVisible();

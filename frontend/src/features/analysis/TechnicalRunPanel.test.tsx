@@ -138,14 +138,14 @@ it("submits bounded technical configuration and renders asynchronous insufficien
   expect(
     await screen.findByText(/Za mało danych dla co najmniej jednego wskaźnika/),
   ).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Dane źródłowe" }));
   expect(
     screen
       .getByRole("link", { name: /Otwórz dane wejściowe/ })
       .getAttribute("href"),
   ).toBe(`/api/v1/analysis/runs/${runId}/snapshot`);
-  expect(
-    screen.getByText(/Brak wymaganej liczby poprawnych obserwacji/),
-  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Podsumowanie" }));
+  expect(screen.queryByRole("region", { name: "Trend" })).toBeNull();
   expect(fetchMock).toHaveBeenCalled();
 });
 
@@ -164,6 +164,34 @@ it("shows a recoverable configuration error and retries the actual endpoint", as
     ).toBeTruthy(),
   );
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("shows the data acquisition phase before the indicator calculation", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/analysis/configuration")) return response(config);
+      if (url.endsWith("/system/csrf")) return response({ csrf_token: "csrf" });
+      if (url.endsWith("/analysis/technical-runs"))
+        return response({ job_id: jobId }, 202);
+      if (url.endsWith(`/system/jobs/${jobId}`))
+        return response({
+          id: jobId,
+          status: "RUNNING",
+          current_step: "technical_data_acquisition",
+          result: null,
+        });
+      throw new Error(`Unexpected request: ${url}`);
+    }),
+  );
+  render(<TechnicalRunPanel />);
+  await screen.findByText(/Limit analizy/);
+  fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
+  fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
+  expect(
+    await screen.findByText(/Sprawdzanie i pobieranie świec/),
+  ).toBeTruthy();
 });
 
 it("discloses the configured candle limit before submission and explains an oversized result in Polish", async () => {
@@ -207,7 +235,7 @@ it("discloses the configured candle limit before submission and explains an over
   expect(submitted).toHaveBeenCalledTimes(1);
 });
 
-it("renders named series, pivot timestamps, and effective moving-average labels", async () => {
+it("summarizes the latest values, preserves pivot timestamps, and expands history on demand", async () => {
   const supportPivot = "2026-12-01T00:00:00Z";
   const resistancePivot = "2026-12-05T00:00:00Z";
   const resultTime = "2026-12-10T00:00:00Z";
@@ -229,7 +257,14 @@ it("renders named series, pivot timestamps, and effective moving-average labels"
         parameters: { period },
         status: "available",
         unit: "price",
-        values: [{ timestamp: resultTime, value: "100", components: {} }],
+        values: [
+          { timestamp: "2026-12-09T00:00:00Z", value: "99", components: {} },
+          {
+            timestamp: resultTime,
+            value: indicator === "sma_50" ? "100.1234567890123456789" : "100",
+            components: {},
+          },
+        ],
         values_truncated: false,
         evidence_refs: [],
       })),
@@ -243,9 +278,38 @@ it("renders named series, pivot timestamps, and effective moving-average labels"
           {
             timestamp: resultTime,
             value: "2.5",
-            components: { macd: "2.5", signal: "2", histogram: "0.5" },
+            components: {
+              macd: "2.5",
+              signal: "2",
+              histogram: "0.00000042345654321",
+            },
           },
         ],
+        values_truncated: false,
+        evidence_refs: [],
+      },
+      ...[
+        ["rsi", "54.19875", 14],
+        ["atr", "4.12599", 14],
+        ["volume_mean", "1000.00001", 20],
+        ["relative_volume", "1.25", 20],
+      ].map(([indicator, value, period]) => ({
+        indicator,
+        algorithm_version: "1.0.0",
+        status: "available",
+        parameters: { period },
+        unit: "price",
+        values: [{ timestamp: resultTime, value, components: {} }],
+        values_truncated: false,
+        evidence_refs: [],
+      })),
+      {
+        indicator: "sma",
+        algorithm_version: "1.0.0",
+        status: "insufficient_data",
+        parameters: { period: 20 },
+        unit: "price",
+        values: [],
         values_truncated: false,
         evidence_refs: [],
       },
@@ -288,7 +352,13 @@ it("renders named series, pivot timestamps, and effective moving-average labels"
         });
       if (url.endsWith(`/analysis/runs/${runId}`)) return response(result);
       if (url.includes(`/analysis/runs/${runId}/snapshot`))
-        return response({ content_hash: "abc", total: 1, candles: [{}] });
+        return response({
+          id: result.snapshot_id,
+          offset: 0,
+          content_hash: "abc",
+          total: 1,
+          candles: [{ close: "101" }],
+        });
       throw new Error(`Unexpected request: ${url}`);
     }),
   );
@@ -298,30 +368,47 @@ it("renders named series, pivot timestamps, and effective moving-average labels"
   fireEvent.click(screen.getByRole("button", { name: "Wybierz MSFT" }));
   fireEvent.click(screen.getByRole("button", { name: "Uruchom analizę" }));
 
+  const trend = within(await screen.findByRole("region", { name: "Trend" }));
+  expect(trend.getByText("SMA3", { exact: true })).toBeTruthy();
+  expect(trend.getByText("EMA50", { exact: true })).toBeTruthy();
+  expect(trend.queryByText("SMA50", { exact: true })).toBeNull();
+  expect(trend.getByText("100,12", { exact: true })).toBeTruthy();
+  expect(trend.getByText("100,00", { exact: true })).toBeTruthy();
+  expect(screen.queryByText("SMA20", { exact: true })).toBeNull();
+  expect(screen.queryByText(jobId, { exact: true })).toBeNull();
+  expect(trend.queryByText("99", { exact: true })).toBeNull();
+
+  const momentum = within(screen.getByRole("region", { name: "Momentum" }));
+  expect(momentum.getByText("Linia sygnału")).toBeTruthy();
+  expect(momentum.getByText("2,00", { exact: true })).toBeTruthy();
+  expect(momentum.getByText("Histogram")).toBeTruthy();
+  expect(momentum.getByText("0,00000042", { exact: true })).toBeTruthy();
+  expect(momentum.getByRole("meter", { name: "RSI14" })).toBeTruthy();
+  expect(screen.getByText("ATR14", { exact: true })).toBeTruthy();
   expect(
-    await screen.findByRole("heading", { name: "SMA3 · price" }),
+    screen.getByRole("figure", { name: "RVOL 1,25 razy średni wolumen" }),
   ).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "SMA50 · price" })).toBeNull();
-  expect(screen.getByRole("table", { name: "Wartości sma3" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "EMA50 · price" })).toBeTruthy();
 
-  const macd = within(
-    await screen.findByRole("table", { name: "Wartości macd" }),
-  );
-  expect(macd.getByText("Linia sygnału")).toBeTruthy();
-  expect(macd.getByText("2", { exact: true })).toBeTruthy();
-  expect(macd.getByText("Histogram")).toBeTruthy();
-  expect(macd.getByText("0.5", { exact: true })).toBeTruthy();
+  const levels = await screen.findByRole("region", { name: "Wsparcie i opór" });
+  expect(within(levels).getByText("95,25", { exact: true })).toBeTruthy();
+  expect(levels.querySelector(`time[datetime="${supportPivot}"]`)).toBeTruthy();
+  expect(within(levels).getByText("105,75", { exact: true })).toBeTruthy();
+  expect(
+    levels.querySelector(`time[datetime="${resistancePivot}"]`),
+  ).toBeTruthy();
 
-  const levels = within(
-    screen.getByRole("table", { name: "Wartości support_resistance" }),
+  fireEvent.click(screen.getByRole("tab", { name: "Wskaźniki" }));
+  fireEvent.click(screen.getByRole("button", { name: "SMA3" }));
+  const history = within(
+    await screen.findByRole("table", { name: "Wartości SMA3" }),
   );
-  expect(levels.getByText("Wsparcie")).toBeTruthy();
-  expect(levels.getByText("95.25", { exact: true })).toBeTruthy();
-  expect(levels.getByText(supportPivot)).toBeTruthy();
-  expect(levels.getByText("Opór")).toBeTruthy();
-  expect(levels.getByText("105.75", { exact: true })).toBeTruthy();
-  expect(levels.getByText(resistancePivot)).toBeTruthy();
+  expect(history.getByText("99", { exact: true })).toBeTruthy();
+  expect(
+    history.getByText("100,1234567890123456789", { exact: true }),
+  ).toBeTruthy();
+  expect(screen.queryByText("SMA20", { exact: true })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Wykonanie" }));
+  expect(screen.getByText(jobId, { exact: true })).toBeTruthy();
 });
 
 it("offers both API-configured SMA and EMA defaults as distinct selected series", async () => {
@@ -368,8 +455,11 @@ it("offers both API-configured SMA and EMA defaults as distinct selected series"
     ).toHaveProperty("checked", true);
   }
   expect(
+    indicators.getAllByText("Średnia cen zamknięcia z wybranego okresu."),
+  ).toHaveLength(2);
+  expect(
     indicators
-      .getAllByRole("spinbutton", { name: "period" })
+      .getAllByRole("spinbutton", { name: "Okres (świece)" })
       .map((field) => field.getAttribute("value")),
   ).toEqual(["20", "50", "20", "50"]);
 

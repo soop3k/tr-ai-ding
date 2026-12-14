@@ -13,6 +13,7 @@ from time import monotonic
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+from market_data.provider_admission import provider_request_slot
 from market_data.provider_port import (
     Adjustment,
     CapabilityError,
@@ -292,7 +293,8 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider, QuoteProvider):
                         raise TimeoutError("Alpaca acquisition deadline exceeded")
                     options = {**opts, "timeout": min(_HTTP_TIMEOUT_SECONDS, remaining)}
                     # The durable registry owns retries, including HTTP 429.
-                    return super()._one_request(method, url, options, retry=0)
+                    with provider_request_slot("ALPACA"):
+                        return super()._one_request(method, url, options, retry=0)
 
             self._client = BoundedStockHistoricalDataClient(self._api_key, self._api_secret)
             return self._client
@@ -433,6 +435,8 @@ class AlpacaStockHistoricalAdapter(MarketDataProvider, QuoteProvider):
 
     @staticmethod
     def _translate_error(error: BaseException) -> ProviderError:
+        if isinstance(error, ProviderError):
+            return error
         status = getattr(error, "status_code", None) or getattr(
             getattr(error, "response", None), "status_code", None
         )

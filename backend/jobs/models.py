@@ -165,6 +165,8 @@ class Outbox(models.Model):
 class ProcessHeartbeat(models.Model):
     class Role(models.TextChoices):
         WORKER = "worker"
+        MARKET_WORKER = "market-worker"
+        ANALYSIS_WORKER = "analysis-worker"
         OUTBOX_PUBLISHER = "outbox"
 
     role = models.CharField(max_length=32, primary_key=True, choices=Role.choices)

@@ -18,7 +18,6 @@ from jobs.presentation import ContractAPIView, problem
 
 from .models import Candle, ImportRun, Instrument, SourceStatus
 from .provider_port import MAX_RANGE, Adjustment, Feed, InstrumentType, Interval, ProviderErrorCode
-from .twelve_capability import PROBE_MIC, PROBE_SYMBOL
 
 
 _PROVIDERS: dict[str, dict[str, str]] = {
@@ -70,15 +69,25 @@ def _source(provider: str) -> dict[str, Any]:
         ),
         market="US",
         feed=feed,
-        instrument_types=list(InstrumentType)
-        if configured and provider == "ALPACA" and not sip_unverified
-        else [],
-        intervals=list(Interval)
-        if configured and provider == "ALPACA" and not sip_unverified
-        else [],
+        instrument_types=(
+            []
+            if not configured or sip_unverified
+            else [InstrumentType.STOCK, InstrumentType.ETF]
+            if provider == "TWELVE_DATA"
+            else list(InstrumentType)
+        ),
+        intervals=(
+            []
+            if not configured or sip_unverified
+            else [Interval.DAY]
+            if provider == "TWELVE_DATA"
+            else list(Interval)
+        ),
         adjustments=(
             [Adjustment.RAW, Adjustment.SPLIT, Adjustment.DIVIDEND, Adjustment.ALL]
             if configured and provider == "ALPACA" and not sip_unverified
+            else [Adjustment.RAW]
+            if configured and provider == "TWELVE_DATA"
             else []
         ),
         checked_at=_iso(checked_at),
@@ -114,14 +123,12 @@ def _source(provider: str) -> dict[str, Any]:
     if provider == "TWELVE_DATA" and recent and recent.status == "UP" and not result["stale"]:
         if (
             isinstance(recent.capabilities, dict)
-            and recent.capabilities.get("provider_venue") == PROBE_MIC
+            and isinstance(recent.capabilities.get("provider_symbol"), str)
+            and isinstance(recent.capabilities.get("provider_venue"), str)
         ):
             result.update(
-                instrument_types=[InstrumentType.STOCK],
-                intervals=[Interval.DAY],
-                adjustments=[Adjustment.RAW],
-                provider_symbol=PROBE_SYMBOL,
-                provider_venue=PROBE_MIC,
+                provider_symbol=recent.capabilities["provider_symbol"],
+                provider_venue=recent.capabilities["provider_venue"],
                 coverage_start=_safe_route_timestamp(recent.capabilities.get("coverage_start")),
                 coverage_end=_safe_route_timestamp(recent.capabilities.get("coverage_end")),
             )

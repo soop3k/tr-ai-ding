@@ -293,3 +293,14 @@ class ImportRun(models.Model):
         self.feed = self.feed.strip().lower()
         self.adjustment = self.adjustment.strip().lower()
         super().save(*args, **kwargs)
+
+
+class ProviderAdmissionState(models.Model):
+    """Bounded coordination state, not market observations or job history."""
+
+    provider = models.CharField(max_length=32, primary_key=True)
+    request_starts = models.JSONField(default=list)
+    active_slots = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = "market_data_provider_admission"

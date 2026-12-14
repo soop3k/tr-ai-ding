@@ -3,10 +3,18 @@ version: e2e-guarded
 daily_usd: 0.25
 monthly_usd: 0.25
 default_route: browser-model
+override_routes: [browser-model, browser-cancel]
 routes:
   browser-model:
     provider: openai
     model: browser-fixture
+    pricing_version: fixture-v1
+    input_usd_per_million: 1
+    output_usd_per_million: 1
+    max_prompt_tokens: 32768
+  browser-cancel:
+    provider: openai
+    model: browser-cancel
     pricing_version: fixture-v1
     input_usd_per_million: 1
     output_usd_per_million: 1

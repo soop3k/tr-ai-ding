@@ -15,6 +15,7 @@ from faststream.kafka.message import KafkaAckableMessage
 from opentelemetry import trace
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from jobs.command_routing import COMMAND_GROUPS, LEGACY_COMMANDS
 from telemetry.propagation import context_from_headers, trace_id_from_headers
 
 
@@ -243,15 +244,15 @@ class JobConsumerAdapter:
         await asyncio.sleep(0.25)
 
 
-def register_job_consumer(broker: Any, worker: Any, *, topic: str = "system.commands") -> Any:
+def register_job_consumer(broker: Any, worker: Any, *, topic: str = LEGACY_COMMANDS) -> Any:
     adapter = JobConsumerAdapter(worker)
 
     @broker.subscriber(  # type: ignore[misc]
         topic,
-        group_id="traiding.system.diagnostics.v1",
+        group_id=COMMAND_GROUPS[topic],
         ack_policy=AckPolicy.MANUAL,
         auto_offset_reset="earliest",
-        max_workers=3,
+        max_workers=3 if topic == LEGACY_COMMANDS else 4,
     )
     async def consume(body: dict[str, Any], message: KafkaMessage) -> None:
         try:
@@ -261,6 +262,11 @@ def register_job_consumer(broker: Any, worker: Any, *, topic: str = "system.comm
             # FastStream logs escaped exceptions. Raise outside the handler so
             # the original failure is absent from the exception chain.
             pass
-        raise RuntimeError("Diagnostic command processing failed") from None
+        failure = (
+            "Diagnostic command processing failed"
+            if topic == LEGACY_COMMANDS
+            else "Job command processing failed"
+        )
+        raise RuntimeError(failure) from None
 
     return consume

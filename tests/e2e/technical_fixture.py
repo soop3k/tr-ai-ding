@@ -2,6 +2,7 @@
 
 import os
 from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -13,7 +14,7 @@ from django.db import transaction
 from django.test import override_settings
 from django.utils import timezone
 
-_COUNTS = {"E2ESMA": 4, "E2ESCARCE": 2}
+_COUNTS = {"E2ESMA": 4, "E2ESCARCE": 2, "E2EREPORT": 80}
 
 
 def _market_read_response(request: httpx.Request) -> httpx.Response:
@@ -99,7 +100,11 @@ def _seed() -> None:
             status=SourceStatus.Status.UP,
             checked_at=now,
             capabilities={
+                "provider_symbol": "AAPL",
                 "provider_venue": "XNGS",
+                "currency": "USD",
+                "timezone": "America/New_York",
+                "instrument_type": "STOCK",
                 "coverage_start": (today - timedelta(days=14)).isoformat(),
                 "coverage_end": (today - timedelta(days=1)).isoformat(),
                 "observed_daily_opens": [(today - timedelta(days=14)).isoformat()],
@@ -125,22 +130,27 @@ def _seed() -> None:
             )
             for index in range(count):
                 opened = today - timedelta(days=count + 2 - index)
+                close = Decimal(10 + index)
+                if symbol == "E2EREPORT":
+                    swing = 6 - abs((index + 4) % 12 - 6)
+                    close = Decimal(9350 + index * 36 + swing * 150) / 100
                 Candle.objects.create(
                     instrument=instrument,
                     interval="1D",
                     open_time=opened,
                     close_time=opened + timedelta(days=1),
-                    open=10,
-                    high=12 + index,
-                    low=9,
-                    close=10 + index,
-                    volume=100 + index,
+                    open=close - 1 if symbol == "E2EREPORT" else 10,
+                    high=close + 2,
+                    low=close - 2 if symbol == "E2EREPORT" else 9,
+                    close=close,
+                    volume=2200000 + (index % 11) * 145000 if symbol == "E2EREPORT" else 100 + index,
                     currency="USD",
                     provider="ALPACA",
                     provider_symbol=symbol,
                     feed="iex",
                     adjustment="raw",
                     fetched_at=now,
+                    delayed=symbol == "E2EREPORT",
                     is_closed=True,
                 )
 

@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { components } from "../../generated/api";
 import { ApiError, json, mutate } from "../../shared/api";
-import { makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
+import {
+  jobStepLabel,
+  makeIdempotencyKey,
+  TERMINAL,
+} from "../../shared/formatting";
 import { StatusBadge } from "../../shared/StatusBadge";
 import { ImportHistory } from "./ImportHistory";
 import { AIAnalysisDetails } from "../analysis/AIAnalysisDetails";
 import { AIRunPanel } from "../analysis/AIRunPanel";
 import { TechnicalRunPanel } from "../analysis/TechnicalRunPanel";
+import { SavedTechnicalResults } from "../analysis/TechnicalResults";
 import { MarketImportForm } from "../sources/MarketImportForm";
+import { JobStepMonitor, traceHref } from "../monitoring/JobStepMonitor";
+import { MonitoringOverview } from "../monitoring/MonitoringOverview";
 
 type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
@@ -28,20 +35,6 @@ async function read<T>(url: string, signal: AbortSignal) {
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     }),
   );
-}
-
-function traceHref(base: string | null, traceId: string): string | null {
-  if (!base || !/^[a-f0-9]{32}$/i.test(traceId)) return null;
-  try {
-    const url = new URL(base, window.location.origin);
-    if (!["http:", "https:"].includes(url.protocol)) return null;
-    url.pathname = `${url.pathname.replace(/\/$/, "")}/trace/${traceId}`;
-    url.search = "";
-    url.hash = "";
-    return url.href;
-  } catch {
-    return null;
-  }
 }
 
 function Timestamp({ value }: { value: string | null }) {
@@ -158,6 +151,7 @@ function JobProgress({ jobId }: { jobId: string }) {
   const [cancelPrompt, setCancelPrompt] = useState(false);
   const [cancelPending, setCancelPending] = useState(false);
   const [cancelError, setCancelError] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const cancelKey = useRef<string | null>(null);
   const cancelInFlight = useRef(false);
   const [jaeger, setJaeger] = useState<string | null>(null);
@@ -176,10 +170,19 @@ function JobProgress({ jobId }: { jobId: string }) {
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout>;
-    const poll = async (wait: number) => {
-      const schedule = () => {
-        timer = setTimeout(() => void poll(Math.min(wait * 2, 4000)), wait);
-      };
+    let pending = false;
+    let terminal = false;
+    let retryDelay = 1000;
+    const schedule = (wait: number) => {
+      if (!document.hidden && !signal.aborted) {
+        clearTimeout(timer);
+        timer = setTimeout(() => void poll(), wait);
+      }
+    };
+    const poll = async () => {
+      if (pending || terminal || document.hidden || signal.aborted) return;
+      clearTimeout(timer);
+      pending = true;
       try {
         const job = await read<Job>(`/api/v1/system/jobs/${jobId}`, signal);
         if (signal.aborted) return;
@@ -209,7 +212,9 @@ function JobProgress({ jobId }: { jobId: string }) {
           setSnapshot({ job, result });
         }
         setReadError(null);
-        if (!TERMINAL.includes(job.status)) schedule();
+        terminal = TERMINAL.includes(job.status);
+        retryDelay = 1000;
+        if (!terminal) schedule(1000);
         if (
           job.job_type === "MARKET_IMPORT" &&
           (job.status === "FAILED" || job.status === "INTERRUPTED") &&
@@ -244,14 +249,26 @@ function JobProgress({ jobId }: { jobId: string }) {
         if (
           !missing &&
           !(error instanceof ApiError && [401, 403].includes(error.status ?? 0))
-        )
-          schedule();
+        ) {
+          schedule(retryDelay);
+          retryDelay = Math.min(retryDelay * 2, 15000);
+        }
+      } finally {
+        pending = false;
       }
     };
-    void poll(250);
+    const wake = () => {
+      if (document.hidden) clearTimeout(timer);
+      else void poll();
+    };
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", wake);
+    void poll();
     return () => {
       controller.abort();
       clearTimeout(timer);
+      window.removeEventListener("focus", wake);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [jobId, refresh]);
 
@@ -311,6 +328,16 @@ function JobProgress({ jobId }: { jobId: string }) {
   const failed = job?.status === "FAILED" || job?.status === "INTERRUPTED";
   const isImport = !job || job.job_type === "MARKET_IMPORT";
   const outcome = job?.result;
+  const technicalCompleted =
+    job?.job_type === "TECHNICAL_ANALYSIS" && job.status === "COMPLETED";
+  const technicalResult =
+    technicalCompleted &&
+    outcome &&
+    "analysis_run_id" in outcome &&
+    UUID.test(outcome.analysis_run_id) &&
+    UUID.test(outcome.snapshot_id)
+      ? outcome
+      : null;
   const probe =
     job?.job_type === "SOURCE_TEST" && outcome && "provider" in outcome
       ? outcome
@@ -321,6 +348,45 @@ function JobProgress({ jobId }: { jobId: string }) {
       : null;
   const trace = job?.trace_id;
   const href = trace ? traceHref(jaeger, trace) : null;
+
+  if (job && technicalResult) {
+    return (
+      <>
+        {readError && (
+          <p className="error-message" role="alert">
+            {readError}
+          </p>
+        )}
+        <SavedTechnicalResults
+          key={`${technicalResult.analysis_run_id}:${job.generation}`}
+          result={technicalResult}
+          job={job}
+          execution={
+            <>
+              {href ? (
+                <a
+                  className="text-link"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Pokaż ślad
+                </a>
+              ) : trace ? (
+                <code>{trace}</code>
+              ) : null}
+              <JobStepMonitor
+                jobId={jobId}
+                jaeger={jaeger}
+                active={false}
+                version={`${job.generation}:${job.attempt_count}:${job.status}`}
+              />
+            </>
+          }
+        />
+      </>
+    );
+  }
 
   return (
     <section
@@ -353,8 +419,14 @@ function JobProgress({ jobId }: { jobId: string }) {
             <dd>
               {job.generation} / {job.attempt_count}
             </dd>
+            {job.job_type === "TECHNICAL_ANALYSIS" && (
+              <>
+                <dt>Środowisko</dt>
+                <dd>Python · 0 wywołań LLM</dd>
+              </>
+            )}
             <dt>Aktualny krok</dt>
-            <dd>{job.current_step ?? "—"}</dd>
+            <dd>{job.current_step ? jobStepLabel(job.current_step) : "—"}</dd>
             <dt>{isImport ? "Postęp importu" : "Postęp zadania"}</dt>
             <dd>
               <progress
@@ -382,6 +454,22 @@ function JobProgress({ jobId }: { jobId: string }) {
               )}
             </dd>
           </dl>
+          <details
+            className="result-block"
+            onToggle={(event) => {
+              setShowSteps(event.currentTarget.open);
+            }}
+          >
+            <summary>Kroki i próby zadania</summary>
+            {showSteps && (
+              <JobStepMonitor
+                jobId={jobId}
+                jaeger={jaeger}
+                active={!TERMINAL.includes(job.status)}
+                version={`${job.generation}:${job.attempt_count}:${job.status}`}
+              />
+            )}
+          </details>
           {failed && (
             <div className="failure-block">
               <strong>
@@ -477,6 +565,11 @@ function JobProgress({ jobId }: { jobId: string }) {
             (!runId || !UUID.test(runId)) && (
               <p role="alert">Brak identyfikatora zapisanego raportu.</p>
             )}
+          {technicalCompleted && !technicalResult && (
+            <p role="alert">
+              Brak odnośnika do zapisanego wyniku analizy technicznej.
+            </p>
+          )}
         </>
       )}
       {probe && (
@@ -529,30 +622,73 @@ function JobProgress({ jobId }: { jobId: string }) {
   );
 }
 
-export function ImportJobMonitor({ jobId }: { jobId: string | null }) {
+const MANUAL_TASKS = [
+  ["import", "Import danych"],
+  ["technical", "Analiza techniczna"],
+  ["ai", "Analiza AI lub pełna"],
+] as const;
+
+export function ImportJobMonitor({
+  jobId,
+  newTask = null,
+}: {
+  jobId: string | null;
+  newTask?: string | null;
+}) {
   const [acceptedAnalysis, setAcceptedAnalysis] = useState<string | null>(null);
   return (
     <>
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">DANE RYNKOWE</p>
-          <h1>Monitoring importu</h1>
-        </div>
+        <h1>{!jobId && newTask ? "Nowe zadanie" : "Monitoring zadań"}</h1>
+        {!jobId && !newTask && (
+          <a
+            className="secondary-action monitor-new-task"
+            href="/agents?new=import"
+          >
+            Nowe zadanie
+          </a>
+        )}
       </div>
-      {!jobId ? (
+      {!jobId && newTask ? (
         <>
-          <MarketImportForm />
-          <TechnicalRunPanel />
-          <AIRunPanel onAccepted={setAcceptedAnalysis} />
-          {acceptedAnalysis && (
-            <JobProgress key={acceptedAnalysis} jobId={acceptedAnalysis} />
+          <a className="text-link" href="/agents">
+            Wróć do monitoringu zadań
+          </a>
+          <nav className="monitor-task-types" aria-label="Typ nowego zadania">
+            {MANUAL_TASKS.map(([key, title]) => (
+              <a
+                key={key}
+                className="secondary-action monitor-new-task"
+                aria-current={newTask === key ? "page" : undefined}
+                href={`/agents?new=${key}`}
+              >
+                {title}
+              </a>
+            ))}
+          </nav>
+          {newTask === "import" && <MarketImportForm />}
+          {newTask === "technical" && <TechnicalRunPanel />}
+          {newTask === "ai" && (
+            <>
+              <AIRunPanel onAccepted={setAcceptedAnalysis} />
+              {acceptedAnalysis && (
+                <JobProgress key={acceptedAnalysis} jobId={acceptedAnalysis} />
+              )}
+            </>
           )}
+          {!MANUAL_TASKS.some(([key]) => key === newTask) && (
+            <p role="alert">Nieprawidłowy typ zadania.</p>
+          )}
+        </>
+      ) : !jobId ? (
+        <>
           <ImportHistory />
+          <MonitoringOverview />
         </>
       ) : UUID.test(jobId) ? (
         <>
           <a className="text-link" href="/agents">
-            Wróć do historii zadań
+            Wróć do monitoringu zadań
           </a>
           <JobProgress key={jobId.toLowerCase()} jobId={jobId.toLowerCase()} />
         </>

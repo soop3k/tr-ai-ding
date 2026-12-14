@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { components, operations } from "../../generated/api";
-import { json } from "../../shared/api";
-import { date } from "../../shared/formatting";
+import { useMonitorRead } from "../monitoring/useMonitorRead";
+import { roles } from "../monitoring/monitoringLabels";
+import { date, jobStepLabel } from "../../shared/formatting";
 import { StatusBadge } from "../../shared/StatusBadge";
 
 type JobPage = components["schemas"]["JobPage"];
@@ -12,17 +13,18 @@ type Filters = {
   instrument: string;
   from: string;
   to: string;
+  agent: Query["agent"] | "";
+  model: string;
 };
-type Request = { filters: Filters; page: number };
-type State =
-  | { request: Request; kind: "loaded"; page: JobPage }
-  | { request: Request; kind: "error" };
+type Request = { filters: Filters; page: number; active: boolean };
 const empty: Filters = {
   status: "",
-  type: "MARKET_IMPORT",
+  type: "",
   instrument: "",
   from: "",
   to: "",
+  agent: "",
+  model: "",
 };
 const jobTypes = [
   ["MARKET_IMPORT", "Import danych"],
@@ -33,10 +35,13 @@ const jobTypes = [
   ["FULL_ANALYSIS", "Pełna analiza"],
 ] as const satisfies readonly [Query["type"], string][];
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const statuses = [
+const activeStatuses = [
   ["PENDING", "Oczekujące"],
   ["RUNNING", "W toku"],
   ["RETRYING", "Ponawiane"],
+] as const satisfies readonly [Query["status"], string][];
+const statuses = [
+  ...activeStatuses,
   ["COMPLETED", "Zakończone"],
   ["FAILED", "Błędne"],
   ["INTERRUPTED", "Przerwane"],
@@ -46,44 +51,32 @@ const statuses = [
 export function ImportHistory() {
   const [draft, setDraft] = useState(empty);
   const [filterError, setFilterError] = useState<string | null>(null);
-  const [request, setRequest] = useState<Request>({ filters: empty, page: 1 });
-  const [state, setState] = useState<State | null>(null);
-  const current = state?.request === request ? state : null;
-  const page = current?.kind === "loaded" ? current.page : null;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const params = new URLSearchParams({
-      page: String(request.page),
-      page_size: "20",
-    });
-    const { status, type, instrument, from, to } = request.filters;
-    if (type) params.set("type", type);
-    if (instrument) params.set("instrument", instrument);
-    if (status) params.set("status", status);
-    if (from && to) {
-      params.set("from", `${from}T00:00:00Z`);
-      // The form's last day is inclusive; the server's instant is exclusive.
-      params.set("to", new Date(Date.parse(to) + 86_400_000).toISOString());
-    }
-    void (async () => {
-      try {
-        const response = await fetch(`/api/v1/system/jobs?${params}`, {
-          credentials: "same-origin",
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(15000),
-          ]),
-        });
-        const page = await json<JobPage>(response);
-        if (!controller.signal.aborted)
-          setState({ request, kind: "loaded", page });
-      } catch {
-        if (!controller.signal.aborted) setState({ request, kind: "error" });
-      }
-    })();
-    return () => controller.abort();
-  }, [request]);
+  const [request, setRequest] = useState<Request>({
+    filters: empty,
+    page: 1,
+    active: true,
+  });
+  const params = new URLSearchParams({
+    page: String(request.page),
+    page_size: "20",
+  });
+  if (request.active) params.set("active", "true");
+  const { status, type, instrument, from, to, agent, model } = request.filters;
+  if (type) params.set("type", type);
+  if (instrument) params.set("instrument", instrument);
+  if (status) params.set("status", status);
+  if (agent) params.set("agent", agent);
+  if (model) params.set("model", model);
+  if (from && to) {
+    params.set("from", `${from}T00:00:00Z`);
+    // The form's last day is inclusive; the server's instant is exclusive.
+    params.set("to", new Date(Date.parse(to) + 86_400_000).toISOString());
+  }
+  const history = useMonitorRead<JobPage>(
+    `/api/v1/system/jobs?${params}`,
+    request.page === 1 ? (request.active ? 10_000 : 30_000) : undefined,
+  );
+  const page = history.data;
 
   function applyFilters(event: React.FormEvent) {
     event.preventDefault();
@@ -97,21 +90,72 @@ export function ImportHistory() {
           ? "Podaj oba dni w poprawnej kolejności (maks. 366 dni)."
           : null;
     setFilterError(error);
-    if (!error) setRequest({ filters: { ...draft, instrument }, page: 1 });
+    if (!error)
+      setRequest({
+        ...request,
+        filters: { ...draft, instrument, model: draft.model.trim() },
+        page: 1,
+      });
+  }
+
+  const availableStatuses = request.active ? activeStatuses : statuses;
+
+  function showScope(active: boolean) {
+    if (active === request.active) return;
+    const keepStatus = (status: Filters["status"]) =>
+      !active || activeStatuses.some(([value]) => value === status)
+        ? status
+        : "";
+    setDraft({ ...draft, status: keepStatus(draft.status) });
+    setRequest({
+      active,
+      filters: {
+        ...request.filters,
+        status: keepStatus(request.filters.status),
+      },
+      page: 1,
+    });
   }
 
   return (
-    <section className="history-panel" aria-labelledby="import-history-title">
+    <section
+      className="history-panel job-queue"
+      aria-labelledby="import-history-title"
+    >
       <div className="panel-heading">
-        <h2 id="import-history-title">Historia zadań</h2>
+        <h2 id="import-history-title">Kolejka zadań</h2>
         <button
           type="button"
           className="secondary-action"
-          disabled={!current}
-          onClick={() => setRequest({ ...request })}
+          onClick={history.refresh}
         >
-          Odśwież historię
+          Odśwież
         </button>
+      </div>
+      <div
+        className="mode-picker job-queue-scope"
+        role="group"
+        aria-label="Zakres kolejki"
+      >
+        <button
+          type="button"
+          className={`mode-button${request.active ? " selected" : ""}`}
+          aria-pressed={request.active}
+          onClick={() => showScope(true)}
+        >
+          Aktywne
+        </button>
+        <button
+          type="button"
+          className={`mode-button${request.active ? "" : " selected"}`}
+          aria-pressed={!request.active}
+          onClick={() => showScope(false)}
+        >
+          Wszystkie
+        </button>
+        {history.updated && (
+          <span className="muted">Ostatni odczyt {date(history.updated)}</span>
+        )}
       </div>
       <form className="filter-row" onSubmit={applyFilters}>
         <label>
@@ -149,14 +193,14 @@ export function ImportHistory() {
           <select
             value={draft.status}
             onChange={(event) => {
-              const selected = statuses.find(
+              const selected = availableStatuses.find(
                 ([value]) => value === event.target.value,
               );
               setDraft({ ...draft, status: selected?.[0] ?? "" });
             }}
           >
             <option value="">Wszystkie</option>
-            {statuses.map(([value, label]) => (
+            {availableStatuses.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -183,39 +227,75 @@ export function ImportHistory() {
             onChange={(event) => setDraft({ ...draft, to: event.target.value })}
           />
         </label>
+        <label>
+          Agent zadania{" "}
+          <select
+            value={draft.agent}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDraft({
+                ...draft,
+                agent: value in roles ? (value as keyof typeof roles) : "",
+              });
+            }}
+          >
+            <option value="">Wszyscy</option>
+            {Object.entries(roles).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Model zadania{" "}
+          <input
+            value={draft.model}
+            maxLength={128}
+            onChange={(event) =>
+              setDraft({ ...draft, model: event.target.value })
+            }
+          />
+        </label>
         <button className="secondary-action" type="submit">
           Filtruj
         </button>
       </form>
       {filterError && <p role="alert">{filterError}</p>}
-      {!current && <p role="status">Ładowanie historii importów…</p>}
-      {current?.kind === "error" && (
+      {history.loading && <p role="status">Ładowanie zadań…</p>}
+      {history.error && !page && (
         <div className="error-message" role="alert">
-          Nie można pobrać historii importów.{" "}
-          <button type="button" onClick={() => setRequest({ ...request })}>
+          Nie można odczytać zadań.{" "}
+          <button type="button" onClick={history.refresh}>
             Ponów odczyt
           </button>
         </div>
       )}
+      {history.error && page && (
+        <p className="error-message" role="status">
+          Nie udało się odświeżyć kolejki. Widoczne dane pochodzą z ostatniego
+          odczytu.
+        </p>
+      )}
       {page?.results.length === 0 && (
         <p className="empty-state">
-          {request.filters.type === "MARKET_IMPORT"
-            ? "Brak pasujących importów."
+          {request.active
+            ? "Brak pasujących aktywnych zadań."
             : "Brak pasujących zadań."}
         </p>
       )}
       {!!page?.results.length && (
         <div className="table-wrap">
           <table>
-            <caption className="sr-only">Zapisane zadania</caption>
+            <caption className="sr-only">Zadania</caption>
             <thead>
               <tr>
                 <th scope="col">ID zadania</th>
                 <th scope="col">Typ</th>
                 <th scope="col">Instrument</th>
                 <th scope="col">Status</th>
-                <th scope="col">Postęp</th>
-                <th scope="col">Utworzono</th>
+                <th scope="col">Etap i postęp</th>
+                <th scope="col">Aktualizacja</th>
               </tr>
             </thead>
             <tbody>
@@ -224,9 +304,11 @@ export function ImportHistory() {
                   <td>
                     <a
                       className="table-link"
+                      aria-label={job.id}
+                      title={job.id}
                       href={`/agents?job=${encodeURIComponent(job.id)}`}
                     >
-                      {job.id}
+                      {job.id.slice(0, 8)}
                     </a>
                   </td>
                   <td>
@@ -241,8 +323,15 @@ export function ImportHistory() {
                   <td>
                     <StatusBadge status={job.status} />
                   </td>
-                  <td>{job.progress}%</td>
-                  <td>{date(job.created_at)}</td>
+                  <td>
+                    {job.current_step && (
+                      <span className="job-queue-step">
+                        {jobStepLabel(job.current_step)}
+                      </span>
+                    )}
+                    <span>{job.progress}%</span>
+                  </td>
+                  <td>{date(job.updated_at ?? job.created_at)}</td>
                 </tr>
               ))}
             </tbody>

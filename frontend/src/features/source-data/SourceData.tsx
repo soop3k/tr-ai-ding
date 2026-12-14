@@ -298,7 +298,7 @@ export function SourceData() {
         )}
       </section>
       <a className="text-link" href="/agents">
-        Otwórz monitoring importu
+        Otwórz monitoring zadań
       </a>
     </div>
   );

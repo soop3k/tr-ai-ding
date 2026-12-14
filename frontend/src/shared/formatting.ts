@@ -9,6 +9,19 @@ export const TERMINAL: JobStatus[] = [
   "CANCELLED",
 ];
 
+const JOB_STEPS = new Map([
+  ["market_import", "Pobieranie danych rynkowych"],
+  ["source_test", "Sprawdzanie źródła"],
+  ["technical_data_acquisition", "Sprawdzanie i pobieranie świec"],
+  ["technical_calculation", "Obliczanie wskaźników"],
+  ["analysis_execution", "Wykonywanie analizy"],
+  ["diagnostic_checksum", "Diagnostyka"],
+]);
+
+export function jobStepLabel(step: string) {
+  return JOB_STEPS.get(step) ?? step;
+}
+
 export function makeIdempotencyKey() {
   const c = globalThis.crypto;
   if (c?.randomUUID) return c.randomUUID();

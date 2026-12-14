@@ -251,23 +251,27 @@ class ExtendedAnalysisConfigurationView(AnalysisConfigurationView):
         config: RouterConfig = settings.LLM_ROUTER_CONFIG
         ai_status = "NOT_CONFIGURED"
         router = AccountedRouter(config)
-        try:
-            # UI-16 starts all three default roles. An explicitly selected
-            # subset can still be admitted by the start endpoint.
-            for role in ROLES:
+        ready_agents = []
+        for role in ROLES:
+            try:
                 resolve_admission_route(router, role)
-        except ModelExecutionError:
-            pass
-        else:
+            except ModelExecutionError:
+                continue
+            ready_agents.append(role)
+        override_available = any(
+            config.routes[alias].credential_available_for_admission()
+            for alias in config.override_routes
+        )
+        if ready_agents or override_available:
             periods = budget_status(BudgetLimits(config.daily_usd, config.monthly_usd))
-            ai_status = (
-                "READY"
-                if min(periods.daily.remaining_usd, periods.monthly.remaining_usd) > 0
-                else "BUDGET_BLOCKED"
-            )
+            if min(periods.daily.remaining_usd, periods.monthly.remaining_usd) <= 0:
+                ai_status = "BUDGET_BLOCKED"
+            elif len(ready_agents) == len(ROLES):
+                ai_status = "READY"
         response.data["ai"] = {
             "status": ai_status,
             "agents": ROLES,
+            "ready_agents": ready_agents,
             "routing_version": config.fingerprint,
             "full_history_days_max": _HISTORY_DAYS,
             "models": [
@@ -278,6 +282,7 @@ class ExtendedAnalysisConfigurationView(AnalysisConfigurationView):
                     "temperature": route.temperature,
                     "max_output_tokens": route.max_output_tokens,
                     "override_allowed": alias in config.override_routes,
+                    "available": route.credential_available_for_admission(),
                 }
                 for alias, route in sorted(config.routes.items())
             ],

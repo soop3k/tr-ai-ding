@@ -4,6 +4,38 @@ import type { components } from "../src/generated/api";
 type JobPage = components["schemas"]["JobPage"];
 type Registered = components["schemas"]["RegisteredInstrument"];
 
+test("opens on the active job queue and keeps manual forms in a separate view", async ({
+  page,
+}) => {
+  const activeQueue = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === "/api/v1/system/jobs" &&
+      url.searchParams.get("active") === "true"
+    );
+  });
+  await page.goto("/");
+  expect((await activeQueue).ok()).toBe(true);
+  await expect(
+    page.getByRole("heading", { name: "Monitoring zadań" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Kolejka zadań" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Import historyczny" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Nowe zadanie" }).click();
+  await expect(page).toHaveURL(/\/agents\?new=import$/);
+  await expect(
+    page.getByRole("heading", { name: "Import historyczny" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Analiza techniczna" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Nowa analiza techniczna" }),
+  ).toBeVisible();
+});
+
 test("filters and pages persisted job history before reopening an import", async ({
   page,
 }) => {
@@ -14,14 +46,11 @@ test("filters and pages persisted job history before reopening an import", async
   expect(
     await page.getByRole("heading", { name: "Import historyczny" }).count(),
   ).toBe(0);
-  const historyResponse = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === "/api/v1/system/jobs" &&
-      response.request().method() === "GET",
-  );
-  await page.getByRole("link", { name: "Otwórz monitoring importu" }).click();
+  await page.getByRole("link", { name: "Otwórz monitoring zadań" }).click();
   await expect(page).toHaveURL(/\/agents$/);
-  const initial = await historyResponse;
+  const initial = await page.request.get(
+    "/api/v1/system/jobs?type=MARKET_IMPORT&status=COMPLETED",
+  );
   expect(initial.ok()).toBe(true);
   const jobs = (await initial.json()) as JobPage;
   const instrument = jobs.results.find(
@@ -31,7 +60,9 @@ test("filters and pages persisted job history before reopening an import", async
     instrument,
     "The disposable stack seeds durable import history",
   ).toBeDefined();
-  const history = page.getByRole("region", { name: "Historia zadań" });
+  const history = page.getByRole("region", { name: "Kolejka zadań" });
+  await history.getByRole("button", { name: "Wszystkie" }).click();
+  await history.getByLabel("Typ zadania").selectOption("MARKET_IMPORT");
   await history.getByLabel("Status").selectOption("COMPLETED");
   await history.getByLabel("ID instrumentu").fill(instrument!.id);
   await history.getByRole("button", { name: "Filtruj" }).click();
@@ -69,8 +100,9 @@ test("filters and pages persisted job history before reopening an import", async
 test("chooses an exact search match and reads routed quote and partial fundamentals", async ({
   page,
 }) => {
-  await page.goto("/agents");
+  await page.goto("/agents?new=import");
   const form = page.getByRole("region", { name: "Import historyczny" });
+  await form.getByLabel("Źródło wyszukiwania").selectOption("TWELVE_DATA");
   await form
     .getByLabel("Symbol lub nazwa instrumentu do importu")
     .fill("Browser Quote");
@@ -139,7 +171,8 @@ test("reopens a persisted blocked fallback without reporting a successful import
   page,
 }) => {
   await page.goto("/agents");
-  const history = page.getByRole("region", { name: "Historia zadań" });
+  const history = page.getByRole("region", { name: "Kolejka zadań" });
+  await history.getByRole("button", { name: "Wszystkie" }).click();
   const seedResponse = await page.request.get(
     "/api/v1/system/jobs?type=MARKET_IMPORT&status=COMPLETED",
   );
@@ -191,7 +224,7 @@ test("submits only the bounded source-probe window for a Twelve Data import", as
     coverage_start: expect.any(String),
     coverage_end: expect.any(String),
   });
-  await page.goto("/agents");
+  await page.goto("/agents?new=import");
   const form = page.getByRole("region", { name: "Import historyczny" });
   await form.getByLabel("Źródło wyszukiwania").selectOption("TWELVE_DATA");
   await form.getByLabel("Symbol lub nazwa instrumentu do importu").fill("AAPL");

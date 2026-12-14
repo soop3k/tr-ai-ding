@@ -5,13 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import replace
 from datetime import timedelta
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 from uuid import UUID
-
-import yaml
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -44,6 +43,16 @@ from .twelve_capability import canonical_twelve_exchange
 _VENUE = r"[A-Za-z0-9]{2,8}"
 _QUERY = r"[A-Za-z0-9][A-Za-z0-9 .&'_-]{0,31}"
 _PROVIDERS = ("ALPACA", "TWELVE_DATA")
+_ALPACA_US_VENUES = {
+    "ARCX",
+    "BATS",
+    "IEXG",
+    "XASE",
+    "XBOS",
+    "XNAS",
+    "XNYS",
+    "XPHL",
+}
 
 
 def _verified_mappings(provider: str) -> QuerySet[ProviderMapping]:
@@ -54,20 +63,71 @@ def _verified_mappings(provider: str) -> QuerySet[ProviderMapping]:
     return mappings.filter(venue=F("instrument__exchange")) if provider == "ALPACA" else mappings
 
 
-@lru_cache(maxsize=1)
-def _alpaca_bootstrap() -> tuple[DiscoveredInstrument, ...]:
-    path = Path(__file__).with_name("providers") / "alpaca_bootstrap.yaml"
-    return tuple(
-        DiscoveredInstrument(
-            item["symbol"],
-            item["name"],
-            item["exchange"],
-            item["currency"],
-            item["timezone"],
-            InstrumentType(item["instrument_type"]),
+@lru_cache(maxsize=4)
+def _configured_alpaca_listings(raw: str) -> tuple[DiscoveredInstrument, ...]:
+    try:
+        rows = json.loads(raw)
+        if not isinstance(rows, list) or len(rows) > 200:
+            raise ValueError
+        assets = []
+        for item in rows:
+            asset = DiscoveredInstrument(
+                item["symbol"].upper(),
+                item["name"].strip(),
+                item["exchange"].upper(),
+                item["currency"].upper(),
+                item["timezone"],
+                InstrumentType(item["instrument_type"]),
+            )
+            CanonicalInstrument(
+                asset.symbol, asset.exchange, asset.instrument_type, asset.currency, asset.timezone
+            )
+            ZoneInfo(asset.timezone)
+            if not 1 <= len(asset.name) <= 200:
+                raise ValueError
+            assets.append(asset)
+        return tuple(assets)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise ProviderError(
+            ProviderErrorCode.INVALID_PROVIDER_RESPONSE, "Invalid Alpaca listing configuration"
+        ) from None
+
+
+def _alpaca_listing_matches(
+    candidates: tuple[DiscoveredInstrument, ...],
+    query: str,
+    venue: str | None,
+    subtype: str | None,
+) -> tuple[DiscoveredInstrument, ...]:
+    matches: dict[tuple[str, str], DiscoveredInstrument] = {}
+    ambiguous = set()
+    for asset in candidates:
+        if asset.currency != "USD" or asset.instrument_type not in {
+            InstrumentType.STOCK,
+            InstrumentType.ETF,
+            InstrumentType.US_EQUITY,
+        }:
+            continue
+        exchange = canonical_twelve_exchange(
+            asset.exchange, asset.currency, asset.instrument_type.value, asset.timezone
         )
-        for item in yaml.safe_load(path.read_text(encoding="utf-8"))
-    )
+        if exchange not in _ALPACA_US_VENUES or (venue and exchange != venue.upper()):
+            continue
+        if subtype and asset.instrument_type.value != subtype:
+            continue
+        if not (
+            asset.symbol.startswith(query.upper()) or query.casefold() in asset.name.casefold()
+        ):
+            continue
+        identity = (asset.symbol, exchange)
+        match = replace(asset, exchange=exchange)
+        previous = matches.get(identity)
+        if previous is not None and (
+            previous.instrument_type != match.instrument_type or previous.timezone != match.timezone
+        ):
+            ambiguous.add(identity)
+        matches.setdefault(identity, match)
+    return tuple(match for identity, match in matches.items() if identity not in ambiguous)
 
 
 def _alpaca_market_data() -> AlpacaStockHistoricalAdapter:
@@ -79,7 +139,7 @@ def _alpaca_market_data() -> AlpacaStockHistoricalAdapter:
     )
 
 
-def _verify_alpaca_bootstrap_market_data(asset: DiscoveredInstrument) -> None:
+def _verify_alpaca_market_data(asset: DiscoveredInstrument) -> None:
     end = timezone.now() - timedelta(days=1)
     feed = Feed(settings.MARKET_DATA_ALPACA_FEED)
     _require_remaining_quota("ALPACA", feed)
@@ -114,7 +174,6 @@ def _register_verified_mapping(
     lookup = {"provider": provider, "provider_symbol": asset.symbol, "venue": asset.exchange}
     canonical_exchange = (
         canonical_twelve_exchange(
-            asset.symbol,
             asset.exchange,
             asset.currency,
             asset.instrument_type.value,
@@ -130,13 +189,9 @@ def _register_verified_mapping(
                 item = existing.instrument
                 return (
                     existing
-                    if (item.currency, item.instrument_type, item.timezone, item.exchange)
-                    == (
-                        asset.currency,
-                        asset.instrument_type.value,
-                        asset.timezone,
-                        canonical_exchange,
-                    )
+                    if (item.currency, item.instrument_type, item.timezone)
+                    == (asset.currency, asset.instrument_type.value, asset.timezone)
+                    and item.exchange in {canonical_exchange, asset.exchange}
                     else None
                 )
             if ProviderMapping.objects.filter(**lookup).exists():
@@ -210,6 +265,14 @@ def _search_twelve(query: str) -> tuple[DiscoveredInstrument, ...]:
     return _twelve_catalog().search(query)
 
 
+def _configured_alpaca_matches(
+    query: str, venue: str | None, subtype: str | None
+) -> tuple[DiscoveredInstrument, ...]:
+    return _alpaca_listing_matches(
+        _configured_alpaca_listings(settings.MARKET_DATA_ALPACA_LISTINGS), query, venue, subtype
+    )
+
+
 def _not_configured() -> Response:
     return problem(
         kind="provider-not-configured",
@@ -276,6 +339,7 @@ class InstrumentSearchView(ContractAPIView):
             return _invalid_request()
         limit = int(raw_limit)
         results: list[dict[str, str]] = []
+        twelve_assets: tuple[DiscoveredInstrument, ...] | None = None
         configured = settings.MARKET_DATA_PROVIDER_CONFIGURED
         if provider == "ALPACA" and not configured.get("ALPACA"):
             return _not_configured()
@@ -301,6 +365,15 @@ class InstrumentSearchView(ContractAPIView):
                 for item in local.order_by("provider_symbol", "venue")[:limit]
             )
             found = {(item["symbol"], item["exchange"]) for item in results}
+            try:
+                matches = _configured_alpaca_matches(q, venue, subtype)
+                if not results and not matches and configured.get("TWELVE_DATA"):
+                    twelve_assets = _search_twelve(q)
+                    matches = _alpaca_listing_matches(twelve_assets, q, venue, subtype)
+            except ProviderError as error:
+                if not results:
+                    return _provider_problem(error)
+                matches = ()
             results.extend(
                 _match_payload(
                     symbol=asset.symbol,
@@ -310,11 +383,8 @@ class InstrumentSearchView(ContractAPIView):
                     name=asset.name,
                     provider="ALPACA",
                 )
-                for asset in _alpaca_bootstrap()
+                for asset in matches
                 if (asset.symbol, asset.exchange) not in found
-                and (asset.symbol.startswith(q.upper()) or q.casefold() in asset.name.casefold())
-                and (venue is None or asset.exchange == venue.upper())
-                and (subtype is None or asset.instrument_type.value == subtype)
             )
 
         if provider == "TWELVE_DATA" or (
@@ -323,7 +393,7 @@ class InstrumentSearchView(ContractAPIView):
             if not configured.get("TWELVE_DATA"):
                 return _not_configured()
             try:
-                assets = _search_twelve(q)
+                assets = _search_twelve(q) if twelve_assets is None else twelve_assets
             except ProviderError as error:
                 return _provider_problem(error)
             results.extend(
@@ -432,30 +502,31 @@ class InstrumentRegisterView(ContractAPIView):
                         venue=exchange,
                     ).exists()
                 ):
+                    candidates = _configured_alpaca_matches(symbol, exchange, requested_type)
+                    if not any(item.symbol == symbol for item in candidates) and (
+                        settings.MARKET_DATA_PROVIDER_CONFIGURED.get("TWELVE_DATA")
+                    ):
+                        candidates = _alpaca_listing_matches(
+                            _search_twelve(symbol), symbol, exchange, requested_type
+                        )
                     asset = next(
                         (
-                            candidate
-                            for candidate in _alpaca_bootstrap()
-                            if (
-                                candidate.symbol,
-                                candidate.exchange,
-                                candidate.instrument_type.value,
-                                candidate.currency,
-                            )
-                            == (symbol, exchange, requested_type, currency)
+                            item
+                            for item in candidates
+                            if (item.symbol, item.currency) == (symbol, currency)
                         ),
                         None,
                     )
                     if asset is not None:
-                        _verify_alpaca_bootstrap_market_data(asset)
+                        _verify_alpaca_market_data(asset)
             else:
-                candidates = [
+                twelve_candidates = [
                     asset
                     for asset in _search_twelve(symbol)
                     if (asset.symbol, asset.exchange, asset.currency, asset.instrument_type.value)
                     == (symbol, exchange, currency, requested_type)
                 ]
-                asset = candidates[0] if len(candidates) == 1 else None
+                asset = twelve_candidates[0] if len(twelve_candidates) == 1 else None
         except ProviderError as error:
             return _provider_problem(error)
 

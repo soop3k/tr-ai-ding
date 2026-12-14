@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "../../app/AppShell";
 
@@ -20,7 +26,7 @@ const primary = {
 
 function openScreen(
   handle: (path: string, init?: RequestInit) => Promise<Response>,
-  route = "/agents",
+  route = "/agents?new=import",
   sources: unknown[] = [primary],
 ) {
   window.history.replaceState({}, "", route);
@@ -91,7 +97,23 @@ async function searchAndSelect() {
 }
 
 describe("MVP-1B market data navigation", () => {
-  it("places search and import in the monitor, not provider settings", async () => {
+  it("opens on the active job queue at the application root", async () => {
+    const calls = openScreen(unavailable, "/");
+    expect(
+      await screen.findByRole("heading", { name: "Kolejka zadań" }),
+    ).toBeTruthy();
+    expect(
+      calls.mock.calls.some(
+        ([url]) =>
+          url.includes("/api/v1/system/jobs?") && url.includes("active=true"),
+      ),
+    ).toBe(true);
+    expect(
+      screen.queryByRole("heading", { name: "Import historyczny" }),
+    ).toBeNull();
+  });
+
+  it("shows the job queue first and links to the separate manual form", async () => {
     openScreen(unavailable, "/settings/sources");
     await screen.findByText("Alpaca Markets");
     expect(
@@ -99,15 +121,19 @@ describe("MVP-1B market data navigation", () => {
         name: /search instruments|szukaj instrumentu/i,
       }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "Monitoring importu" }));
+    fireEvent.click(screen.getByRole("link", { name: "Monitoring zadań" }));
     expect(
-      screen.getByRole("heading", { name: "Monitoring importu" }),
+      screen.getByRole("heading", { name: "Monitoring zadań" }),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Nowe zadanie" })).toHaveAttribute(
+      "href",
+      "/agents?new=import",
+    );
     expect(
-      await screen.findByRole("button", {
+      screen.queryByRole("button", {
         name: "Szukaj instrumentu do importu",
       }),
-    ).toBeTruthy();
+    ).toBeNull();
   });
 
   it("selects exact identity and retries the actual import request without changing its idempotency key", async () => {
@@ -158,6 +184,7 @@ describe("MVP-1B market data navigation", () => {
     expect(submissions[1]).toEqual(submissions[0]);
     expect(JSON.parse(String(submissions[1][1]?.body))).toEqual({
       instrument_id: instrumentId,
+      provider_venue: "ARCX",
       interval: "1D",
       feed: "iex",
       adjustment: "raw",
@@ -169,7 +196,7 @@ it.each([
   ["XNGS", true],
   ["XNYS", false],
 ] as const)(
-  "only submits Twelve Data for the verified window and venue (selected %s)",
+  "uses the selected dates or an exact verified default for Twelve Data (selected %s)",
   async (exchange, allowed) => {
     const start = "2026-11-18T00:00:00Z";
     const end = "2026-12-01T00:00:00Z";
@@ -201,7 +228,7 @@ it.each([
         if (url === "/api/v1/imports") return reply({ job_id: jobId }, 202);
         return reply({}, 404);
       },
-      "/agents",
+      "/agents?new=import",
       [
         primary,
         {
@@ -245,9 +272,19 @@ it.each([
       expect(calls.mock.calls.some(([url]) => url === "/api/v1/imports")).toBe(
         false,
       );
-      return;
+      const form = within(
+        screen.getByRole("region", { name: "Import historyczny" }),
+      );
+      fireEvent.change(form.getByLabelText("Od (UTC)"), {
+        target: { value: "2026-11-18" },
+      });
+      expect(submit).toBeDisabled();
+      fireEvent.change(form.getByLabelText("Do (UTC, włącznie)"), {
+        target: { value: "2026-11-30" },
+      });
+    } else {
+      expect(screen.getByText(/Zweryfikowany zakres Twelve Data/)).toBeTruthy();
     }
-    expect(screen.getByText(/Zweryfikowany zakres Twelve Data/)).toBeTruthy();
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     await screen.findByRole("link", { name: "Sprawdź postęp importu" });
@@ -256,11 +293,12 @@ it.each([
     );
     expect(JSON.parse(String(creation?.[1]?.body))).toEqual({
       instrument_id: instrumentId,
+      provider_venue: exchange,
       interval: "1D",
       feed: "twelve_data",
       adjustment: "raw",
-      from_date: start,
-      to_date: end,
+      from_date: allowed ? start : new Date(start).toISOString(),
+      to_date: allowed ? end : new Date(end).toISOString(),
     });
   },
 );

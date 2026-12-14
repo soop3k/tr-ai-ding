@@ -11,6 +11,7 @@ from analysis.presentation import (
     LLMBudgetView,
     LLMUsageView,
 )
+from jobs.monitoring import JobStatisticsView, JobStepsView, StepExecutionsView
 from jobs.presentation import (
     CsrfView,
     DiagnosticJobCreateView,
@@ -64,7 +65,13 @@ urlpatterns = [
     path("health/ready", ReadyView.as_view()),
     path("api/v1/system/jobs/diagnostic", DiagnosticJobCreateView.as_view()),
     path("api/v1/system/diagnostics/jobs", DiagnosticJobCreateView.as_view()),
+    path("api/v1/system/jobs/statistics", JobStatisticsView.as_view()),
     path("api/v1/system/jobs/<uuid:job_id>", JobStatusView.as_view()),
+    path("api/v1/system/jobs/<uuid:job_id>/steps", JobStepsView.as_view()),
+    path(
+        "api/v1/system/jobs/<uuid:job_id>/steps/<slug:step_key>/executions",
+        StepExecutionsView.as_view(),
+    ),
     path("api/v1/system/jobs", JobListView.as_view()),
     path("api/v1/system/jobs/<uuid:job_id>/executions", ExecutionListView.as_view()),
     path("api/v1/system/jobs/<uuid:job_id>/retry", JobRetryView.as_view()),

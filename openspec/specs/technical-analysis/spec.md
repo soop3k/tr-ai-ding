@@ -1,6 +1,11 @@
-# Deterministic technical analysis
+# technical-analysis Specification
 
-## ADDED Requirements
+## Purpose
+
+Compute bounded technical indicators from immutable market-data snapshots and expose the stored inputs, parameterized results, and execution evidence.
+
+## Requirements
+
 ### Requirement: deterministic bounded indicators
 The system MUST calculate the supported technical indicators (SMA, EMA, RSI, MACD, ATR, volume mean/relative volume, support/resistance) from validated, ordered, closed-candle inputs using versioned deterministic algorithms and bounded parameters. It MUST NOT invoke an LLM or emit trading recommendations/signals.
 
@@ -18,6 +23,11 @@ The system MUST calculate the supported technical indicators (SMA, EMA, RSI, MAC
 
 ### Requirement: immutable reproducible input snapshot
 The system MUST freeze the exact normalized closed-candle inputs, canonical instrument/interval/range, source and feed provenance, selected indicators/parameters, and algorithm versions used for a technical run. A later run or market-data update MUST NOT alter a prior snapshot or result.
+
+#### Scenario: acquire missing closed candles before calculation
+- **WHEN** a technical run requests a range without sufficient cached closed candles
+- **THEN** the same job checks coverage and uses the existing bounded market-data path to fetch compatible missing candles before freezing its inputs
+- **AND** the UI shows the acquisition stage and reports unavailable provider data or insufficient observations without substituting a different series
 
 #### Scenario: run again with changed parameters
 - **WHEN** a user submits a new technical run with changed parameters after a prior run

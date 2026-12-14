@@ -9,6 +9,8 @@ Both adapters use market-data APIs only; no brokerage/order client is introduced
 
 Instrument search is bounded provider search, not a full catalog. Search results retain enough identity (symbol, venue/exchange/MIC, instrument type and currency where supplied) for the user to explicitly choose/register the intended instrument; ambiguous symbols are not silently registered.
 
+Alpaca listing discovery reuses existing verified mappings and listing metadata from the configured Twelve Data search or an operator-supplied Alpaca list. Verify bars on Alpaca before registration. The import form sends an explicit UTC date window for newly selected ranges. For Twelve Data, verify the exact registered symbol, venue, currency, timezone and daily interval against the time-series response in the fenced job before saving data. Source health probes remain independent of listing-level import support.
+
 Quotes and basic fundamentals (including market capitalization, sector and industry where available) are returned as timestamped source snapshots with field-level availability, freshness and provenance. Unsupported/unavailable values remain null or typed unavailable with a reason; do not infer missing values. Persist snapshots only through existing market-data persistence conventions where required by the existing contract, with natural identity and source/as-of provenance; no speculative new layer.
 
 ## Data quality
@@ -16,6 +18,8 @@ Provider responses are normalized through the port. Session-aware ranges and mis
 
 ## Job history
 Add a bounded, read-only `GET /api/v1/system/jobs` endpoint over existing jobs. Filters include status, job type, instrument and time range; sort is `created_at DESC`; pagination is bounded. The response exposes sanitized job summary fields and links to the existing job detail/status endpoint. The list reads existing durable jobs; it owns no business result data and exposes only sanitized summary/identity/status/timing and existing detail links. Keep newest-first ordering and bounded page size/query range. UI-16 renders loading, empty, error and paginated history states and links each row to `/agents?job=<id>`. No unbounded query or secret/error payload is exposed.
+
+The application opens on the active job queue, with all job types included by default. The queue uses server-side active-state filtering and bounded polling, showing the actual current step and instrument when available. Operators can switch to all jobs and open manual launch forms via a separate New Job view. The same list can show jobs from future automatic producers.
 
 ## Verification
 Use deterministic adapter/contract tests, PostgreSQL/Kafka integration where affected, a bounded real Alpaca smoke in its actually available US stock/ETF capability and Twelve Data smoke only when configured/available, Playwright for search/explicit selection, source status/provenance, compatible fallback and job-history navigation, and independent code/security review. Report unavailable credentials/entitlements as gaps, not successful smoke. Scheduler work remains excluded.

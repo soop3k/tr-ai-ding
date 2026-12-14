@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import asdict
+from datetime import datetime, timezone as utc_timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -10,8 +11,10 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
-from jobs.models import Job
+from jobs.models import Job, JobAttempt, JobStep
+from market_data.analysis_port import AnalysisAcquisitionError, AnalysisWindow, fill_analysis_gaps
 from market_data.models import Candle, Instrument
+from market_data.provider_port import Interval
 from technical_analysis.indicators import Candle as InputCandle, calculate, registry
 from technical_analysis.models import AnalysisRun, AnalysisSnapshot, TechnicalAnalysisResult
 from technical_analysis.persistence import (
@@ -23,6 +26,8 @@ from technical_analysis.persistence import (
 CONFIG_VERSION = "1"
 MAX_INPUT_CANDLES = 5000
 MAX_RESULT_VALUES = 5000
+TECHNICAL_INPUT_STEP = "technical_data_acquisition"
+TECHNICAL_CALCULATION_STEP = "technical_calculation"
 
 
 class TechnicalInputLimitExceeded(ValueError):
@@ -78,7 +83,32 @@ def execute_technical_analysis(
     selected = request["indicators"]
     versions = {key: registry[key].algorithm_version for key in selected}
     run = AnalysisRun.objects.filter(job=job).select_related("input_snapshot").first()
+    acquisition: dict[str, object] = {"reused_snapshot": True}
     if run is None:
+
+        def fence() -> None:
+            locked = Job.objects.select_for_update().get(pk=job_id)
+            _require_owner(locked, execution_id, generation)
+
+        with transaction.atomic():
+            fence()
+        try:
+            acquired = fill_analysis_gaps(
+                AnalysisWindow(
+                    instrument.pk,
+                    Interval(request["interval"]),
+                    start.astimezone(utc_timezone.utc),
+                    end.astimezone(utc_timezone.utc),
+                    MAX_INPUT_CANDLES,
+                ),
+                fence=fence,
+                fetch_uncovered_edges=True,
+            )
+        except AnalysisAcquisitionError as error:
+            if error.code == "ANALYSIS_INPUT_LIMIT_EXCEEDED":
+                raise TechnicalInputLimitExceeded from error
+            raise
+        acquisition = asdict(acquired)
         market_rows = list(
             Candle.objects.filter(
                 instrument=instrument,
@@ -120,6 +150,7 @@ def execute_technical_analysis(
                 for row in market_rows
             ],
             "closed_only": True,
+            "acquisition": acquisition,
         }
         with transaction.atomic():
             locked_job = Job.objects.select_for_update().get(pk=job_id)
@@ -162,6 +193,7 @@ def execute_technical_analysis(
     with transaction.atomic():
         locked_job = Job.objects.select_for_update().get(pk=job_id)
         _require_owner(locked_job, execution_id, generation)
+        _begin_technical_calculation(locked_job, execution_id, acquisition)
         run.status = AnalysisRun.Status.RUNNING
         run.save(update_fields=("status",))
     calculated = [calculate(key, candles, parameters) for key, parameters in selected.items()]
@@ -189,6 +221,31 @@ def execute_technical_analysis(
     }
 
 
+def _begin_technical_calculation(
+    job: Job, execution_id: UUID, acquisition: dict[str, object]
+) -> None:
+    now = timezone.now()
+    JobStep.objects.filter(
+        execution_id=execution_id,
+        step_id=TECHNICAL_INPUT_STEP,
+        status=JobStep.Status.RUNNING,
+    ).update(status=JobStep.Status.COMPLETED, finished_at=now, heartbeat_at=now, result=acquisition)
+    trace_id = JobAttempt.objects.values_list("trace_id", flat=True).get(pk=execution_id)
+    JobStep.objects.get_or_create(
+        execution_id=execution_id,
+        step_id=TECHNICAL_CALCULATION_STEP,
+        defaults={
+            "job": job,
+            "attempt_number": job.attempt_count,
+            "heartbeat_at": now,
+            "trace_id": trace_id,
+        },
+    )
+    job.current_step = TECHNICAL_CALCULATION_STEP
+    job.progress = 50
+    job.save(update_fields=("current_step", "progress", "updated_at"))
+
+
 def _require_owner(job: Job, execution_id: UUID, generation: int) -> None:
     if (
         job.status != Job.Status.RUNNING
@@ -201,7 +258,11 @@ def _require_owner(job: Job, execution_id: UUID, generation: int) -> None:
 
 
 def run_payload(run_id: UUID) -> dict[str, Any] | None:
-    run = AnalysisRun.objects.select_related("input_snapshot", "job").filter(pk=run_id).first()
+    run = (
+        AnalysisRun.objects.select_related("input_snapshot", "job", "instrument")
+        .filter(pk=run_id)
+        .first()
+    )
     if run is None:
         return None
     results = list(
@@ -225,6 +286,12 @@ def run_payload(run_id: UUID) -> dict[str, Any] | None:
     return {
         "id": str(run.pk),
         "job_id": str(run.job_id),
+        "instrument": {
+            "ticker": run.instrument.ticker,
+            "name": run.instrument.name,
+            "exchange": run.instrument.exchange,
+            "currency": run.instrument.currency,
+        },
         "status": run.status,
         "snapshot_id": str(run.input_snapshot_id),
         "effective_config": run.effective_config,

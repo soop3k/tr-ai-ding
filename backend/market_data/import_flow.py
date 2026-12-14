@@ -27,7 +27,7 @@ from .providers.alpaca import AlpacaStockHistoricalAdapter
 from .providers.twelve_data import TwelveDataAdapter
 from .session_calendar import expected_xnys_daily_labels
 from .service import observed_quota_backoff
-from .twelve_capability import load_twelve_capability
+from .twelve_capability import load_twelve_capability, load_twelve_import_capability
 
 
 MARKET_IMPORT_STEP = "market_import"
@@ -49,7 +49,10 @@ class MarketImportFailure:
 
 
 def _fetch(
-    request: DataRequest, *, required_provider: str | None = None
+    request: DataRequest,
+    *,
+    required_provider: str | None = None,
+    allow_registered_twelve: bool = False,
 ) -> FetchedMarketImport | MarketImportFailure:
     # Construct and call the provider in the same thread. Neither this step nor
     # a late SDK response owns a database transaction or can write an effect.
@@ -71,10 +74,17 @@ def _fetch(
             None,
             "TWELVE_DATA",
         ) and settings.MARKET_DATA_PROVIDER_CONFIGURED.get("TWELVE_DATA"):
+            capabilities = tuple(
+                candidate
+                for candidate in load_twelve_capability(request.instrument, request.venue)
+                if candidate.supports(request)
+            )
+            if not capabilities and (required_provider is None or allow_registered_twelve):
+                capabilities = load_twelve_import_capability(request)
             providers.append(
                 TwelveDataAdapter(
                     api_key=settings.MARKET_DATA_TWELVE_DATA_API_KEY,
-                    verified=load_twelve_capability(request.instrument, request.venue),
+                    verified=capabilities,
                 )
             )
         return _fetch_with_providers(request, tuple(providers), backoff=observed_quota_backoff)

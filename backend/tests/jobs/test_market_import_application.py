@@ -176,6 +176,48 @@ def test_twelve_feed_submission_snapshots_the_twelve_mapping_and_route(settings)
     assert load_import_request(run.job_id).feed.value == "twelve_data"
 
 
+def test_import_preserves_the_explicit_verified_venue():
+    from rest_framework.test import APIClient
+
+    from market_data.import_job import load_import_request
+
+    instrument = Instrument.objects.create(
+        ticker="MSFT",
+        exchange="XNAS",
+        currency="USD",
+        instrument_type="STOCK",
+        timezone="America/New_York",
+        name="Microsoft",
+    )
+    for venue in ("XNAS", "XNGS"):
+        ProviderMapping.objects.create(
+            instrument=instrument,
+            provider="TWELVE_DATA",
+            provider_symbol="MSFT",
+            venue=venue,
+            verification_status="VERIFIED",
+        )
+    client = APIClient()
+    body = {"instrument_id": str(instrument.pk), "interval": "1D", "feed": "twelve_data"}
+    rejected = client.post(
+        "/api/v1/imports",
+        {**body, "provider_venue": "XNYS"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert rejected.status_code == 422
+    assert not ImportRun.objects.exists()
+    response = client.post(
+        "/api/v1/imports",
+        {**body, "provider_venue": "XNGS"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert response.status_code == 202
+    run = ImportRun.objects.get(job_id=response.data["job_id"])
+    assert load_import_request(run.job_id).venue == "XNGS"
+
+
 def test_twelve_default_import_uses_only_recent_verified_window_without_inventing_sessions(
     settings,
 ):
@@ -212,7 +254,11 @@ def test_twelve_default_import_uses_only_recent_verified_window_without_inventin
         status="UP",
         checked_at=source_time,
         capabilities={
+            "provider_symbol": "AAPL",
             "provider_venue": "XNGS",
+            "currency": "USD",
+            "timezone": "America/New_York",
+            "instrument_type": "STOCK",
             "coverage_start": start.isoformat(),
             "coverage_end": end.isoformat(),
             "observed_daily_opens": [start.isoformat(), (start + timedelta(days=3)).isoformat()],

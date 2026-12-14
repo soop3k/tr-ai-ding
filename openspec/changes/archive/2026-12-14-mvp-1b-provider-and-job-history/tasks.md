@@ -8,3 +8,13 @@
 - [x] 1.6 Add UI-16 provider/source status, search and explicit instrument selection, quote/fundamentals/provenance/missing-field display, and durable job-history list with pagination/filter state, loading/empty/error states and links to existing job detail monitoring; add component tests and Playwright navigation.
 - [x] 1.7 Run real bounded smoke for Alpaca and each configured optional provider in actually available capabilities, recording unavailable/entitlement/licensing limitations without claiming unsupported coverage or silently mixing feed/methodology.
 - [x] 1.8 Run current-revision migrations, unit/component, contract, integration, BDD, Playwright, lint, type, security and Compose checks; obtain independent review and record acceptance evidence, including quote/fundamental provenance, session/data quality and bounded persistent job history.
+- [x] 2.1 Replace the shipped instrument list with verified mappings, bounded discovery and optional user-supplied listing metadata; verify Alpaca availability before registration.
+- [x] 2.2 Allow the user to select the provider, exact listing, interval and date range. Verify the selected Twelve Data route through the worker and return typed failures for unsupported data.
+- [x] 2.3 Verify the affected search, registration, import and UI paths, including a real bounded import on the local stack.
+
+Verification: 46 affected REST contract tests, 15 import-flow unit tests, 4 isolated worker integration tests, the generated TypeScript contract and the import form component tests passed. A live MSFT search discovered both listings. The daily imports for December 1–5, 2026 each inserted four candles through Alpaca IEX and Twelve Data respectively. Both routes recorded unknown session coverage.
+
+- [x] 3.1 Make the active queue the application entry point, with bounded filtering and polling, persisted step and instrument fields, and a separate action for manual tasks.
+- [x] 3.2 Verify the entry point, history filters, job detail navigation, and access to manual forms.
+
+Verification: 19 job-history contract tests, 54 frontend unit/component tests, and five isolated Playwright tests passed. The browser checks covered the active queue on the home page, navigation to manual forms, history filters and paging, reopening persisted results, and provider-specific manual imports.

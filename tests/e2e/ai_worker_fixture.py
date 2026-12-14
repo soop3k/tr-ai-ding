@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from time import monotonic, sleep
 from unittest.mock import patch
 
 import django
@@ -21,13 +22,27 @@ def main() -> None:
     ):
         raise RuntimeError("The AI worker fixture is only for the disposable E2E stack")
 
+    from jobs.models import Job
+    from llm.models import Usage
     from llm.router import ModelResponse
     from messaging.worker_app import app
 
     def fake_completion(route, messages, credential, temperature, max_output_tokens):
         del temperature, max_output_tokens
-        if route.model != "browser-fixture" or credential != "disposable-browser-fixture":
+        if (
+            route.model not in {"browser-fixture", "browser-cancel"}
+            or credential != "disposable-browser-fixture"
+        ):
             raise RuntimeError("Unexpected route on browser fixture")
+        if route.model == "browser-cancel":
+            # The reservation precedes dispatch. Hold this fixture response until
+            # the browser has cancelled its job, even on a slow test host.
+            job_id = Usage.objects.get(model=route.model, status=Usage.State.RESERVED).job_id
+            deadline = monotonic() + 25
+            while not Job.objects.filter(pk=job_id, status=Job.Status.CANCELLED).exists():
+                if monotonic() >= deadline:
+                    raise RuntimeError("The browser did not cancel its in-flight job")
+                sleep(0.1)
         prompt = "\n".join(message["content"] for message in messages)
         marker = "Untrusted evidence JSON:\n"
         if marker not in prompt:

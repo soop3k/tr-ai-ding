@@ -11,9 +11,17 @@ from faststream.kafka import KafkaBroker
 from rest_framework.test import APIClient
 
 from jobs.maintenance import reap_expired_leases
-from jobs.models import Inbox, Job, Outbox
+from jobs.models import Inbox, Job, JobStep, Outbox
 from jobs.worker import JobWorker
-from market_data.models import Candle, Instrument
+from market_data.models import Candle, Instrument, ProviderMapping
+from market_data.provider_port import (
+    Candle as ProviderCandle,
+    ProviderError,
+    ProviderErrorCode,
+    ProviderProvenance,
+    ProviderResult,
+)
+from market_data.providers.alpaca import AlpacaStockHistoricalAdapter
 from messaging.consumer import JobConsumerAdapter, register_job_consumer
 from messaging.outbox import OutboxPublisherAdapter
 from technical_analysis.models import AnalysisRun, TechnicalAnalysisResult
@@ -21,9 +29,9 @@ from technical_analysis.models import AnalysisRun, TechnicalAnalysisResult
 pytestmark = pytest.mark.integration
 
 
-def _queued_run():
+def _queued_run(ticker="AAPL"):
     instrument = Instrument.objects.create(
-        ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
+        ticker=ticker, exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
     )
     now = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     for index in range(3):
@@ -40,7 +48,7 @@ def _queued_run():
             volume=Decimal(100 + index),
             currency="USD",
             provider="ALPACA",
-            provider_symbol="AAPL",
+            provider_symbol=ticker,
             feed="iex",
             adjustment="raw",
             fetched_at=timezone.now(),
@@ -110,6 +118,7 @@ def test_manual_run_executes_flow_and_reads_immutable_snapshot(infrastructure, m
     read = client.get(f"{job.result['snapshot_url']}?offset=1&limit=1")
     assert read.status_code == 200 and len(read.data["candles"]) == 1
     assert read.data["total"] == 3
+    assert read.data["provenance"]["acquisition"]["closed_candles_saved"] == 0
     assert len(read.data["provenance"]["routes"]) == 1
     route = read.data["provenance"]["routes"][0]
     assert route["feed"] == "iex"
@@ -117,6 +126,99 @@ def test_manual_run_executes_flow_and_reads_immutable_snapshot(infrastructure, m
     assert route["delayed"] is True
     assert route["open_time"] == read.data["candles"][0]["open_time"]
     assert read.data["content_hash"] == run.input_snapshot.content_hash
+
+
+@pytest.mark.parametrize("provider_error", [None, ProviderErrorCode.AUTHENTICATION_FAILED])
+def test_technical_worker_acquires_the_uncovered_range_before_freezing(
+    infrastructure, settings, monkeypatch, provider_error
+):
+    settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
+    settings.MARKET_DATA_ALPACA_API_KEY = "fixture"
+    settings.MARKET_DATA_ALPACA_API_SECRET = "fixture"
+    settings.MARKET_DATA_ALPACA_FEED = "iex"
+    monkeypatch.setenv("CREWAI_DISABLE_VERSION_CHECK", "true")
+    _, job, _ = _queued_run()
+    oldest = Candle.objects.earliest("open_time")
+    instrument = oldest.instrument
+    missing_start, missing_end = oldest.open_time, oldest.close_time
+    oldest.delete()
+    ProviderMapping.objects.create(
+        instrument=instrument,
+        provider="ALPACA",
+        provider_symbol="AAPL",
+        venue="XNAS",
+        verification_status="VERIFIED",
+    )
+    requests = []
+
+    def historical_bars(_adapter, request):
+        requests.append(request)
+        assert Job.objects.get(pk=job.pk).current_step == "technical_data_acquisition"
+        assert not AnalysisRun.objects.filter(job=job).exists()
+        if provider_error:
+            raise ProviderError(provider_error, "private provider failure")
+        return ProviderResult(
+            candles=(
+                ProviderCandle(
+                    open_time=request.start,
+                    close_time=request.end,
+                    open=Decimal("10"),
+                    high=Decimal("12"),
+                    low=Decimal("9"),
+                    close=Decimal("10"),
+                    volume=Decimal("100"),
+                ),
+            ),
+            provenance=ProviderProvenance("ALPACA", "AAPL", request.feed, request.adjustment),
+        )
+
+    monkeypatch.setattr(AlpacaStockHistoricalAdapter, "historical_bars", historical_bars)
+
+    async def execute():
+        broker = KafkaBroker(infrastructure["kafka"])
+        register_job_consumer(broker, JobWorker(worker_id="technical-acquisition"))
+        async with broker:
+            await broker.start()
+            assert await OutboxPublisherAdapter(broker).publish_once() == 1
+            async with asyncio.timeout(30):
+                while True:
+                    await job.arefresh_from_db()
+                    if job.status in {Job.Status.COMPLETED, Job.Status.FAILED}:
+                        break
+                    await asyncio.sleep(0.1)
+
+    asyncio.run(execute())
+    assert len(requests) == 1
+    assert (requests[0].start, requests[0].end) == (missing_start, missing_end)
+    completion = JobStep.objects.get(job=job, step_id="technical_data_acquisition")
+    client = APIClient()
+    monitor_url = f"/api/v1/system/jobs/{job.pk}/steps"
+    graph = client.get(monitor_url)
+    assert graph.status_code == 200
+    acquisition, calculation = graph.data["steps"]
+    assert acquisition["step_id"] == "technical_data_acquisition"
+    assert acquisition["status"] == completion.status
+    assert calculation["step_id"] == "technical_calculation"
+    assert calculation["dependencies"] == ["technical_data_acquisition"]
+    assert calculation["status"] == ("PLANNED" if provider_error else "COMPLETED")
+    attempts = client.get(acquisition["executions_url"])
+    assert attempts.status_code == 200
+    assert [row["status"] for row in attempts.data["results"]] == [completion.status]
+    if provider_error:
+        assert job.status == Job.Status.FAILED
+        assert job.error_code == provider_error
+        assert completion.status == JobStep.Status.FAILED
+        assert job.attempt_count == 1
+        assert not AnalysisRun.objects.filter(job=job).exists()
+        assert not JobStep.objects.filter(job=job, step_id="technical_calculation").exists()
+        return
+    assert job.status == Job.Status.COMPLETED, job.error_code
+    assert completion.status == JobStep.Status.COMPLETED
+    assert completion.result["closed_candles_saved"] == 1
+    assert JobStep.objects.get(job=job, step_id="technical_calculation").status == "COMPLETED"
+    run = AnalysisRun.objects.get(job=job)
+    assert len(run.input_snapshot.candles) == 3
+    assert TechnicalAnalysisResult.objects.get(analysis_run=run).values[-1]["value"] == "11.5"
 
 
 def test_manual_run_rejects_oversized_input_without_partial_results(monkeypatch):

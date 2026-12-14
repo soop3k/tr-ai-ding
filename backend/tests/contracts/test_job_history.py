@@ -79,6 +79,39 @@ def test_history_combines_filters_and_preserves_them_across_pages() -> None:
     assert next_page.data["next"] is None
 
 
+def test_active_jobs_include_the_analysis_instrument_and_step_before_snapshot():
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    instrument = Instrument.objects.create(ticker="NVDA", exchange="XNAS", currency="USD")
+    running = make_job(
+        created + timedelta(minutes=2),
+        job_type="TECHNICAL_ANALYSIS",
+        status="RUNNING",
+        current_step="technical_data_acquisition",
+    )
+    Job.objects.filter(pk=running.pk).update(
+        payload={
+            "instrument_id": str(instrument.pk),
+            "private": "do-not-export",
+        }
+    )
+    pending = make_job(created, job_type="MARKET_IMPORT", status="PENDING")
+    make_job(created + timedelta(minutes=3), job_type="TECHNICAL_ANALYSIS", status="COMPLETED")
+    client = APIClient()
+    response = client.get(PATH, {"active": "true", "page_size": "1"})
+
+    assert response.status_code == 200
+    assert response.data["count"] == 2
+    row = response.data["results"][0]
+    assert row["id"] == str(running.pk)
+    assert row["current_step"] == "technical_data_acquisition"
+    assert row["instrument"] == {"id": str(instrument.pk), "ticker": "NVDA", "exchange": "XNAS"}
+    assert "do-not-export" not in response.content.decode()
+    assert "active=true" in response.data["next"]
+    assert client.get(response.data["next"]).data["results"][0]["id"] == str(pending.pk)
+    filtered = client.get(PATH, {"active": "true", "instrument": str(instrument.pk)})
+    assert [row["id"] for row in filtered.data["results"]] == [str(running.pk)]
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -87,6 +120,7 @@ def test_history_combines_filters_and_preserves_them_across_pages() -> None:
         "limit=10",
         "unexpected=value",
         "status=WRONG",
+        "active=maybe",
         "type=ORDER",
         "instrument=bad",
         "from=2026-03-01",
