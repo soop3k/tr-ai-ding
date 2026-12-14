@@ -45,7 +45,7 @@ it("shows loading, then an empty source response without inventing health", asyn
   expect(await screen.findByText("Brak źródeł w odpowiedzi API.")).toBeTruthy();
   expect(screen.queryByText("UP")).toBeNull();
   expect(
-    screen.getByRole("link", { name: "Otwórz monitoring importu" }),
+    screen.getByRole("link", { name: "Otwórz monitoring zadań" }),
   ).toHaveAttribute("href", "/agents");
 });
 

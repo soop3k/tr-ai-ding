@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -28,6 +28,17 @@ from market_data.twelve_capability import load_twelve_capability
 
 class AnalysisAcquisitionError(ValueError):
     """Stable market failure code; contains no provider response text."""
+
+    def __init__(self, code: str, retry_after_seconds: int | None = None) -> None:
+        super().__init__(code)
+        self.code = code
+        self.retry_after_seconds = retry_after_seconds
+
+
+@dataclass(frozen=True)
+class AcquisitionSummary:
+    closed_candles_saved: int = 0
+    issue: str | None = None
 
 
 @dataclass(frozen=True)
@@ -194,7 +205,12 @@ def _default_provider(instrument: Instrument) -> str:
     return "ALPACA"
 
 
-def fill_analysis_gaps(window: AnalysisWindow, *, fence: Callable[[], None]) -> None:
+def fill_analysis_gaps(
+    window: AnalysisWindow,
+    *,
+    fence: Callable[[], None],
+    fetch_uncovered_edges: bool = False,
+) -> AcquisitionSummary:
     """Reuse the existing import fetch and upsert, without a second import job.
 
     The same Kafka subscriber handles analysis and market import, retaining
@@ -206,16 +222,27 @@ def fill_analysis_gaps(window: AnalysisWindow, *, fence: Callable[[], None]) -> 
     provider = existing[0].provider if existing else _default_provider(instrument)
     if provider not in {"ALPACA", "TWELVE_DATA"}:
         raise AnalysisAcquisitionError("DATA_INCOMPATIBLE")
-    # With some existing observations and no trusted calendar, no absent
-    # sessions can be proven. Keep the range and its explicit UNKNOWN quality.
     expected = _expected(instrument, window, provider)
+    ranges: tuple[tuple[datetime, datetime], ...] = ((window.start, window.end),)
     if existing and expected is None:
-        return
+        if not fetch_uncovered_edges:
+            return AcquisitionSummary()
+        # Without a verified session calendar, only fetch the uncovered edges.
+        ranges = tuple(
+            (start, end)
+            for start, end in (
+                (window.start, existing[0].open_time),
+                (existing[-1].close_time, window.end),
+            )
+            if start < end
+        )
+        if not ranges:
+            return AcquisitionSummary()
     if expected is not None and set(expected) <= {row.open_time for row in existing}:
-        return
+        return AcquisitionSummary()
     mapping = verified_import_mapping(instrument, provider)
     if mapping is None or not settings.MARKET_DATA_PROVIDER_CONFIGURED.get(provider):
-        return
+        return AcquisitionSummary(issue="NO_VERIFIED_DATA_ROUTE")
     if existing and existing[0].provider_symbol.upper() != mapping.provider_symbol.upper():
         raise AnalysisAcquisitionError("DATA_INCOMPATIBLE")
     try:
@@ -229,39 +256,65 @@ def fill_analysis_gaps(window: AnalysisWindow, *, fence: Callable[[], None]) -> 
             )
         )
         adjustment = Adjustment(existing[0].adjustment) if existing else Adjustment.RAW
-        request = DataRequest(
-            instrument=_canonical_instrument(instrument),
-            interval=window.interval,
-            start=window.start,
-            end=window.end,
-            feed=feed,
-            adjustment=adjustment,
-            provider_symbol=mapping.provider_symbol,
-            provider_venue=mapping.venue,
-            limit=window.limit,
-        )
+        canonical = _canonical_instrument(instrument)
     except ValueError:
         raise AnalysisAcquisitionError("DATA_INCOMPATIBLE") from None
     from market_data.import_flow import MarketImportFailure, _fetch
 
-    fetched = _fetch(request, required_provider=provider)
-    if isinstance(fetched, MarketImportFailure):
-        if fetched.code == "UNSUPPORTED_CAPABILITY":
-            return
-        raise AnalysisAcquisitionError(fetched.code)
-    if existing and fetched.result.candles:
-        # Match the persisted series before writing, even if a provider
-        # changes response basis or leaves the other fields unchanged.
-        if existing[0].price_basis != "PROVIDER":
+    covered = {row.open_time for row in existing}
+    pages = []
+    issue = None
+    for start, end in ranges:
+        request = DataRequest(
+            instrument=canonical,
+            interval=window.interval,
+            start=start,
+            end=end,
+            feed=feed,
+            adjustment=adjustment,
+            provider_symbol=mapping.provider_symbol,
+            provider_venue=mapping.venue,
+            limit=window.limit + int(fetch_uncovered_edges),
+        )
+        if fetch_uncovered_edges and provider == "TWELVE_DATA":
+            fetched = _fetch(request, required_provider=provider, allow_registered_twelve=True)
+        else:
+            fetched = _fetch(request, required_provider=provider)
+        if isinstance(fetched, MarketImportFailure):
+            if fetched.code == "UNSUPPORTED_CAPABILITY":
+                issue = fetched.code
+                continue
+            raise AnalysisAcquisitionError(fetched.code, fetched.retry_after_seconds)
+        if existing and fetched.result.candles and existing[0].price_basis != "PROVIDER":
             raise AnalysisAcquisitionError("DATA_INCOMPATIBLE")
+        if fetch_uncovered_edges:
+            candles = tuple(
+                candle
+                for candle in fetched.result.candles
+                if candle.is_closed
+                and start <= candle.open_time < end
+                and candle.close_time <= window.end
+            )
+            covered.update(candle.open_time for candle in candles)
+            if len(covered) > window.limit:
+                raise AnalysisAcquisitionError("ANALYSIS_INPUT_LIMIT_EXCEEDED")
+            if not candles:
+                continue
+            pages.append(replace(fetched.result, candles=candles))
+        else:
+            pages.append(fetched.result)
+    if not pages:
+        return AcquisitionSummary(issue=issue or "NO_CLOSED_CANDLES_RETURNED")
     with transaction.atomic():
         fence()
-        MarketDataService().upsert_candles(
-            instrument,
-            window.interval.value,
-            fetched.result,
-            preserve_closed=True,
-        )
+        service = MarketDataService()
+        written = 0
+        for result in pages:
+            saved = service.upsert_candles(
+                instrument, window.interval.value, result, preserve_closed=True
+            )
+            written += saved.inserted + saved.updated
+    return AcquisitionSummary(written, issue)
 
 
 def analysis_facts(instrument_id: UUID) -> AnalysisFacts:

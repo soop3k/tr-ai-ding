@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AIRunPanel } from "./AIRunPanel";
+import { RunChoices, defaultRoles } from "./RunChoices";
 
 const jobId = "8d48fc80-729e-4e31-bdc4-e668295c3d6a";
 const runId = "d178e01d-da29-44b3-baf9-d6457b0df109";
@@ -53,21 +54,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows an unconfigured route and prevents spending even when history is available", async () => {
+it.each([
+  ["NOT_CONFIGURED", "Brak skonfigurowanej trasy modelu."],
+  ["BUDGET_BLOCKED", "Budżet AI nie pozwala na kolejne wywołanie."],
+])("prevents dispatch when model execution is %s", async (status, message) => {
   const request = vi.fn(async (url: string) => {
     if (url === "/api/v1/analysis/configuration")
-      return respond({
-        ...config,
-        ai: { ...config.ai, status: "NOT_CONFIGURED" },
-      });
+      return respond({ ...config, ai: { ...config.ai, status } });
     if (url === "/api/v1/llm/budget") return respond(budget);
     throw new Error("Unexpected request");
   });
   vi.stubGlobal("fetch", request);
   render(<AIRunPanel />);
-  expect(
-    await screen.findByText("Brak skonfigurowanej trasy modelu."),
-  ).toBeTruthy();
+  expect(await screen.findByText(new RegExp(message))).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Uruchom analizę AI" }),
   ).toBeDisabled();
@@ -80,7 +79,33 @@ it("selects only confirmed saved technical evidence and reuses the mutation key 
   const accepted = vi.fn();
   const mutations: RequestInit[] = [];
   const request = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === "/api/v1/analysis/configuration") return respond(config);
+    if (url === "/api/v1/analysis/configuration")
+      return respond({
+        ...config,
+        ai: {
+          ...config.ai,
+          status: "NOT_CONFIGURED",
+          ready_agents: ["technical"],
+          models: [
+            {
+              alias: "allowed",
+              model: "fixture",
+              provider: "openai",
+              temperature: 0,
+              max_output_tokens: 100,
+              override_allowed: true,
+            },
+            {
+              alias: "protected",
+              model: "unavailable",
+              provider: "openai",
+              temperature: 0,
+              max_output_tokens: 100,
+              override_allowed: false,
+            },
+          ],
+        },
+      });
     if (url === "/api/v1/llm/budget") return respond(budget);
     if (url === historyUrl)
       return respond({
@@ -132,6 +157,21 @@ it("selects only confirmed saved technical evidence and reuses the mutation key 
     target: { value: jobId },
   });
   const button = screen.getByRole("button", { name: "Uruchom analizę AI" });
+  expect(button).toBeDisabled();
+  fireEvent.click(screen.getByText("Agenci i modele tego uruchomienia"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Fundamentalny" }));
+  expect(screen.getByRole("checkbox", { name: "Synteza" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "Synteza" })).not.toBeChecked();
+  const route = screen.getByLabelText("Trasa: Techniczny");
+  expect(screen.queryByRole("option", { name: /protected/ })).toBeNull();
+  fireEvent.change(route, { target: { value: "allowed" } });
+  const tokens = screen.getByLabelText("Limit tokenów: Techniczny");
+  fireEvent.change(tokens, { target: { value: "101" } });
+  expect(button).toBeDisabled();
+  fireEvent.change(tokens, { target: { value: "70" } });
+  fireEvent.change(screen.getByLabelText("Temperatura: Techniczny"), {
+    target: { value: "0.5" },
+  });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
   expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -147,5 +187,34 @@ it("selects only confirmed saved technical evidence and reuses the mutation key 
   expect(JSON.parse(String(mutations[0].body))).toEqual({
     instrument_id: instrumentId,
     technical_run_id: runId,
+    agents: ["technical"],
+    model_overrides: {
+      technical: { route: "allowed", temperature: 0.5, max_output_tokens: 70 },
+    },
+  });
+});
+
+it("can reset a stale selected route after the last override disappears", () => {
+  const setDraft = vi.fn();
+  render(
+    <RunChoices
+      config={{ ...config.ai, status: "READY", agents: defaultRoles }}
+      disabled={false}
+      selected={["technical"]}
+      drafts={{
+        technical: { route: "removed", temperature: "0.5", tokens: "100" },
+      }}
+      setSelected={vi.fn()}
+      setDraft={setDraft}
+      error="Wybrana trasa nie jest już dozwolona."
+    />,
+  );
+  fireEvent.click(screen.getByText("Agenci i modele tego uruchomienia"));
+  const route = screen.getByLabelText("Trasa: Techniczny");
+  fireEvent.change(route, { target: { value: "" } });
+  expect(setDraft).toHaveBeenCalledWith("technical", {
+    route: "",
+    temperature: "",
+    tokens: "",
   });
 });

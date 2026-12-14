@@ -18,7 +18,7 @@ const MONITOR = "/agents";
 
 function currentRoute() {
   const { pathname, search } = window.location;
-  if (pathname === MONITOR) return pathname + search;
+  if (pathname === "/" || pathname === MONITOR) return MONITOR + search;
   return pathname === "/backtesting" || pathname === SOURCES
     ? pathname
     : "/system";
@@ -79,6 +79,7 @@ export function AppShell() {
     setRoute(destination);
   };
   const [path, query] = route.split("?", 2);
+  const monitorQuery = new URLSearchParams(query);
   const toggle = () => {
     const value = !collapsed;
     setCollapsed(value);
@@ -96,14 +97,22 @@ export function AppShell() {
         </button>
         <a
           className="brand"
-          href="/system"
-          onClick={(event) => nav(event, "/system")}
+          href={MONITOR}
+          onClick={(event) => nav(event, MONITOR)}
         >
           tr[A]d[I]ng
         </a>
         <span className="environment">Paper</span>
       </header>
       <aside aria-label="Main navigation">
+        <a
+          aria-current={path === MONITOR ? "page" : undefined}
+          className={path === MONITOR ? "active" : ""}
+          href={MONITOR}
+          onClick={(event) => nav(event, MONITOR)}
+        >
+          Monitoring zadań
+        </a>
         <a
           className={route === "/system" ? "active" : ""}
           href="/system"
@@ -126,14 +135,6 @@ export function AppShell() {
         >
           Źródła danych
         </a>
-        <a
-          aria-current={path === MONITOR ? "page" : undefined}
-          className={path === MONITOR ? "active" : ""}
-          href={MONITOR}
-          onClick={(event) => nav(event, MONITOR)}
-        >
-          Monitoring importu
-        </a>
         <div className="nav-section">
           <span>Centrum operacyjne</span>
           <button type="button" disabled>
@@ -144,13 +145,16 @@ export function AppShell() {
           </button>
         </div>
       </aside>
-      <main>
+      <main className={path === MONITOR ? "monitor-content" : undefined}>
         {route === SOURCES ? (
           <SourceData />
         ) : route === "/backtesting" ? (
           <Backtesting />
         ) : path === MONITOR ? (
-          <ImportJobMonitor jobId={new URLSearchParams(query).get("job")} />
+          <ImportJobMonitor
+            jobId={monitorQuery.get("job")}
+            newTask={monitorQuery.get("new")}
+          />
         ) : (
           <>
             <div className="page-heading">

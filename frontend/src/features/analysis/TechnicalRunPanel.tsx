@@ -1,8 +1,14 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { components } from "../../generated/api";
 import { ApiError, json, mutate } from "../../shared/api";
-import { makeIdempotencyKey, TERMINAL } from "../../shared/formatting";
-import { AnalysisInputs, indicatorLabel } from "./AnalysisInputs";
+import {
+  jobStepLabel,
+  makeIdempotencyKey,
+  TERMINAL,
+} from "../../shared/formatting";
+import { AnalysisInputs } from "./AnalysisInputs";
+import { TechnicalResults } from "./TechnicalResults";
+import { readLatestSnapshot } from "./technicalReportData";
 import { InstrumentPicker } from "../sources/InstrumentPicker";
 
 type Configuration = components["schemas"]["AnalysisConfiguration"];
@@ -15,6 +21,10 @@ type Job = {
   job_type: string;
   status: components["schemas"]["JobStatus"];
   progress: number;
+  started_at: string | null;
+  finished_at: string | null;
+  attempt_count: number;
+  generation?: number;
   current_step: string | null;
   error_code: string | null;
   error_message: string | null;
@@ -26,6 +36,26 @@ type Job = {
 };
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const ACTIVE = new Set(["PENDING", "RUNNING", "RETRYING"]);
+
+const TECHNICAL_FAILURES = new Map([
+  [
+    "TECHNICAL_INPUT_LIMIT_EXCEEDED",
+    "Przekroczono limit zamkniętych świec. Wybierz krótszy zakres danych.",
+  ],
+  [
+    "RATE_LIMITED",
+    "Dostawca ograniczył liczbę zapytań. Spróbuj ponownie później.",
+  ],
+  ["PROVIDER_UNAVAILABLE", "Dostawca danych nie jest teraz dostępny."],
+  [
+    "AUTHENTICATION_FAILED",
+    "Dostawca odrzucił uwierzytelnienie. Sprawdź konfigurację źródła.",
+  ],
+  [
+    "DATA_INCOMPATIBLE",
+    "W wybranym zakresie są niezgodne serie świec. Wybierz zakres z jedną serią.",
+  ],
+]);
 
 function safeError(error: unknown) {
   if (error instanceof ApiError) {
@@ -39,66 +69,6 @@ function safeError(error: unknown) {
       return "Parametry zostały odrzucone. Sprawdź wartości i konfigurację.";
   }
   return "Nie można pobrać danych. Zachowano poprzedni wynik; spróbuj ponownie.";
-}
-
-function resultIndicatorLabel(key: string, period: number | undefined) {
-  const preset = /^(sma|ema)_\d+$/.exec(key);
-  return preset
-    ? `${preset[1]}${period ?? ""}`.toUpperCase()
-    : indicatorLabel(key);
-}
-
-function Scalar({ value }: { value: unknown }) {
-  if (value === null || value === undefined) return <>—</>;
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  )
-    return <>{String(value)}</>;
-  if (Array.isArray(value))
-    return (
-      <>
-        {value.map((item, index) => (
-          <span key={index}>
-            {index > 0 ? ", " : ""}
-            <Scalar value={item} />
-          </span>
-        ))}
-      </>
-    );
-  return <code>{JSON.stringify(value)}</code>;
-}
-
-const RESULT_COMPONENT_LABELS = new Map([
-  ["macd", "MACD"],
-  ["signal", "Linia sygnału"],
-  ["histogram", "Histogram"],
-  ["support", "Wsparcie"],
-  ["support_timestamp", "Czas ekstremum wsparcia"],
-  ["resistance", "Opór"],
-  ["resistance_timestamp", "Czas ekstremum oporu"],
-]);
-
-function ResultComponents({ value }: { value: unknown }) {
-  if (value === null || typeof value !== "object" || Array.isArray(value))
-    return <>—</>;
-
-  const entries: [string, unknown][] = Object.entries(value);
-  if (!entries.length) return <>—</>;
-
-  return (
-    <ul>
-      {entries.map(([key, component]) => (
-        <li key={key}>
-          <strong>{RESULT_COMPONENT_LABELS.get(key) ?? key}</strong>:{" "}
-          <span>
-            <Scalar value={component} />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function TechnicalRunPanel() {
@@ -170,12 +140,7 @@ export function TechnicalRunPanel() {
             }),
           );
           if (!controller.signal.aborted) setRun(result);
-          const evidence = await json<Snapshot>(
-            await fetch(
-              `/api/v1/analysis/runs/${runId}/snapshot?offset=0&limit=1`,
-              { credentials: "same-origin", signal: controller.signal },
-            ),
-          );
+          const evidence = await readLatestSnapshot(result, controller.signal);
           if (!controller.signal.aborted) setSnapshot(evidence);
         }
         if (ACTIVE.has(value.status))
@@ -255,8 +220,8 @@ export function TechnicalRunPanel() {
         )}
       </div>
       <p className="muted">
-        Ręczne obliczenia wskaźników z zamkniętych świec. Wynik nie jest
-        rekomendacją ani sygnałem kupna/sprzedaży.
+        Analiza najpierw sprawdza zamknięte świece w wybranym zakresie i w razie
+        potrzeby pobiera dane przed obliczeniem wskaźników.
       </p>
       {configError && (
         <div className="error-message" role="alert">
@@ -303,27 +268,23 @@ export function TechnicalRunPanel() {
           {submitting ? "Zlecanie…" : "Uruchom analizę"}
         </button>
       </form>
-      {jobId && (
+      {jobId && !run && (
         <div className="links-panel" aria-live="polite">
-          <p>
-            <strong>Zadanie:</strong> <code>{jobId}</code>
-          </p>
           {!job && <p role="status">Ładowanie statusu zadania…</p>}
           {job && (
             <>
               <p>
                 Status: {job.status}
-                {job.current_step ? ` · krok: ${job.current_step}` : ""}
+                {job.current_step ? ` · ${jobStepLabel(job.current_step)}` : ""}
                 {ACTIVE.has(job.status) ? " · analiza w toku" : ""}
               </p>
               {job.status === "FAILED" || job.status === "INTERRUPTED" ? (
                 <div className="failure-block">
                   <strong>{job.error_code ?? "ANALYSIS_FAILED"}</strong>
                   <p>
-                    {job.error_code === "TECHNICAL_INPUT_LIMIT_EXCEEDED"
-                      ? "Przekroczono limit zamkniętych świec. Wybierz krótszy zakres danych."
-                      : (job.error_message ??
-                        "Analiza nie została zakończona.")}
+                    {TECHNICAL_FAILURES.get(job.error_code ?? "") ??
+                      job.error_message ??
+                      "Analiza nie została zakończona."}
                   </p>
                   <button
                     type="button"
@@ -340,147 +301,24 @@ export function TechnicalRunPanel() {
               ) : null}
             </>
           )}
-          {error && (
-            <p className="error-message" role="alert">
-              {error}{" "}
-              <button type="button" onClick={() => setRefresh((x) => x + 1)}>
-                Ponów odczyt
-              </button>
-            </p>
-          )}
         </div>
       )}
+      {jobId && error && (
+        <p className="error-message" role="alert">
+          {error}{" "}
+          <button type="button" onClick={() => setRefresh((x) => x + 1)}>
+            Ponów odczyt
+          </button>
+        </p>
+      )}
       {run && (
-        <div className="result-block">
-          <h3>Wynik analizy</h3>
-          <dl className="details-list">
-            <dt>Status obliczeń</dt>
-            <dd>{run.status}</dd>
-            <dt>Utworzono</dt>
-            <dd>
-              {run.created_at ? (
-                <time dateTime={run.created_at}>{run.created_at}</time>
-              ) : (
-                "—"
-              )}
-            </dd>
-            <dt>Zakończono</dt>
-            <dd>
-              {run.finished_at ? (
-                <time dateTime={run.finished_at}>{run.finished_at}</time>
-              ) : (
-                "—"
-              )}
-            </dd>
-            <dt>Konfiguracja efektywna</dt>
-            <dd>
-              <Scalar value={run.effective_config} />
-            </dd>
-            <dt>Snapshot</dt>
-            <dd>
-              <a
-                className="text-link"
-                href={`/api/v1/analysis/runs/${run.id}/snapshot`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Otwórz dane wejściowe #{run.snapshot_id}
-              </a>
-              {snapshot && (
-                <>
-                  {" "}
-                  · hash <code>{snapshot.content_hash}</code> · świece:{" "}
-                  {snapshot.total}
-                  {snapshot.candles.length === 0
-                    ? " · brak danych wejściowych"
-                    : ""}
-                </>
-              )}
-            </dd>
-            <dt>Jakość/aktualność źródła</dt>
-            <dd>
-              {snapshot ? (
-                <Scalar value={snapshot.provenance} />
-              ) : (
-                "Ładowanie informacji o źródle…"
-              )}
-            </dd>
-          </dl>
-          {run.status === "INSUFFICIENT_DATA" && (
-            <p className="error-message" role="status">
-              Za mało danych dla co najmniej jednego wskaźnika. Nie obliczono
-              brakujących wartości.
-            </p>
-          )}
-          {run.results.length === 0 ? (
-            <p className="muted">Brak wyników do wyświetlenia.</p>
-          ) : (
-            run.results.map((item) => (
-              <article className="technical-result" key={item.indicator}>
-                <h4>
-                  {resultIndicatorLabel(item.indicator, item.parameters.period)}{" "}
-                  <span className="muted">
-                    ·{" "}
-                    {item.status === "available"
-                      ? item.unit
-                      : "niewystarczające dane"}
-                  </span>
-                </h4>
-                <p>
-                  Algorytm {item.algorithm_version} · parametry:{" "}
-                  <Scalar value={item.parameters} />
-                </p>
-                {item.status === "available" ? (
-                  <div className="table-wrap">
-                    <table>
-                      <caption className="sr-only">
-                        Wartości{" "}
-                        {resultIndicatorLabel(
-                          item.indicator,
-                          item.parameters.period,
-                        ).toLowerCase()}
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th>Znacznik czasu</th>
-                          <th>Wartość</th>
-                          <th>Szczegóły</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {item.values.map((entry, index) => (
-                          <tr key={index}>
-                            <td>
-                              <Scalar value={entry.timestamp} />
-                            </td>
-                            <td>
-                              <Scalar value={entry.value} />
-                            </td>
-                            <td>
-                              <ResultComponents value={entry.components} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p role="status">
-                    Brak wymaganej liczby poprawnych obserwacji.
-                  </p>
-                )}
-                <p className="muted">
-                  Dowody:{" "}
-                  {item.evidence_refs.map((reference, index) => (
-                    <span key={index}>
-                      <Scalar value={reference} />{" "}
-                    </span>
-                  ))}
-                </p>
-              </article>
-            ))
-          )}
-        </div>
+        <TechnicalResults
+          key={run.id}
+          run={run}
+          snapshot={snapshot}
+          job={job ?? undefined}
+          snapshotUnavailable={!!error}
+        />
       )}
     </section>
   );

@@ -528,7 +528,7 @@ class TwelveDataProvider:
             raise MarketProviderError("provider identity does not match the requested currency")
         return result
 
-    def test(self, symbol: str = "AAPL") -> ProviderResult:
+    def test(self, symbol: str) -> ProviderResult:
         now = datetime.now(timezone.utc)
         return self.fetch_candles(
             symbol=symbol, interval="1D", start=now - timedelta(days=14), end=now

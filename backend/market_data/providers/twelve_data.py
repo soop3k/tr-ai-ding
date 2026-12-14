@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 
+from ..provider_admission import provider_request_slot
 from ..provider_port import (
     Adjustment,
     Candle,
@@ -164,6 +165,7 @@ class TwelveDataAdapter:
             raise _error(ProviderErrorCode.AUTHENTICATION_FAILED)
         try:
             with (
+                provider_request_slot("TWELVE_DATA"),
                 httpx.Client(
                     transport=self._transport,
                     timeout=httpx.Timeout(5),

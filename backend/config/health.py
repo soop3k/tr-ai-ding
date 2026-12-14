@@ -151,6 +151,13 @@ class HealthView(APIView):
             _component("outbox", checked_at, outbox_state, outbox_detail),
             _component("telemetry", checked_at, telemetry_state, telemetry_detail),
         ]
+        if settings.JOB_DOMAIN_LANES_ENABLED:
+            for lane_role in (
+                ProcessHeartbeat.Role.MARKET_WORKER,
+                ProcessHeartbeat.Role.ANALYSIS_WORKER,
+            ):
+                lane_state, lane_detail = process_is_healthy(lane_role)
+                components.append(_component(lane_role, checked_at, lane_state, lane_detail))
         response = Response(
             {
                 "status": _overall_status(components),

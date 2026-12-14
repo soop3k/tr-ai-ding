@@ -86,19 +86,22 @@ def verified_twelve_default_window(
     return None
 
 
-def verified_import_mapping(instrument: InstrumentModel, provider: str) -> ProviderMapping | None:
+def verified_import_mapping(
+    instrument: InstrumentModel, provider: str, venue: str | None = None
+) -> ProviderMapping | None:
     mappings = ProviderMapping.objects.filter(
         instrument=instrument,
         provider=provider,
         verification_status=ProviderMapping.VerificationStatus.VERIFIED,
     )
+    if venue is not None:
+        mappings = mappings.filter(venue=venue)
     if provider == "ALPACA":
         return mappings.filter(venue=instrument.exchange).first()
     compatible = [
         mapping
         for mapping in mappings.order_by("venue")[:2]
         if canonical_twelve_exchange(
-            mapping.provider_symbol,
             mapping.venue,
             instrument.currency,
             instrument.instrument_type,

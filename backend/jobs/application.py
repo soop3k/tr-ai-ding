@@ -7,10 +7,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
 from .models import Inbox, Job, JobAttempt, JobStep, MarketImportRequestKey, Outbox, RetryRequest
+from .command_routing import job_command_route
 from .consumer_identity import CONSUMER_NAME
 from telemetry.propagation import outbox_headers
 
@@ -153,14 +155,9 @@ def enqueue_job_command(
     headers: dict[str, str] | None = None,
     not_before: datetime | None = None,
 ) -> None:
-    message_type = {
-        "MARKET_IMPORT": "ImportMarketData",
-        "SOURCE_TEST": "TestMarketDataSource",
-        "SYSTEM_DIAGNOSTIC": "RunSystemDiagnostic",
-        "TECHNICAL_ANALYSIS": "RunTechnicalAnalysis",
-        "AI_ANALYSIS": "RunAIAnalysis",
-        "FULL_ANALYSIS": "RunFullAnalysis",
-    }[job.job_type]
+    message_type, source, topic = job_command_route(
+        job.job_type, split=settings.JOB_DOMAIN_LANES_ENABLED
+    )
     is_diagnostic = job.job_type == "SYSTEM_DIAGNOSTIC"
     command_input = (
         {"mode": job.config_snapshot.get("effective_mode", job.payload["mode"])}
@@ -169,7 +166,7 @@ def enqueue_job_command(
     )
     Outbox.objects.create(
         message_id=job.active_message_id,
-        topic="system.commands",
+        topic=topic,
         message_key=str(job.id),
         payload={
             "message_id": str(job.active_message_id),
@@ -179,13 +176,7 @@ def enqueue_job_command(
             "correlation_id": str(job.correlation_id),
             "causation_id": str(causation_id) if causation_id else None,
             "timestamp": timezone.now().isoformat(),
-            "source": "system"
-            if is_diagnostic
-            else (
-                "analysis"
-                if job.job_type in AI_ANALYSIS_TYPES | {"TECHNICAL_ANALYSIS"}
-                else "market-data"
-            ),
+            "source": source,
             "payload": {
                 "job_id": str(job.id),
                 "generation": job.generation,
@@ -342,7 +333,12 @@ def accept_market_import(*, payload: dict[str, object], idempotency_key: uuid.UU
         else end - timedelta(days=30)
     )
     provider = "TWELVE_DATA" if payload["feed"] == "twelve_data" else "ALPACA"
-    mapping = verified_import_mapping(instrument, provider)
+    requested_venue = payload.get("provider_venue")
+    mapping = verified_import_mapping(
+        instrument, provider, requested_venue if isinstance(requested_venue, str) else None
+    )
+    if requested_venue and mapping is None:
+        raise ValueError("unsupported-capability")
     provider_symbol = mapping.provider_symbol if mapping else None
     provider_venue = mapping.venue if mapping else None
     if (

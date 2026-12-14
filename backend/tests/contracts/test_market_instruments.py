@@ -1,3 +1,4 @@
+import json
 from uuid import uuid4
 
 import pytest
@@ -74,20 +75,49 @@ def test_register_reuses_verified_alpaca_mapping_and_refuses_unverified_identity
 
 
 @pytest.mark.parametrize(
-    ("symbol", "venue", "kind"),
-    [("AAPL", "XNAS", "STOCK"), ("SPY", "ARCX", "ETF"), ("IBM", "XNYS", "STOCK")],
+    ("symbol", "venue", "kind", "catalog"),
+    [
+        ("CUSTOM", "XNAS", "STOCK", False),
+        ("DYNAMIC", "XNAS", "STOCK", True),
+        ("FUND", "ARCX", "ETF", True),
+    ],
 )
-def test_alpaca_only_empty_database_can_register_explicit_bootstrap_identity(
-    settings, monkeypatch, symbol, venue, kind
+def test_empty_database_can_discover_and_verify_a_selected_alpaca_listing(
+    settings, monkeypatch, symbol, venue, kind, catalog
 ):
     from datetime import timedelta, timezone
     from decimal import Decimal
     from types import SimpleNamespace
 
     from market_data import instrument_views
+    from market_data.provider_port import InstrumentType
     from market_data.providers.alpaca import AlpacaStockHistoricalAdapter
+    from market_data.providers.twelve_data import DiscoveredInstrument
 
-    settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
+    settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": catalog}
+    listing = DiscoveredInstrument(
+        symbol,
+        "Example listing",
+        "XNGS" if venue == "XNAS" else venue,
+        "USD",
+        "America/New_York",
+        InstrumentType(kind),
+    )
+    if catalog:
+        monkeypatch.setattr(instrument_views, "_search_twelve", lambda _query: (listing,))
+    else:
+        settings.MARKET_DATA_ALPACA_LISTINGS = json.dumps(
+            [
+                {
+                    "symbol": symbol,
+                    "name": listing.name,
+                    "exchange": venue,
+                    "currency": listing.currency,
+                    "timezone": listing.timezone,
+                    "instrument_type": kind,
+                },
+            ]
+        )
     seen = []
 
     class MarketDataClient:

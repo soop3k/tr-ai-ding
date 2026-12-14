@@ -12,6 +12,7 @@ import pytest
 from asgiref.sync import sync_to_async
 from django.utils import timezone
 from faststream.kafka import KafkaBroker
+from rest_framework.test import APIClient
 
 from analysis.application import accept_analysis
 from analysis.capture import FullCaptureRequest
@@ -229,6 +230,31 @@ def test_required_branches_overlap_retry_keeps_success_and_then_synthesizes(
         ).values_list("attempt_number", "status")
     ) == [(1, JobStep.Status.COMPLETED)]
     assert Usage.objects.filter(job_id=job.pk).count() == 4
+
+    client = APIClient()
+    path = f"/api/v1/system/jobs/{job.pk}/steps"
+    graph = client.get(path)
+    assert graph.status_code == 200
+    nodes = {node["step_id"]: node for node in graph.data["steps"]}
+    assert nodes["analysis_synthesis"]["dependencies"] == [
+        "analysis_technical",
+        "analysis_fundamental",
+    ]
+    assert nodes["analysis_fundamental"]["usage"]["unknown_count"] == 1
+    attempts = client.get(f"{path}/analysis_fundamental/executions")
+    assert [row["status"] for row in attempts.data["results"]] == ["COMPLETED", "FAILED"]
+    statistics = client.get(
+        "/api/v1/system/jobs/statistics",
+        {
+            "from": (job.created_at - timedelta(seconds=1)).isoformat(),
+            "to": (timezone.now() + timedelta(seconds=1)).isoformat(),
+        },
+    )
+    assert statistics.status_code == 200
+    assert statistics.data["retry_count"] == 1
+    assert statistics.data["status_counts"]["COMPLETED"] == 1
+    assert statistics.data["usage"]["calls"] == 4
+    assert statistics.data["usage"]["unknown_count"] == 1
 
 
 def test_cancelled_execution_settles_inflight_charge_without_late_report(

@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from functools import partial
 
+import httpx
 import pytest
 
 from market_data import import_flow
@@ -70,6 +72,94 @@ def result(provider, feed):
             provider=provider, provider_symbol="AAPL", feed=feed, adjustment=Adjustment.RAW
         ),
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "registered,returned_symbol", [(True, "MSFT"), (True, "OTHER"), (False, "MSFT")]
+)
+def test_twelve_import_checks_the_selected_listing(
+    registered, returned_symbol, settings, monkeypatch
+):
+    from dataclasses import replace
+
+    from market_data.models import Instrument as InstrumentModel, ProviderMapping
+    from market_data.providers.twelve_data import TwelveDataAdapter
+
+    settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": False, "TWELVE_DATA": True}
+    settings.MARKET_DATA_TWELVE_DATA_API_KEY = "test-key"
+    instrument = InstrumentModel.objects.create(
+        ticker="MSFT",
+        exchange="XNAS",
+        instrument_type="STOCK",
+        name="Microsoft",
+        currency="USD",
+        timezone="America/New_York",
+    )
+    if registered:
+        ProviderMapping.objects.create(
+            instrument=instrument,
+            provider="TWELVE_DATA",
+            provider_symbol="MSFT",
+            venue="XNGS",
+            verification_status="VERIFIED",
+        )
+    calls = []
+
+    def serve(request):
+        calls.append(request)
+        assert request.url.params["symbol"] == "MSFT"
+        assert request.url.params["mic_code"] == "XNGS"
+        assert request.url.params["start_date"] == "2026-05-31"
+        return httpx.Response(
+            200,
+            json={
+                "status": "ok",
+                "meta": {
+                    "symbol": returned_symbol,
+                    "mic_code": "XNGS",
+                    "currency": "USD",
+                    "exchange_timezone": "America/New_York",
+                    "interval": "1day",
+                },
+                "values": [
+                    {
+                        "datetime": "2026-06-02",
+                        "open": "100",
+                        "high": "104",
+                        "low": "99",
+                        "close": "102",
+                        "volume": "50",
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        import_flow,
+        "TwelveDataAdapter",
+        partial(TwelveDataAdapter, transport=httpx.MockTransport(serve)),
+    )
+    outcome = import_flow._fetch(
+        replace(
+            req(),
+            instrument=Instrument("MSFT", "XNAS", InstrumentType.STOCK),
+            provider_venue="XNGS",
+        )
+    )
+    if not registered:
+        assert not calls
+        assert outcome == import_flow.MarketImportFailure("UNSUPPORTED_CAPABILITY")
+    elif returned_symbol != "MSFT":
+        assert isinstance(outcome, import_flow.MarketImportFailure)
+        assert outcome.code == "DATA_INCOMPATIBLE"
+    else:
+        assert isinstance(outcome, import_flow.FetchedMarketImport)
+        assert len(outcome.result.candles) == 1
+        assert outcome.route["provider_symbol"] == "MSFT"
+        assert outcome.route["provider_venue"] == "XNGS"
+        assert outcome.session_coverage == "unknown"
 
 
 @pytest.mark.unit

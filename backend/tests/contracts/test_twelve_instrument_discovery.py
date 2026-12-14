@@ -97,8 +97,9 @@ def test_registration_rechecks_identity_without_guessing_currency_or_exchange(di
     assert ProviderMapping.objects.get().verification_status == "VERIFIED"
 
 
+@pytest.mark.parametrize("registered_exchange", ["XNAS", "XNGS"])
 def test_twelve_mapping_preserves_provider_mic_and_replays_same_registration(
-    discovery, monkeypatch
+    discovery, monkeypatch, registered_exchange
 ):
     from market_data.provider_port import InstrumentType
     from market_data.providers.twelve_data import DiscoveredInstrument
@@ -119,16 +120,16 @@ def test_twelve_mapping_preserves_provider_mic_and_replays_same_registration(
     existing = Instrument.objects.create(
         ticker="AAPL",
         name="Apple",
-        exchange="XNAS",
+        exchange=registered_exchange,
         currency="USD",
         instrument_type="STOCK",
         timezone="America/New_York",
     )
     ProviderMapping.objects.create(
         instrument=existing,
-        provider="ALPACA",
+        provider="ALPACA" if registered_exchange == "XNAS" else "TWELVE_DATA",
         provider_symbol="AAPL",
-        venue="XNAS",
+        venue=registered_exchange,
         verification_status="VERIFIED",
     )
     client = APIClient()
@@ -146,7 +147,7 @@ def test_twelve_mapping_preserves_provider_mic_and_replays_same_registration(
     first = client.post(path, payload, format="json", HTTP_IDEMPOTENCY_KEY=key)
     assert first.status_code == 200
     assert first.data["id"] == str(existing.pk)
-    assert first.data["exchange"] == "XNAS"
+    assert first.data["exchange"] == registered_exchange
     assert first.data["provider_mapping"]["venue"] == "XNGS"
     assert first.data == client.post(path, payload, format="json", HTTP_IDEMPOTENCY_KEY=key).data
     conflicting = {**payload, "exchange": "XETR", "currency": "EUR"}

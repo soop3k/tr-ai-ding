@@ -5,6 +5,13 @@ import { date, makeIdempotencyKey } from "../../shared/formatting";
 import { InstrumentPicker } from "../sources/InstrumentPicker";
 import { AnalysisInputs, type Indicators } from "./AnalysisInputs";
 import { BudgetDetails } from "./BudgetDetails";
+import {
+  RunChoices,
+  defaultRoles,
+  hasRunnableRoute,
+  prepareRunChoices,
+  type RunOverrideDraft,
+} from "./RunChoices";
 
 type Configuration = components["schemas"]["AnalysisConfiguration"];
 type AIRunRequest = components["schemas"]["AIRunRequest"];
@@ -16,6 +23,7 @@ type Job = components["schemas"]["Job"];
 type Accepted = components["schemas"]["JobAccepted"];
 type Snapshot = components["schemas"]["AnalysisSnapshot"];
 type Mode = "ai" | "full";
+type Role = components["schemas"]["AIRole"];
 type TechnicalInput = { runId: string; instrumentId: string };
 type Load<T> = { kind: "loaded"; data: T } | { kind: "error" };
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -65,6 +73,10 @@ export function AIRunPanel({
   const [interval, setInterval] = useState<FullRunRequest["interval"]>("1D");
   const [historyDays, setHistoryDays] = useState(90);
   const [selected, setSelected] = useState<Indicators>({});
+  const [agents, setAgents] = useState<Role[]>(defaultRoles);
+  const [overrides, setOverrides] = useState<
+    Partial<Record<Role, RunOverrideDraft>>
+  >({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [acceptedId, setAcceptedId] = useState<string | null>(null);
@@ -177,11 +189,18 @@ export function AIRunPanel({
           typeof remaining_usd === "string" && Number(remaining_usd) > 0,
       )
     : false;
-  const disabled = readiness !== "READY" || !usableBudget || submitting;
+  const routeAvailable = hasRunnableRoute(configured?.ai);
+  const disabled =
+    !routeAvailable ||
+    readiness === "BUDGET_BLOCKED" ||
+    !usableBudget ||
+    submitting;
   const source = technical?.kind === "loaded" ? technical.data : null;
   const maxDays = configured?.ai?.full_history_days_max[interval] ?? 0;
+  const choices = prepareRunChoices(agents, overrides, configured?.ai);
   const ready =
     !disabled &&
+    !choices.error &&
     (mode === "ai"
       ? !!source
       : !!instrument && Object.keys(selected).length > 0 && maxDays > 0);
@@ -214,6 +233,7 @@ export function AIRunPanel({
         indicators: selected,
       };
     } else return;
+    request = { ...request, ...choices.value };
     const fingerprint = JSON.stringify([mode, request]);
     if (intent.current?.fingerprint !== fingerprint)
       intent.current = { key: makeIdempotencyKey(), fingerprint };
@@ -266,14 +286,20 @@ export function AIRunPanel({
           modeli.
         </p>
       )}
-      {configured && (!readiness || readiness === "NOT_CONFIGURED") && (
+      {configured && !routeAvailable && (
         <p role="status">Brak skonfigurowanej trasy modelu.</p>
       )}
       {(readiness === "BUDGET_BLOCKED" ||
-        (readiness === "READY" && usageBudget && !usableBudget)) && (
+        (routeAvailable && usageBudget && !usableBudget)) && (
         <p role="status">
           Budżet AI nie pozwala na kolejne wywołanie. Analiza techniczna
           pozostaje dostępna.
+        </p>
+      )}
+      {routeAvailable && readiness === "NOT_CONFIGURED" && (
+        <p role="status">
+          Nie wszystkie role mają domyślną trasę. Wybierz dostępny zakres lub
+          ustaw trasę dla roli.
         </p>
       )}
       {readiness === "READY" && !!configured?.ai?.models.length && (
@@ -412,6 +438,19 @@ export function AIRunPanel({
             setSelected={setSelected}
             maxDays={maxDays || 1}
             scopeNote="Pełna analiza uzupełni brakujące zgodne dane przed obliczeniami."
+          />
+        )}
+        {configured?.ai && (
+          <RunChoices
+            config={configured.ai}
+            disabled={disabled}
+            selected={agents}
+            drafts={overrides}
+            setSelected={setAgents}
+            setDraft={(role, draft) =>
+              setOverrides((old) => ({ ...old, [role]: draft }))
+            }
+            error={choices.error}
           />
         )}
         {mode === "full" && configured && !maxDays && (

@@ -61,7 +61,9 @@ def _post(client, path, body, key=None):
     return client.post(path, body, format="json", HTTP_IDEMPOTENCY_KEY=str(key or uuid4()))
 
 
-def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(configured, instrument):
+def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(
+    configured, instrument, settings
+):
     client = APIClient()
     path = "/api/v1/analysis/runs"
     body = {
@@ -69,7 +71,9 @@ def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(config
         "interval": "1D",
         "history_days": 20,
         "agents": ["technical"],
-        "model_overrides": {"technical": {"route": "first", "temperature": 0.1}},
+        "model_overrides": {
+            "technical": {"route": "first", "temperature": 0.1, "max_output_tokens": 128}
+        },
         "indicators": {"sma": {"period": 5}},
     }
     key = uuid4()
@@ -89,6 +93,14 @@ def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(config
         Outbox.objects.get(message_id=job.active_message_id).payload["message_type"]
         == "RunFullAnalysis"
     )
+    frozen = job.config_snapshot["analysis"]
+    assert frozen["selected_roles"] == ["technical"]
+    assert frozen["routes"]["technical"]["primary"] == "first"
+    assert Decimal(frozen["routes"]["technical"]["temperature"]) == Decimal("0.1")
+    assert frozen["routes"]["technical"]["max_output_tokens"] == 128
+    settings_route = settings.LLM_ROUTER_CONFIG.routes["first"]
+    assert settings_route.temperature == 0
+    assert settings_route.max_output_tokens == 1024
     assert Job.objects.count() == 1
     assert b"never-expose-contract-secret" not in repr(job.config_snapshot).encode()
 
@@ -107,6 +119,7 @@ def test_full_bounds_and_role_dependencies_reject_before_enqueue(configured, ins
         },
         {"model_overrides": {"technical": {"route": "unknown"}}},
         {"model_overrides": {"technical": {"temperature": "0.5"}}},
+        {"model_overrides": {"technical": {"route": "first", "max_output_tokens": 1025}}},
         {"model_overrides": {"technical": {"provider_secret": "never-echo-input"}}},
         {"technical_run_id": str(uuid4())},
         {"indicators": {"never-echo-input": {}}},

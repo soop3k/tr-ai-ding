@@ -1,6 +1,13 @@
 # Import job history
 
 ## ADDED Requirements
+
+### Requirement: make the active queue the application entry point
+The application MUST open on active jobs across all supported types. The queue MUST show the persisted status, current step and canonical instrument where available, use bounded server-side filtering and preserve its last successful read during transient errors. Manual launch forms MUST be reachable from a separate action.
+
+#### Scenario: inspect multiple active workflows
+- **WHEN** an import and a technical analysis are active
+- **THEN** the operator sees both in the default queue and can open each job's details without opening a manual form
 ### Requirement: retain bounded import/job history
 Submitted imports and other listed jobs MUST remain durably discoverable through the existing job registry after the user leaves the source/import view, subject to existing retention policy. The job-list contract MUST be bounded and MUST NOT expose secrets or unsanitized provider errors.
 

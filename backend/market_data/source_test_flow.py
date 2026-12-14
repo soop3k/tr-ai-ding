@@ -11,7 +11,7 @@ from crewai.flow.flow import Flow, start
 from django.conf import settings
 from pydantic import BaseModel
 
-from .models import SourceStatus
+from .models import ProviderMapping, SourceStatus
 from .provider_port import (
     Adjustment,
     DataRequest,
@@ -25,7 +25,6 @@ from .provider_port import (
 from .providers.alpaca import AlpacaStockHistoricalAdapter
 from .providers.twelve_data import TwelveDataAdapter
 from .service import observed_quota_backoff
-from .twelve_capability import PROBE_MIC, PROBE_SYMBOL
 
 SOURCE_TEST_STEP = "source_test"
 
@@ -44,31 +43,67 @@ class SourceTestObservation:
     retry_after_seconds: int | None = None
     quota_remaining: int | None = None
     probe_performed: bool = True
+    instrument: Instrument | None = None
 
     def capability(self) -> dict[str, object]:
         if self.latest_quote_entitlement_verified and self.error_code is None:
             return {"latest_quote_entitlement_verified": True}
-        if not self.coverage_start or not self.coverage_end or self.error_code is not None:
+        if (
+            self.instrument is None
+            or not self.coverage_start
+            or not self.coverage_end
+            or self.error_code is not None
+        ):
             return {}
         return {
-            "provider_venue": PROBE_MIC,
+            "provider_symbol": self.instrument.ticker,
+            "provider_venue": self.instrument.exchange,
+            "currency": self.instrument.currency,
+            "timezone": self.instrument.timezone,
+            "instrument_type": self.instrument.instrument_type.value,
             "coverage_start": self.coverage_start.isoformat(),
             "coverage_end": self.coverage_end.isoformat(),
             "observed_daily_opens": [value.isoformat() for value in self.observed_daily_opens],
         }
 
     def payload(self) -> dict[str, object]:
+        capability = self.capability()
+        for field in ("currency", "timezone", "instrument_type"):
+            capability.pop(field, None)
         return {
             "provider": self.provider,
             "market": "US",
             "feed": self.feed.value,
-            "provider_symbol": PROBE_SYMBOL,
+            "provider_symbol": self.instrument.ticker if self.instrument else "",
             "interval": Interval.DAY.value if self.feed != Feed.SIP else None,
             "adjustment": Adjustment.RAW.value,
             "checked_at": self.checked_at.isoformat(),
             "latency_ms": self.latency_ms,
-            **self.capability(),
+            **capability,
         }
+
+
+def _probe_instrument(provider: str) -> Instrument | None:
+    configured = settings.MARKET_DATA_SOURCE_PROBES.get(provider)
+    if configured:
+        ticker, venue, kind = configured.strip().upper().split(":")
+        return Instrument(ticker, venue, InstrumentType(kind))
+    mapping = (
+        ProviderMapping.objects.select_related("instrument")
+        .filter(
+            provider=provider,
+            verification_status=ProviderMapping.VerificationStatus.VERIFIED,
+            instrument__currency="USD",
+            instrument__timezone="America/New_York",
+        )
+        .order_by("-verified_at", "provider_symbol", "venue")
+        .first()
+    )
+    if mapping is None:
+        return None
+    return Instrument(
+        mapping.provider_symbol, mapping.venue, InstrumentType(mapping.instrument.instrument_type)
+    )
 
 
 def _probe(feed: Feed) -> SourceTestObservation:
@@ -82,6 +117,7 @@ def _probe(feed: Feed) -> SourceTestObservation:
     sip_verified = False
     retry_after_seconds: int | None = None
     quota_remaining: int | None = None
+    instrument = None
     if not settings.MARKET_DATA_PROVIDER_CONFIGURED[provider]:
         error_code = "PROVIDER_NOT_CONFIGURED"
     elif provider == "ALPACA" and feed != settings.MARKET_DATA_ALPACA_FEED:
@@ -99,6 +135,11 @@ def _probe(feed: Feed) -> SourceTestObservation:
         )
     else:
         try:
+            instrument = _probe_instrument(provider)
+            if instrument is None:
+                raise ProviderError(
+                    ProviderErrorCode.UNSUPPORTED_CAPABILITY, "Select a source test instrument"
+                )
             if feed is Feed.SIP:
                 # Aged SIP bars can be accessible without the live entitlement.
                 # Only this specific authenticated latest-quote operation verifies it.
@@ -107,11 +148,11 @@ def _probe(feed: Feed) -> SourceTestObservation:
                     api_secret=settings.MARKET_DATA_ALPACA_API_SECRET,
                     feed=Feed.SIP,
                     sip_entitlement_verified=True,
-                ).quote(symbol=PROBE_SYMBOL)
+                ).quote(symbol=instrument.ticker)
                 sip_verified = (
                     quote.provider.upper() == provider
                     and quote.feed is Feed.SIP
-                    and quote.symbol == PROBE_SYMBOL
+                    and quote.symbol == instrument.ticker
                     and quote.currency == "USD"
                     and quote.as_of is not None
                     and quote.as_of <= datetime.now(timezone.utc)
@@ -120,7 +161,7 @@ def _probe(feed: Feed) -> SourceTestObservation:
                 if not sip_verified:
                     error_code = ProviderErrorCode.INVALID_PROVIDER_RESPONSE.value
             else:
-                observed, quota_remaining = _probe_historical(feed, start, end)
+                observed, quota_remaining = _probe_historical(feed, instrument, start, end)
         except ProviderError as error:
             error_code = error.code.value
             retry_after_seconds = error.retry_after_seconds
@@ -140,11 +181,12 @@ def _probe(feed: Feed) -> SourceTestObservation:
         latest_quote_entitlement_verified=sip_verified,
         retry_after_seconds=retry_after_seconds,
         quota_remaining=quota_remaining,
+        instrument=instrument,
     )
 
 
 def _probe_historical(
-    feed: Feed, start: datetime, end: datetime
+    feed: Feed, instrument: Instrument, start: datetime, end: datetime
 ) -> tuple[tuple[datetime, ...], int | None]:
     provider = "TWELVE_DATA" if feed == Feed.TWELVE_DATA else "ALPACA"
     adapter = (
@@ -158,9 +200,7 @@ def _probe_historical(
         )
     )
     request = DataRequest(
-        Instrument(
-            PROBE_SYMBOL, PROBE_MIC if provider == "TWELVE_DATA" else "XNAS", InstrumentType.STOCK
-        ),
+        instrument,
         Interval.DAY,
         start,
         end,
@@ -174,7 +214,7 @@ def _probe_historical(
         not result.candles
         or (provider == "ALPACA" and len(result.candles) != 1)
         or provenance.provider.upper() != provider
-        or provenance.provider_symbol != PROBE_SYMBOL
+        or provenance.provider_symbol != instrument.ticker
         or provenance.feed != feed
         or provenance.adjustment != Adjustment.RAW
         or any(not request.start <= value.open_time < request.end for value in result.candles)

@@ -15,8 +15,10 @@ from django.utils import timezone
 from asgiref.sync import sync_to_async
 from opentelemetry import trace
 
+from .admission import has_job_capacity
 from .application import AI_ANALYSIS_TYPES, enqueue_job_command, policy_for
 from .retry import MARKET_TRANSIENT_ERRORS, analysis_can_retry
+from .command_routing import COMMAND_TOPICS, LEGACY_COMMANDS, job_command_route
 from .consumer_identity import CONSUMER_NAME as CONSUMER_NAME
 from .models import Inbox, Job, JobAttempt, JobStep, Outbox
 from market_data.import_flow import (
@@ -25,6 +27,7 @@ from market_data.import_flow import (
     MarketImportFailure,
     fetch_market_import,
 )
+from market_data.analysis_port import AnalysisAcquisitionError
 from market_data.import_job import (
     load_import_request,
     persist_fetched_import,
@@ -40,6 +43,11 @@ from market_data.source_test_flow import (
     persist_source_observation,
 )
 from telemetry.propagation import outbox_headers, trace_id_from_headers
+from technical_analysis.application import (
+    TECHNICAL_CALCULATION_STEP,
+    TECHNICAL_INPUT_STEP,
+    TechnicalInputLimitExceeded,
+)
 from telemetry.runtime import configure_telemetry
 
 
@@ -71,8 +79,11 @@ def _worker_id() -> str:
 class JobWorker:
     """Poll committed command outbox rows and execute the production Flow."""
 
-    def __init__(self, *, worker_id: str | None = None) -> None:
+    def __init__(self, *, worker_id: str | None = None, command_topic: str | None = None) -> None:
         configure_telemetry()
+        if command_topic is not None and command_topic not in COMMAND_TOPICS:
+            raise ValueError("Invalid worker command topic")
+        self.command_topic = command_topic
         self.worker_id = worker_id or _worker_id()
         self.tracer = trace.get_tracer("traiding.worker")
 
@@ -86,7 +97,11 @@ class JobWorker:
         """Claim work, return False for unresolved work or None for a no-op."""
         with transaction.atomic():
             outbox = Outbox.objects.select_for_update().filter(message_id=message_id).first()
-            if outbox is None or outbox.topic != "system.commands":
+            if (
+                outbox is None
+                or outbox.topic not in COMMAND_TOPICS
+                or (self.command_topic is not None and outbox.topic != self.command_topic)
+            ):
                 return None
             command_body = outbox.payload
             command = command_body.get("payload", {})
@@ -101,6 +116,10 @@ class JobWorker:
                 return None
             job_id = command.get("job_id")
             job = Job.objects.select_for_update().filter(pk=job_id).first()
+            if job is not None and outbox.topic != LEGACY_COMMANDS:
+                _, _, expected_topic = job_command_route(job.job_type, split=True)
+                if outbox.topic != expected_topic:
+                    return None
             # Check the inbox after locking the job so concurrent finalization
             # cannot insert a resolution between the check and claim decision.
             if Inbox.objects.filter(message_id=message_id, consumer_name=CONSUMER_NAME).exists():
@@ -127,12 +146,15 @@ class JobWorker:
                 return None
 
             now = timezone.now()
+            if not has_job_capacity(job.job_type, now):
+                # Leave the current message unresolved and do not consume an attempt.
+                return False
             execution_id = uuid.uuid4()
             is_market = job.job_type == "MARKET_IMPORT"
             step_id = {
                 "MARKET_IMPORT": MARKET_IMPORT_STEP,
                 "SOURCE_TEST": SOURCE_TEST_STEP,
-                "TECHNICAL_ANALYSIS": "technical_calculation",
+                "TECHNICAL_ANALYSIS": TECHNICAL_INPUT_STEP,
                 "AI_ANALYSIS": "analysis_execution",
                 "FULL_ANALYSIS": "analysis_execution",
             }.get(job.job_type, "diagnostic_checksum")
@@ -281,7 +303,7 @@ class JobWorker:
     def run_once(self) -> bool:
         command = (
             Outbox.objects.filter(
-                topic="system.commands",
+                topic=LEGACY_COMMANDS,
                 claimed_at__isnull=True,
                 payload__message_type="RunSystemDiagnostic",
             )
@@ -332,8 +354,7 @@ class JobWorker:
     async def _process_technical_analysis(
         self, claimed: ClaimedAttempt, started: float
     ) -> bool | None:
-        from technical_analysis.application import TechnicalInputLimitExceeded
-
+        acquisition_failure = None
         try:
             from technical_analysis.flow import execute_technical_flow
 
@@ -345,6 +366,11 @@ class JobWorker:
             )
         except TechnicalInputLimitExceeded:
             error_code = "TECHNICAL_INPUT_LIMIT_EXCEEDED"
+        except AnalysisAcquisitionError as error:
+            error_code = error.code
+            acquisition_failure = MarketImportFailure(
+                error.code, retry_after_seconds=error.retry_after_seconds
+            )
         except TimeoutError:
             error_code = "FLOW_STEP_TIMEOUT"
         except Exception:
@@ -353,7 +379,7 @@ class JobWorker:
             finalized = await sync_to_async(self.finalize_success, thread_sensitive=True)(
                 claimed,
                 result,
-                step_result={"step": "technical_calculation", **result},
+                step_result={"step": TECHNICAL_CALCULATION_STEP, **result},
                 duration_ms=int((time.monotonic() - started) * 1000),
             )
             return True if finalized else None
@@ -361,6 +387,7 @@ class JobWorker:
             claimed,
             error_code,
             duration_ms=int((time.monotonic() - started) * 1000),
+            import_failure=acquisition_failure,
         )
         return True if finalized else None
 
@@ -633,7 +660,7 @@ class JobWorker:
                 "FULL_ANALYSIS": "Full analysis Flow failed",
             }.get(job.job_type, "Diagnostic Flow failed")
             will_retry = claimed.attempt_in_generation < policy_for(job.job_type).max_attempts and (
-                not is_market or error_code in MARKET_TRANSIENT_ERRORS
+                (not is_market and import_failure is None) or error_code in MARKET_TRANSIENT_ERRORS
             )
             if job.job_type in AI_ANALYSIS_TYPES:
                 will_retry = will_retry and analysis_can_retry(error_code, retryable_model_failure)

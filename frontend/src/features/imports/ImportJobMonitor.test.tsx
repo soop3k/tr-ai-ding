@@ -86,6 +86,93 @@ it("loads persisted counts and provenance and links the recorded trace", async (
   ).toBe(`https://jaeger.example.test/trace/${traceId}`);
 });
 
+it("reopens a technical result from the queue and keeps the values if the snapshot read fails", async () => {
+  const runId = "62ea3031-098a-4282-af09-a1596b57dffb";
+  const snapshotId = "1013051b-166f-4eb6-81d3-d72a30e3f195";
+  const runUrl = `/api/v1/analysis/runs/${runId}`;
+  let firstSnapshot = true;
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (url === "/api/v1/system/links") return respond({});
+    if (url === jobUrl)
+      return respond({
+        ...completedJob,
+        import_id: undefined,
+        job_type: "TECHNICAL_ANALYSIS",
+        result: {
+          outcome: "COMPLETED",
+          analysis_run_id: runId,
+          snapshot_id: snapshotId,
+          result_url: runUrl,
+          snapshot_url: `${runUrl}/snapshot`,
+        },
+      });
+    if (url === runUrl)
+      return respond({
+        id: runId,
+        job_id: jobId,
+        status: "COMPLETED",
+        snapshot_id: snapshotId,
+        effective_config: {},
+        results: [
+          {
+            indicator: "sma",
+            status: "available",
+            unit: "price",
+            algorithm_version: "1.0.0",
+            parameters: { period: 2 },
+            values: [
+              {
+                timestamp: "2026-12-01T10:00:00Z",
+                value: "12.5",
+                components: {},
+              },
+            ],
+            evidence_refs: [],
+            values_truncated: false,
+          },
+        ],
+      });
+    if (url === `${runUrl}/snapshot?offset=0&limit=1` && firstSnapshot) {
+      firstSnapshot = false;
+      return respond({}, 503);
+    }
+    if (url.startsWith(`${runUrl}/snapshot?`)) {
+      const offset = Number(
+        new URL(url, "http://localhost").searchParams.get("offset"),
+      );
+      return respond({
+        id: snapshotId,
+        offset,
+        total: 4,
+        interval: "1D",
+        candles: [{ close: offset === 3 ? "13" : "10" }],
+        content_hash: "test-hash",
+      });
+    }
+    throw new Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<ImportJobMonitor jobId={jobId} />);
+
+  expect(await screen.findByText("12,50")).toBeTruthy();
+  expect(
+    await screen.findByText(
+      "Nie udało się odczytać danych wejściowych analizy.",
+    ),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Ponów odczyt" }));
+  expect(await screen.findByText(/1D · 4 świec/)).toBeTruthy();
+  expect(screen.getByText("13,00", { exact: true })).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Dane źródłowe" }));
+  expect(
+    screen.getByRole("link", { name: "Otwórz dane wejściowe" }),
+  ).toHaveAttribute("href", `${runUrl}/snapshot`);
+  expect(fetchMock.mock.calls.every(([, options]) => !options?.method)).toBe(
+    true,
+  );
+});
+
 it("recovers from a read failure without making a mutation", async () => {
   let fail = true;
   const fetchMock = vi.fn(async (url: string) => {

@@ -44,7 +44,7 @@ CrewAI role: technical (interpretuje wyliczone dowody), fundamental (interpretuj
 ## Pięć natywnych Flows (1.17)
 1. SOURCE_TEST: sprawdzenie dostawcy -> zapis statusu i wyniku.
 2. MARKET_IMPORT: resolve instrument/capability -> fetch/validate/normalize -> persist -> import summary.
-3. TECHNICAL_ANALYSIS: load/freeze input -> calculate -> validate/persist. Brak wystarczających danych = jawny błąd lub status ograniczenia, bez fikcyjnych wyników.
+3. TECHNICAL_ANALYSIS: check existing closed candles -> acquire missing data through the market-data worker path -> freeze input -> calculate -> validate/persist. Brak wystarczających danych = jawny błąd lub status ograniczenia, bez fikcyjnych wyników.
 4. AI_ANALYSIS: freeze wskazane istniejące dane i wyniki techniczne -> technical/fundamental agents (parallel where valid) -> synthesis -> validation/persist.
 5. FULL_ANALYSIS: resolve instrument -> import missing data (w tym dostępne fundamenty/quote) -> immutable snapshot -> calculate -> AI steps -> validate/persist. Współdziel Python services, nie uruchamiaj drugiego konkurencyjnego job registry ani nie publikuj Kafka dla każdego kroku. Wewnętrzne operacje importu muszą respektować ten sam globalny limit co Market Data Worker; jeśli dwa procesy, limit współdzielony lub zweryfikowany partycjonowany budżet, nie dwa niezależne semafory z podwojonym limitem.
 

@@ -191,6 +191,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /api/v1/imports/{import_id}:
     get:
       operationId: getMarketImport
@@ -356,6 +358,10 @@ paths:
           description: For older jobs narrow the filters once the page limit is reached.
           schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }
         - $ref: '#/components/parameters/PageSize'
+        - name: active
+          in: query
+          description: Limit results to pending, running and retrying jobs.
+          schema: { type: boolean }
         - name: status
           in: query
           schema:
@@ -375,6 +381,12 @@ paths:
           in: query
           description: Exclusive creation time with UTC offset. Supply with from, at most 366 days apart.
           schema: { type: string, format: date-time }
+        - name: agent
+          in: query
+          schema: { $ref: '#/components/schemas/AIRole' }
+        - name: model
+          in: query
+          schema: { type: string, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$' }
       responses:
         '200':
           description: Paginated jobs ordered newest first.
@@ -383,6 +395,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobPage'
         '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/statistics:
+    get:
+      operationId: getJobStatistics
+      description: Returns UTC buckets and persisted job and usage totals for a half-open time window. Missing usage is null, not zero.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+        - name: granularity
+          in: query
+          description: Hour windows are limited to 7 days and day windows to 90 days.
+          schema: { type: string, enum: [hour, day], default: day }
+        - name: type
+          in: query
+          schema: { type: string, enum: [SYSTEM_DIAGNOSTIC, MARKET_IMPORT, SOURCE_TEST, TECHNICAL_ANALYSIS, AI_ANALYSIS, FULL_ANALYSIS] }
+        - name: agent
+          in: query
+          schema: { $ref: '#/components/schemas/AIRole' }
+        - name: model
+          in: query
+          schema: { type: string, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$' }
+      responses:
+        '200':
+          description: Job progress and model usage aggregates.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStatistics' }
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}/steps:
+    get:
+      operationId: getJobSteps
+      description: Returns the logical step graph with safe actual-attempt metadata. Planned steps have no attempts.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Step graph.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStepGraph' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/system/jobs/{job_id}/steps/{step_key}/executions:
+    get:
+      operationId: listJobStepExecutions
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - name: step_key
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Safe paginated step attempts, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobStepExecutionPage' }
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
   /api/v1/system/jobs/{job_id}:
     get:
@@ -700,6 +785,114 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    MonitoringUsage:
+      type: object
+      required: [calls, unknown_count, reserved_count, known_cost_usd, unknown_hold_usd, reserved_usd, prompt_tokens, completion_tokens]
+      properties:
+        calls: { type: integer, minimum: 0 }
+        unknown_count: { type: integer, minimum: 0 }
+        reserved_count: { type: integer, minimum: 0 }
+        known_cost_usd: { type: string, nullable: true }
+        unknown_hold_usd: { type: string, nullable: true }
+        reserved_usd: { type: string, nullable: true }
+        prompt_tokens: { type: integer, minimum: 0, nullable: true }
+        completion_tokens: { type: integer, minimum: 0, nullable: true }
+    JobStepExecution:
+      type: object
+      required: [id, execution_id, generation, attempt_number, status, started_at, finished_at, duration_ms, trace_id, error_code, references]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        execution_id: { $ref: '#/components/schemas/Uuid' }
+        generation: { type: integer, minimum: 1 }
+        attempt_number: { type: integer, minimum: 1 }
+        status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, CANCELLED] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        duration_ms: { type: integer, minimum: 0, nullable: true }
+        trace_id: { type: string, nullable: true, pattern: '^[a-f0-9]{32}$' }
+        error_code: { type: string, nullable: true }
+        references:
+          type: object
+          additionalProperties: { type: string, format: uuid }
+    JobStepGraph:
+      type: object
+      required: [job_id, steps]
+      properties:
+        job_id: { $ref: '#/components/schemas/Uuid' }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [step_id, step_type, dependencies, status, latest_attempt, executions_url, usage]
+            properties:
+              step_id: { type: string }
+              step_type: { type: string, enum: [PYTHON, AI] }
+              dependencies: { type: array, items: { type: string } }
+              status: { type: string, enum: [PLANNED, RUNNING, COMPLETED, FAILED, INTERRUPTED, CANCELLED] }
+              latest_attempt:
+                allOf: [{ $ref: '#/components/schemas/JobStepExecution' }]
+                nullable: true
+              executions_url: { type: string, format: uri-reference }
+              usage:
+                allOf: [{ $ref: '#/components/schemas/MonitoringUsage' }]
+                nullable: true
+    JobStepExecutionPage:
+      type: object
+      required: [count, next, previous, results]
+      properties:
+        count: { type: integer, minimum: 0 }
+        next: { type: string, format: uri, nullable: true }
+        previous: { type: string, format: uri, nullable: true }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/JobStepExecution' }
+    JobStatistics:
+      type: object
+      required: [from, to, granularity, status_counts, retry_count, active_count, active_agents, average_duration_ms, currency, usage, usage_by_agent_model, usage_groups_truncated, usage_timeline, execution_timeline]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        granularity: { type: string, enum: [hour, day] }
+        status_counts: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        retry_count: { type: integer, minimum: 0 }
+        active_count: { type: integer, minimum: 0 }
+        active_agents: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        average_duration_ms: { type: integer, minimum: 0, nullable: true }
+        currency: { type: string, enum: [USD] }
+        usage: { $ref: '#/components/schemas/MonitoringUsage' }
+        usage_by_agent_model:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/MonitoringUsage'
+              - type: object
+                required: [step_key, model, actual_model]
+                properties:
+                  step_key: { type: string }
+                  model: { type: string }
+                  actual_model: { type: string, nullable: true }
+        usage_groups_truncated: { type: boolean }
+        usage_timeline:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/MonitoringUsage'
+              - type: object
+                required: [bucket]
+                properties:
+                  bucket: { type: string, format: date-time }
+        execution_timeline:
+          type: array
+          items:
+            type: object
+            required: [bucket, completed, failed, cancelled, retry_count, average_duration_ms]
+            properties:
+              bucket: { type: string, format: date-time }
+              completed: { type: integer, minimum: 0 }
+              failed: { type: integer, minimum: 0 }
+              cancelled: { type: integer, minimum: 0 }
+              retry_count: { type: integer, minimum: 0 }
+              average_duration_ms: { type: integer, minimum: 0, nullable: true }
     AIRole:
       type: string
       enum: [technical, fundamental, synthesis]
@@ -711,6 +904,10 @@ components:
         status: { type: string, enum: [READY, NOT_CONFIGURED, BUDGET_BLOCKED] }
         agents:
           type: array
+          items: { $ref: '#/components/schemas/AIRole' }
+        ready_agents:
+          type: array
+          description: Roles whose default route has a configured credential.
           items: { $ref: '#/components/schemas/AIRole' }
         routing_version: { type: string }
         full_history_days_max: { type: object, additionalProperties: { type: integer } }
@@ -727,6 +924,7 @@ components:
               temperature: { type: number, minimum: 0, maximum: 2 }
               max_output_tokens: { type: integer, minimum: 1, maximum: 16384 }
               override_allowed: { type: boolean }
+              available: { type: boolean, description: Credential is configured; vendor entitlement is not implied. }
     AIModelOverride:
       type: object
       additionalProperties: false
@@ -1048,6 +1246,15 @@ components:
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         job_id: { $ref: '#/components/schemas/Uuid' }
+        instrument:
+          type: object
+          description: Current instrument identity from the local registry, outside immutable snapshot evidence.
+          required: [ticker, name, exchange, currency]
+          properties:
+            ticker: { type: string }
+            name: { type: string }
+            exchange: { type: string }
+            currency: { type: string }
         status: { type: string, enum: [PENDING, RUNNING, COMPLETED, INSUFFICIENT_DATA, FAILED] }
         snapshot_id: { $ref: '#/components/schemas/Uuid' }
         effective_config: { type: object }
@@ -1109,16 +1316,20 @@ components:
       properties:
         instrument_id: { $ref: '#/components/schemas/Uuid' }
         interval: { $ref: '#/components/schemas/MarketInterval' }
+        provider_venue:
+          type: string
+          pattern: '^[A-Z0-9]{2,8}$'
+          description: The selected venue on the provider associated with the feed.
         feed: { type: string, enum: [iex, sip, twelve_data], default: iex }
         adjustment: { type: string, enum: [raw, split, dividend, all], default: raw }
         from_date:
           type: string
           format: date-time
-          description: Use with to_date, at most 366 days apart. Omit both for the last 30 days on Alpaca or the verified probe window on Twelve Data.
+          description: Use with to_date, at most 366 days apart. Omit both to use the verified Twelve Data window when available or the last 30 days.
         to_date:
           type: string
           format: date-time
-          description: Use with from_date.
+          description: Exclusive endpoint. Use with from_date.
     MarketImport:
       type: object
       required: [id, job_id, instrument_id, status, error_code, interval, requested_from, requested_to, actual_from, actual_to, inserted_count, updated_count, missing_count, selected_route, quality_flags, issues, created_at, started_at, finished_at]
@@ -1581,6 +1792,7 @@ components:
         job_type: { type: string }
         status: { $ref: '#/components/schemas/JobStatus' }
         progress: { type: integer, minimum: 0, maximum: 100 }
+        current_step: { type: string, nullable: true }
         attempt_count: { type: integer, minimum: 0 }
         instrument:
           type: object

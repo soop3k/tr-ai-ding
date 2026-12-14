@@ -31,6 +31,7 @@ SECRET = "fixture-secret-never-returned"
 def test_sip_source_probe_does_not_verify_entitlement_from_candle_success(settings, monkeypatch):
     settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
     settings.MARKET_DATA_ALPACA_FEED = "sip"
+    settings.MARKET_DATA_SOURCE_PROBES = {"ALPACA": "NVDA:XNAS:STOCK"}
     settings.MARKET_DATA_ALPACA_API_KEY = "fixture-key"
     settings.MARKET_DATA_ALPACA_API_SECRET = SECRET
 
@@ -58,6 +59,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
 
     settings.MARKET_DATA_PROVIDER_CONFIGURED = {"ALPACA": True, "TWELVE_DATA": False}
     settings.MARKET_DATA_ALPACA_FEED = "iex"
+    settings.MARKET_DATA_SOURCE_PROBES = {"ALPACA": "NVDA:XNAS:STOCK"}
     settings.MARKET_DATA_ALPACA_API_KEY = "fixture-key"
     settings.MARKET_DATA_ALPACA_API_SECRET = SECRET
     monkeypatch.setenv("CREWAI_DISABLE_VERSION_CHECK", "true")
@@ -81,7 +83,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
                     close=Decimal("105"),
                 ),
             ),
-            provenance=ProviderProvenance("alpaca", "AAPL", request.feed, request.adjustment),
+            provenance=ProviderProvenance("alpaca", "NVDA", request.feed, request.adjustment),
         )
 
     monkeypatch.setattr(LLM, "call", forbid_llm)
@@ -115,7 +117,7 @@ def test_source_test_executes_real_flow_through_kafka_and_persists_safe_status(
     assert job.error_code == provider_error
     assert len(calls) == 1
     assert calls[0].feed == "iex"
-    assert calls[0].instrument.ticker == "AAPL"
+    assert calls[0].instrument.ticker == "NVDA"
     assert calls[0].limit == 1
     assert Inbox.objects.filter(message_id=job.active_message_id).count() == 1
     assert not Candle.objects.exists()
