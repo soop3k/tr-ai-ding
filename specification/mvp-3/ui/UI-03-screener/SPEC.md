@@ -79,3 +79,6 @@ Każda powyższa akcja ma test happy path, błąd i stan niedostępności (jeśl
 
 ## Do doprecyzowania w warsztacie etapu
 Dokładne payloady, walidacje pól, komunikaty i makiety stanów; nie są jeszcze zatwierdzonym kontraktem.
+
+## Rozszerzenie MVP-3 — formacje i sygnały
+Normatywny zakres MVP-3 uzupełnia [Pattern Detection Engine](../../PATTERN_DETECTION.md). Tabela kandydatów pokazuje typy formacji, interwał, stan potwierdzenia, czas wykrycia i dowody; filtry po typie, interwale, stanie i kierunku technicznym. Szczegóły pokazują punkty kotwiczące, poziomy, przyczyny kwalifikacji, źródło i wersję detektora. Link do terminala otwiera tę samą serię i zakres oraz zaznaczoną formację. Brak rekomendacji, oceny strategii i wpływu newsów przed właściwymi etapami. Kandydat nie jest rekomendacją; istniejące zatwierdzanie i limit 20 automatycznych wpisów pozostają.
