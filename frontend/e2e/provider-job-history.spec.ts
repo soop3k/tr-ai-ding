@@ -119,7 +119,7 @@ test("chooses an exact search match and reads routed quote and partial fundament
     }),
   ).toBeVisible();
   const register = form.getByRole("button", {
-    name: "Zarejestruj instrument do importu",
+    name: "Dodaj instrument do importu",
   });
   await expect(register).toBeDisabled();
   await exact.check();
@@ -142,7 +142,7 @@ test("chooses an exact search match and reads routed quote and partial fundament
       venue: "XNAS",
     },
   });
-  await expect(form.getByText("Zarejestrowano E2EQUOTE.")).toBeVisible();
+  await expect(form.getByText("Dodano E2EQUOTE.")).toBeVisible();
   await form.getByRole("button", { name: "Pobierz dane rynkowe" }).click();
   const details = form.getByRole("region", { name: "Notowanie i fundamenty" });
   await expect(details.getByText("199.125 USD", { exact: true })).toBeVisible();
@@ -235,7 +235,7 @@ test("submits only the bounded source-probe window for a Twelve Data import", as
     .getByRole("radio", { name: /AAPL · XNGS · USD · TWELVE_DATA/ })
     .check();
   await form
-    .getByRole("button", { name: "Zarejestruj instrument do importu" })
+    .getByRole("button", { name: "Dodaj instrument do importu" })
     .click();
   await expect(
     form.getByText(/Zweryfikowany zakres Twelve Data/),

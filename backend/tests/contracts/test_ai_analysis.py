@@ -74,6 +74,13 @@ def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(
         "model_overrides": {
             "technical": {"route": "first", "temperature": 0.1, "max_output_tokens": 128}
         },
+        "configuration": {
+            "main_interval": "1D",
+            "main_history_days": 90,
+            "confirmation_interval": "1h",
+            "confirmation_history_days": 60,
+            "layers": {"main": ["ema20"], "confirmation": ["ema50"]},
+        },
         "indicators": {"sma": {"period": 5}},
     }
     key = uuid4()
@@ -98,6 +105,7 @@ def test_full_relative_intent_is_stable_and_conflicting_replay_is_problem(
     assert frozen["routes"]["technical"]["primary"] == "first"
     assert Decimal(frozen["routes"]["technical"]["temperature"]) == Decimal("0.1")
     assert frozen["routes"]["technical"]["max_output_tokens"] == 128
+    assert job.payload["configuration"]["confirmation_interval"] == "1h"
     settings_route = settings.LLM_ROUTER_CONFIG.routes["first"]
     assert settings_route.temperature == 0
     assert settings_route.max_output_tokens == 1024

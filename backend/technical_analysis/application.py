@@ -63,6 +63,20 @@ def configuration() -> dict[str, Any]:
             for key, spec in registry.items()
         },
         "defaults": {"interval": "1D", "history_days": 90},
+        "presets": {
+            "INTRADAY": {
+                "main_interval": "5m",
+                "main_history_days": 30,
+                "confirmation_interval": "1h",
+                "confirmation_history_days": 60,
+            },
+            "SWING": {
+                "main_interval": "1h",
+                "main_history_days": 60,
+                "confirmation_interval": "1D",
+                "confirmation_history_days": 365,
+            },
+        },
     }
 
 
@@ -175,6 +189,7 @@ def execute_technical_analysis(
                     "to": end,
                     "indicators": selected,
                     "config_version": CONFIG_VERSION,
+                    "configuration": request.get("configuration"),
                 },
                 job=job,
             )

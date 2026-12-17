@@ -441,6 +441,11 @@ class InstrumentRegisterView(ContractAPIView):
     authentication_classes = ()
     permission_classes = ()
 
+    def get(self, request: Request) -> Response:
+        from .workspace import LocalInstrumentListView
+
+        return LocalInstrumentListView.as_view()(request._request)
+
     def post(self, request: Request) -> Response:
         try:
             key = UUID(request.headers.get("Idempotency-Key", ""))

@@ -23,16 +23,18 @@ function pickerError(error: unknown, fallback: string) {
 export function InstrumentPicker({
   available,
   onRegister,
+  initialQuery = "",
   forImport = false,
   searchProviders = [],
 }: {
   available: boolean;
   onRegister: (id: string | null, instrument: Registered | null) => void;
+  initialQuery?: string;
   forImport?: boolean;
   searchProviders?: readonly { id: Provider; name: string }[];
 }) {
   const pickerId = useId();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [provider, setProvider] = useState<Provider | "">("");
   const [results, setResults] = useState<Match[] | null>(null);
   const [selection, setSelection] = useState<number | null>(null);
@@ -219,9 +221,7 @@ export function InstrumentPicker({
             disabled={selection === null || !!registered}
             onClick={() => void register()}
           >
-            {forImport
-              ? "Zarejestruj instrument do importu"
-              : "Zarejestruj instrument"}
+            {forImport ? "Dodaj instrument do importu" : "Dodaj instrument"}
           </button>
         </fieldset>
       )}
@@ -231,7 +231,7 @@ export function InstrumentPicker({
           {error}
         </p>
       )}
-      {registered && <p role="status">Zarejestrowano {registered}.</p>}
+      {registered && <p role="status">Dodano {registered}.</p>}
     </div>
   );
 }

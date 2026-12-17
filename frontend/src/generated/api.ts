@@ -109,7 +109,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: operations["listLocalInstruments"];
     put?: never;
     /** @description Resolve a verified Alpaca mapping, verify a documented Alpaca bootstrap identity on the selected market-data feed, or register an explicit Twelve Data discovery identity idempotently. Currency is required for Twelve Data. Registration does not establish entitlement. */
     post: operations["registerMarketInstrument"];
@@ -405,7 +405,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: operations["listAnalysisRuns"];
     put?: never;
     /** Acquire compatible missing data, compute indicators and run evidence-backed analysis. */
     post: operations["createFullRun"];
@@ -487,6 +487,88 @@ export interface paths {
       cookie?: never;
     };
     get: operations["getLLMUsage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/watchlist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listWatchlist"];
+    put?: never;
+    post: operations["addWatchlistEntry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/watchlist/{entry_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entry_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations["removeWatchlistEntry"];
+    options?: never;
+    head?: never;
+    patch: operations["updateWatchlistEntry"];
+    trace?: never;
+  };
+  "/api/v1/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getWorkspaceSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["updateWorkspaceSettings"];
+    trace?: never;
+  };
+  "/api/v1/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getDashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/analysis/technical-preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getTechnicalPreview"];
     put?: never;
     post?: never;
     delete?: never;
@@ -633,6 +715,7 @@ export interface components {
       model_overrides?: {
         [key: string]: components["schemas"]["AIModelOverride"];
       };
+      configuration?: components["schemas"]["PairedAnalysisConfiguration"];
     };
     FullRunRequest: {
       instrument_id: components["schemas"]["Uuid"];
@@ -653,6 +736,7 @@ export interface components {
       model_overrides?: {
         [key: string]: components["schemas"]["AIModelOverride"];
       };
+      configuration?: components["schemas"]["PairedAnalysisConfiguration"];
     };
     AIFinding: {
       text: string;
@@ -881,6 +965,17 @@ export interface components {
         [key: string]: {
           [key: string]: number;
         };
+      };
+      configuration?: components["schemas"]["PairedAnalysisConfiguration"];
+    };
+    PairedAnalysisConfiguration: {
+      main_interval?: components["schemas"]["MarketInterval"];
+      main_history_days?: number;
+      confirmation_interval?: components["schemas"]["MarketInterval"];
+      confirmation_history_days?: number;
+      layers?: {
+        main?: string[];
+        confirmation?: string[];
       };
     };
     AnalysisRun: {
@@ -1129,6 +1224,22 @@ export interface components {
       interval: components["schemas"]["MarketInterval"];
       candles: components["schemas"]["Candle"][];
       next_cursor: string | null;
+      has_more: boolean;
+      truncated: boolean;
+      coverage: {
+        /** Format: date-time */
+        from: string | null;
+        /** Format: date-time */
+        to: string | null;
+      };
+      provenance: {
+        provider: string;
+        feed: string;
+        adjustment: string;
+        currency: string;
+        delayed: boolean;
+        stale: boolean;
+      } | null;
     };
     DiagnosticRequest: {
       /** @enum {string} */
@@ -1447,6 +1558,86 @@ export interface components {
       previous: string | null;
       results: components["schemas"]["Execution"][];
     };
+    WorkspacePage: {
+      results: components["schemas"]["WatchlistEntry"][];
+      offset: number;
+      limit: number;
+      has_more: boolean;
+      next_offset: number | null;
+    };
+    LocalInstrumentPage: {
+      results: components["schemas"]["RegisteredInstrument"][];
+      offset: number;
+      limit: number;
+      has_more: boolean;
+      next_offset: number | null;
+    };
+    WatchlistMutation: {
+      instrument_id?: components["schemas"]["Uuid"];
+      /** @enum {string} */
+      monitor_mode?: "FULL" | "TECHNICAL" | "OFF";
+    };
+    WatchlistEntry: {
+      id: components["schemas"]["Uuid"];
+      instrument: components["schemas"]["RegisteredInstrument"];
+      /** @enum {string} */
+      monitor_mode: "FULL" | "TECHNICAL" | "OFF";
+      price: string | null;
+      change_percent: string | null;
+      stale: boolean | null;
+    } & {
+      [key: string]: unknown;
+    };
+    Settings: {
+      version: number;
+      values: {
+        [key: string]: unknown;
+      };
+    };
+    SettingsMutation: {
+      version?: number;
+      values?: {
+        [key: string]: unknown;
+      };
+    } & {
+      [key: string]: unknown;
+    };
+    Dashboard: {
+      observed: number;
+      observed_instruments: {
+        [key: string]: unknown;
+      }[];
+      analyses_today: number;
+      stale_data: number;
+      ai_cost_today: string | null;
+      active_jobs: {
+        [key: string]: unknown;
+      }[];
+      recent_analyses: {
+        [key: string]: unknown;
+      }[];
+      errors: {
+        [key: string]: unknown;
+      }[];
+    };
+    TechnicalPreview: {
+      /** @enum {string} */
+      status: "available" | "insufficient_data" | "unavailable";
+      indicator: string;
+      interval: components["schemas"]["MarketInterval"];
+      values: {
+        [key: string]: unknown;
+      }[];
+    } & {
+      [key: string]: unknown;
+    };
+    AnalysisRunPage: {
+      results: components["schemas"]["AnalysisRun"][];
+      offset: number;
+      limit: number;
+      has_more: boolean;
+      next_offset: number | null;
+    };
   };
   responses: {
     /** @description RFC 9457 Problem Details response. */
@@ -1625,6 +1816,34 @@ export interface operations {
       400: components["responses"]["Problem"];
       429: components["responses"]["Problem"];
       503: components["responses"]["Problem"];
+    };
+  };
+  listLocalInstruments: {
+    parameters: {
+      query?: {
+        q?: string;
+        exchange?: string;
+        currency?: string;
+        type?: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded local instrument catalog page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LocalInstrumentPage"];
+        };
+      };
+      400: components["responses"]["Problem"];
     };
   };
   registerMarketInstrument: {
@@ -2180,6 +2399,41 @@ export interface operations {
       503: components["responses"]["Problem"];
     };
   };
+  listAnalysisRuns: {
+    parameters: {
+      query?: {
+        instrument_id?: components["schemas"]["Uuid"];
+        interval?: components["schemas"]["MarketInterval"];
+        limit?: number;
+        offset?: number;
+        status?:
+          | "PENDING"
+          | "RUNNING"
+          | "COMPLETED"
+          | "INSUFFICIENT_DATA"
+          | "FAILED";
+        type?: "TECHNICAL_ANALYSIS" | "FULL_ANALYSIS";
+        from?: components["schemas"]["Timestamp"];
+        to?: components["schemas"]["Timestamp"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded persisted analysis history */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisRunPage"];
+        };
+      };
+      400: components["responses"]["Problem"];
+    };
+  };
   createFullRun: {
     parameters: {
       query?: never;
@@ -2337,6 +2591,214 @@ export interface operations {
         };
       };
       404: components["responses"]["Problem"];
+    };
+  };
+  listWatchlist: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Persisted watchlist read-side page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkspacePage"];
+        };
+      };
+      400: components["responses"]["Problem"];
+    };
+  };
+  addWatchlistEntry: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WatchlistMutation"];
+      };
+    };
+    responses: {
+      /** @description Existing idempotent entry */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WatchlistEntry"];
+        };
+      };
+      /** @description Created entry */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WatchlistEntry"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
+  removeWatchlistEntry: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        entry_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Entry removed; instrument data is retained. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Problem"];
+    };
+  };
+  updateWatchlistEntry: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        entry_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WatchlistMutation"];
+      };
+    };
+    responses: {
+      /** @description Updated entry */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WatchlistEntry"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      404: components["responses"]["Problem"];
+    };
+  };
+  getWorkspaceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current validated preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Settings"];
+        };
+      };
+    };
+  };
+  updateWorkspaceSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRFToken": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SettingsMutation"];
+      };
+    };
+    responses: {
+      /** @description Saved preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Settings"];
+        };
+      };
+      400: components["responses"]["Problem"];
+      409: components["responses"]["Problem"];
+    };
+  };
+  getDashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Database-backed dashboard aggregates */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Dashboard"];
+        };
+      };
+    };
+  };
+  getTechnicalPreview: {
+    parameters: {
+      query: {
+        instrument_id: components["schemas"]["Uuid"];
+        interval: components["schemas"]["MarketInterval"];
+        indicator?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Read-only deterministic preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TechnicalPreview"];
+        };
+      };
+      400: components["responses"]["Problem"];
     };
   };
 }

@@ -20,6 +20,44 @@ from jobs.presentation import ContractAPIView, _validation_errors, problem
 from .application import configuration, run_payload, snapshot_payload
 from .indicators import registry
 
+_PAIRED_CONFIG_KEYS = {
+    "main_interval",
+    "main_history_days",
+    "confirmation_interval",
+    "confirmation_history_days",
+    "layers",
+}
+_PAIRED_INTERVALS = {"5m", "15m", "1h", "1D"}
+_PAIRED_LAYERS = set(registry) | {
+    "ema20",
+    "ema50",
+    "sma20",
+    "sma50",
+    "support_resistance",
+    "volume",
+    "rvol",
+}
+
+
+def _validate_paired_configuration(value: object) -> dict[str, Any]:
+    if not isinstance(value, dict) or set(value) - _PAIRED_CONFIG_KEYS:
+        raise serializers.ValidationError("Unsupported paired configuration field.")
+    for key in ("main_interval", "confirmation_interval"):
+        if key in value and value[key] not in _PAIRED_INTERVALS:
+            raise serializers.ValidationError(f"{key} is unsupported.")
+    for key in ("main_history_days", "confirmation_history_days"):
+        if key in value and (type(value[key]) is not int or not 1 <= value[key] <= 1827):
+            raise serializers.ValidationError(f"{key} must be between 1 and 1827.")
+    layers = value.get("layers")
+    if layers is not None:
+        if not isinstance(layers, dict) or set(layers) - {"main", "confirmation"}:
+            raise serializers.ValidationError("layers must contain main and confirmation only.")
+        for series in ("main", "confirmation"):
+            values = layers.get(series)
+            if not isinstance(values, list) or not all(item in _PAIRED_LAYERS for item in values):
+                raise serializers.ValidationError("layers contains an unsupported indicator.")
+    return value
+
 
 class JsonIntegerField(serializers.IntegerField):
     def to_internal_value(self, data: Any) -> int:
@@ -48,6 +86,7 @@ class TechnicalRunSerializer(serializers.Serializer[dict[str, Any]]):
         child=serializers.DictField(child=JsonIntegerField()),
         required=False,
     )
+    configuration = serializers.DictField(required=False)
 
     def to_internal_value(self, data: Any) -> dict[str, Any]:
         if isinstance(data, Mapping) and set(data) - set(self.fields):
@@ -76,6 +115,9 @@ class TechnicalRunSerializer(serializers.Serializer[dict[str, Any]]):
             if key == "macd" and effective["fast_period"] >= effective["slow_period"]:
                 raise serializers.ValidationError("macd.fast_period must be less than slow_period.")
         return {key: {**registry[key].defaults, **parameters} for key, parameters in value.items()}
+
+    def validate_configuration(self, value: dict[str, Any]) -> dict[str, Any]:
+        return _validate_paired_configuration(value)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         start, end = attrs.get("from"), attrs.get("to")

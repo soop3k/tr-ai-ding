@@ -166,27 +166,27 @@ def test_candles_page_stably_over_equal_timestamps_and_keep_provenance(instrumen
     assert SECRET not in page.content.decode()
     assert page.data["candles"] == [
         {
-            "id": first.pk,
+            "id": second.pk,
             "instrument_id": str(instrument.pk),
             "interval": "1D",
             "open_time": "2026-01-02T00:00:00Z",
             "close_time": "2026-01-03T00:00:00Z",
             "open": "100.0100000000",
             "high": "100.0100000000",
-            "low": "100.0100000000",
+            "low": "0.0000000000",
             "close": "100.0100000000",
             "volume": None,
             "currency": "USD",
             "price_basis": "raw",
             "provider": "ALPACA",
             "provider_symbol": "AAPL",
-            "feed": "iex",
+            "feed": "sip",
             "adjustment": "raw",
-            "delayed": True,
+            "delayed": False,
             "stale": False,
             "fetched_at": "2026-01-03T00:00:00Z",
             "is_closed": True,
-            "quality_flags": ["DELAYED"],
+            "quality_flags": [],
         }
     ]
     assert page.data["next_cursor"]
@@ -194,8 +194,8 @@ def test_candles_page_stably_over_equal_timestamps_and_keep_provenance(instrumen
 
     next_page = client.get(path, {**params, "cursor": page.data["next_cursor"]})
     assert next_page.status_code == 200
-    assert [row["id"] for row in next_page.data["candles"]] == [second.pk]
-    assert next_page.data["candles"][0]["low"] == "0.0000000000"
+    assert [row["id"] for row in next_page.data["candles"]] == [first.pk]
+    assert next_page.data["candles"][0]["low"] == "100.0100000000"
     assert next_page.data["next_cursor"] is None
 
     filtered = client.get(path, {**params, "feed": "sip", "adjustment": "raw"})

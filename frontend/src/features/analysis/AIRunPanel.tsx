@@ -56,8 +56,10 @@ function submitError(reason: unknown) {
 
 export function AIRunPanel({
   onAccepted,
+  initialInstrumentId = null,
 }: {
   onAccepted?: (jobId: string) => void;
+  initialInstrumentId?: string | null;
 }) {
   const [configuration, setConfiguration] =
     useState<Load<Configuration> | null>(null);
@@ -69,7 +71,9 @@ export function AIRunPanel({
   const [historyPage, setHistoryPage] = useState(1);
   const [technicalJob, setTechnicalJob] = useState("");
   const [technical, setTechnical] = useState<Load<TechnicalInput> | null>(null);
-  const [instrument, setInstrument] = useState<string | null>(null);
+  const [instrument, setInstrument] = useState<string | null>(
+    initialInstrumentId,
+  );
   const [interval, setInterval] = useState<FullRunRequest["interval"]>("1D");
   const [historyDays, setHistoryDays] = useState(90);
   const [selected, setSelected] = useState<Indicators>({});
@@ -343,9 +347,22 @@ export function AIRunPanel({
           Pełna analiza
         </label>
       </fieldset>
-      {mode === "full" && (
-        <InstrumentPicker available={!disabled} onRegister={setInstrument} />
-      )}
+      {mode === "full" &&
+        (instrument ? (
+          <div className="selected-instrument" role="status">
+            <strong>Wybrany instrument</strong>
+            <code>{instrument}</code>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => setInstrument(null)}
+            >
+              Zmień instrument
+            </button>
+          </div>
+        ) : (
+          <InstrumentPicker available={!disabled} onRegister={setInstrument} />
+        ))}
       <form aria-busy={submitting} onSubmit={(event) => void submit(event)}>
         {mode === "ai" ? (
           <fieldset disabled={disabled}>

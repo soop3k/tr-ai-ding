@@ -5,7 +5,7 @@ from __future__ import annotations
 import calendar
 import math
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -32,6 +32,7 @@ from technical_analysis.presentation import (
     JsonIntegerField,
     TechnicalRunSerializer,
 )
+from technical_analysis.models import AnalysisRun
 
 from .application import resolve_admission_route
 from .capture import FullCaptureRequest
@@ -80,6 +81,7 @@ class AIRunSerializer(_StrictFields, serializers.Serializer[dict[str, Any]]):
         child=serializers.ChoiceField(choices=ROLES), min_length=1, max_length=3, required=False
     )
     model_overrides = serializers.DictField(child=ModelOverrideSerializer(), required=False)
+    configuration = serializers.DictField(required=False)
 
     def to_internal_value(self, data: Any) -> dict[str, Any]:
         self._reject_unknown(data, self.fields)
@@ -91,6 +93,11 @@ class AIRunSerializer(_StrictFields, serializers.Serializer[dict[str, Any]]):
         if not set(value).issubset(ROLES):
             raise serializers.ValidationError("Only configured analysis roles accept overrides.")
         return value
+
+    def validate_configuration(self, value: dict[str, Any]) -> dict[str, Any]:
+        from technical_analysis.presentation import _validate_paired_configuration
+
+        return _validate_paired_configuration(value)
 
 
 class FullRunSerializer(TechnicalRunSerializer, AIRunSerializer):
@@ -207,6 +214,7 @@ class AIRunCreateView(ContractAPIView):
                     role: AnalysisOverride(**override)
                     for role, override in payload.get("model_overrides", {}).items()
                 },
+                configuration=payload.get("configuration"),
             )
         except LookupError:
             return _problem("instrument-not-found", "The requested instrument does not exist.", 404)
@@ -243,6 +251,95 @@ class AIRunCreateView(ContractAPIView):
 
 class FullRunCreateView(AIRunCreateView):
     full = True
+
+    def get(self, request: Request) -> Response:
+        raw_limit = request.query_params.get("limit", "25")
+        raw_offset = request.query_params.get("offset", "0")
+        try:
+            limit, offset = int(raw_limit), int(raw_offset)
+        except ValueError:
+            return _problem("validation-error", "limit and offset are invalid.", 400)
+        if not 1 <= limit <= 100 or offset < 0:
+            return _problem(
+                "validation-error", "limit must be 1..100 and offset non-negative.", 400
+            )
+        allowed = {"instrument_id", "interval", "limit", "offset", "status", "type", "from", "to"}
+        if not set(request.query_params).issubset(allowed) or any(
+            len(values) != 1 for _, values in request.query_params.lists()
+        ):
+            return _problem("validation-error", "The analysis history query is invalid.", 400)
+        runs = AnalysisRun.objects.select_related("instrument", "input_snapshot").order_by(
+            "-created_at", "-id"
+        )
+        instrument_id = request.query_params.get("instrument_id")
+        if instrument_id:
+            try:
+                UUID(instrument_id)
+            except ValueError:
+                return _problem("validation-error", "instrument_id is invalid.", 400)
+            runs = runs.filter(instrument_id=instrument_id)
+        interval = request.query_params.get("interval")
+        if interval:
+            if interval not in {"5m", "15m", "1h", "1D"}:
+                return _problem("validation-error", "interval is invalid.", 400)
+            runs = runs.filter(input_snapshot__interval=interval)
+        status_filter = request.query_params.get("status")
+        if status_filter:
+            valid_statuses = {choice for choice, _ in AnalysisRun.Status.choices}
+            if status_filter not in valid_statuses:
+                return _problem("validation-error", "status is invalid.", 400)
+            runs = runs.filter(status=status_filter)
+        type_filter = request.query_params.get("type")
+        if type_filter:
+            if type_filter not in {"TECHNICAL_ANALYSIS", "FULL_ANALYSIS"}:
+                return _problem("validation-error", "type is invalid.", 400)
+            runs = runs.filter(job__job_type=type_filter)
+        parsed_bounds: dict[str, datetime] = {}
+        for name in ("from", "to"):
+            value = request.query_params.get(name)
+            if value:
+                try:
+                    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                except ValueError:
+                    return _problem("validation-error", f"{name} is invalid.", 400)
+                if parsed.tzinfo is None or parsed.utcoffset() is None:
+                    return _problem("validation-error", f"{name} must include a timezone.", 400)
+                parsed_bounds[name] = parsed
+        if (
+            "from" in parsed_bounds
+            and "to" in parsed_bounds
+            and parsed_bounds["from"] >= parsed_bounds["to"]
+        ):
+            return _problem("validation-error", "from must be before to.", 400)
+        if "from" in parsed_bounds:
+            runs = runs.filter(created_at__gte=parsed_bounds["from"])
+        if "to" in parsed_bounds:
+            runs = runs.filter(created_at__lt=parsed_bounds["to"])
+        rows = list(runs[offset : offset + limit + 1])
+        return Response(
+            {
+                "results": [
+                    {
+                        "id": str(run.id),
+                        "instrument_id": str(run.instrument_id),
+                        "ticker": run.instrument.ticker,
+                        "interval": run.input_snapshot.interval,
+                        "status": run.status,
+                        "configuration": run.effective_config,
+                        "created_at": run.created_at.isoformat(),
+                        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+                        "detail_url": f"/api/v1/analysis/runs/{run.id}",
+                        "snapshot_url": f"/api/v1/analysis/runs/{run.id}/snapshot",
+                    }
+                    for run in rows[:limit]
+                ],
+                "offset": offset,
+                "limit": limit,
+                "has_more": len(rows) > limit,
+                "next_offset": offset + limit if len(rows) > limit else None,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 class ExtendedAnalysisConfigurationView(AnalysisConfigurationView):
