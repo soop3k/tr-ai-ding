@@ -19,10 +19,10 @@ async function registerInstrument(panel: Locator, ticker: string) {
     .click();
   await panel.getByRole("radio", { name: new RegExp(`^${ticker} ·`) }).check();
   await panel
-    .getByRole("button", { name: "Zarejestruj instrument", exact: true })
+    .getByRole("button", { name: "Dodaj instrument", exact: true })
     .click();
   await expect(
-    panel.getByText(`Zarejestrowano ${ticker}.`, { exact: true }),
+    panel.getByText(`Dodano ${ticker}.`, { exact: true }),
   ).toBeVisible();
 }
 

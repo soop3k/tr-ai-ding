@@ -33,6 +33,13 @@ from market_data.presentation import (
     SourceTestView,
 )
 from market_data.read_views import FundamentalsView, QuoteView
+from market_data.workspace import (
+    DashboardView,
+    SettingsView,
+    TechnicalPreviewView,
+    WatchlistEntryView,
+    WatchlistView,
+)
 from technical_analysis.presentation import (
     TechnicalRunCreateView,
 )
@@ -50,6 +57,11 @@ urlpatterns = [
     path("api/v1/instruments/<uuid:instrument_id>/candles", CandleListView.as_view()),
     path("api/v1/instruments/<uuid:instrument_id>/quote", QuoteView.as_view()),
     path("api/v1/instruments/<uuid:instrument_id>/fundamentals", FundamentalsView.as_view()),
+    path("api/v1/watchlist", WatchlistView.as_view()),
+    path("api/v1/watchlist/<uuid:entry_id>", WatchlistEntryView.as_view()),
+    path("api/v1/settings", SettingsView.as_view()),
+    path("api/v1/dashboard", DashboardView.as_view()),
+    path("api/v1/analysis/technical-preview", TechnicalPreviewView.as_view()),
     path("api/v1/analysis/configuration", ExtendedAnalysisConfigurationView.as_view()),
     path("api/v1/analysis/technical-runs", TechnicalRunCreateView.as_view()),
     path("api/v1/analysis/ai-runs", AIRunCreateView.as_view()),

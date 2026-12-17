@@ -96,6 +96,18 @@ describe("diagnostic UI", () => {
     expect(screen.queryByRole("button", { name: /run|start/i })).toBeNull();
   });
 
+  it("opens the instrument picker for a new analysis", () => {
+    window.history.replaceState({}, "", "/analysis/new");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+
+    render(<AppShell />);
+
+    expect(
+      screen.getByRole("heading", { name: "Nowa analiza techniczna" }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Symbol instrumentu")).toBeTruthy();
+  });
+
   it("renders a healthy API status from the health endpoint", async () => {
     const fetchMock = vi.fn().mockResolvedValue(health("UP"));
     vi.stubGlobal("fetch", fetchMock);

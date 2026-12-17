@@ -5,6 +5,10 @@ import { HealthCards } from "../features/health/HealthCards";
 import { History } from "../features/history/History";
 import { ImportJobMonitor } from "../features/imports/ImportJobMonitor";
 import { SourceData } from "../features/source-data/SourceData";
+import { Watchlist } from "../features/watchlist/Watchlist";
+import { Dashboard } from "../features/dashboard/Dashboard";
+import { Settings } from "../features/settings/Settings";
+import { Terminal } from "../features/terminal/Terminal";
 import type { components } from "../generated/api";
 import { json } from "../shared/api";
 import { date } from "../shared/formatting";
@@ -15,10 +19,23 @@ const HEALTH = "/api/v1/system/health";
 
 const SOURCES = "/settings/sources";
 const MONITOR = "/agents";
+const WATCHLIST = "/watchlist";
+const DASHBOARD = "/dashboard";
+const SETTINGS = "/settings";
+const CONFIGURATION = "/analysis/configuration";
+const NEW_ANALYSIS = "/analysis/new";
 
 function currentRoute() {
   const { pathname, search } = window.location;
   if (pathname === "/" || pathname === MONITOR) return MONITOR + search;
+  if (pathname === WATCHLIST) return WATCHLIST;
+  if (
+    pathname === DASHBOARD ||
+    pathname === SETTINGS ||
+    pathname === CONFIGURATION ||
+    pathname.startsWith("/analysis/")
+  )
+    return pathname;
   return pathname === "/backtesting" || pathname === SOURCES
     ? pathname
     : "/system";
@@ -93,18 +110,85 @@ export function AppShell() {
           type="button"
           onClick={toggle}
         >
-          ☰
+          <span className="menu-icon" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
         </button>
         <a
           className="brand"
           href={MONITOR}
           onClick={(event) => nav(event, MONITOR)}
         >
-          tr[A]d[I]ng
+          <span className="sr-only">tr[A]d[I]ng</span>
+          <span aria-hidden="true">
+            <span className="brand-muted">tr</span>
+            <span className="brand-accent">[A]</span>
+            <span className="brand-muted">d</span>
+            <span className="brand-accent">[I]</span>
+            <span className="brand-muted">ng</span>
+          </span>
+        </a>
+        <form
+          className="header-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            nav(
+              event as unknown as React.MouseEvent<HTMLAnchorElement>,
+              WATCHLIST,
+            );
+          }}
+        >
+          <label htmlFor="global-search">Szukaj instrumentu</label>
+          <input id="global-search" placeholder="Ticker lub nazwa" />
+          <span aria-hidden="true">⌕</span>
+        </form>
+        <a
+          className="header-new-analysis"
+          href={NEW_ANALYSIS}
+          onClick={(event) => nav(event, NEW_ANALYSIS)}
+        >
+          + Nowa analiza
         </a>
         <span className="environment">Paper</span>
       </header>
       <aside aria-label="Main navigation">
+        <div className="nav-section nav-primary">
+          <span>Centrum operacyjne</span>
+          <a
+            aria-current={path === DASHBOARD ? "page" : undefined}
+            className={path === DASHBOARD ? "active" : ""}
+            href={DASHBOARD}
+            onClick={(event) => nav(event, DASHBOARD)}
+          >
+            Pulpit
+          </a>
+          <a
+            aria-current={path === WATCHLIST ? "page" : undefined}
+            className={path === WATCHLIST ? "active" : ""}
+            href={WATCHLIST}
+            onClick={(event) => nav(event, WATCHLIST)}
+          >
+            Obserwowane
+          </a>
+          <a
+            aria-current={path === SETTINGS ? "page" : undefined}
+            className={path === SETTINGS ? "active" : ""}
+            href={SETTINGS}
+            onClick={(event) => nav(event, SETTINGS)}
+          >
+            Ustawienia
+          </a>
+          <a
+            aria-current={path === CONFIGURATION ? "page" : undefined}
+            className={path === CONFIGURATION ? "active" : ""}
+            href={CONFIGURATION}
+            onClick={(event) => nav(event, CONFIGURATION)}
+          >
+            Konfiguracja analizy
+          </a>
+        </div>
         <a
           aria-current={path === MONITOR ? "page" : undefined}
           className={path === MONITOR ? "active" : ""}
@@ -135,18 +219,24 @@ export function AppShell() {
         >
           Źródła danych
         </a>
-        <div className="nav-section">
-          <span>Centrum operacyjne</span>
-          <button type="button" disabled>
-            Dashboard <small>MVP-1</small>
-          </button>
-          <button type="button" disabled>
-            Watchlist <small>MVP-1</small>
-          </button>
-        </div>
       </aside>
       <main className={path === MONITOR ? "monitor-content" : undefined}>
-        {route === SOURCES ? (
+        {route === DASHBOARD ? (
+          <Dashboard />
+        ) : route === WATCHLIST ? (
+          <Watchlist />
+        ) : route === SETTINGS ? (
+          <Settings />
+        ) : route === CONFIGURATION ? (
+          <Settings mode="configuration" />
+        ) : path === NEW_ANALYSIS ? (
+          <ImportJobMonitor jobId={null} newTask="technical" />
+        ) : path.startsWith("/analysis/") ? (
+          <Terminal
+            instrumentId={path.split("/")[2] ?? ""}
+            ticker={new URLSearchParams(query).get("ticker") ?? "Instrument"}
+          />
+        ) : route === SOURCES ? (
           <SourceData />
         ) : route === "/backtesting" ? (
           <Backtesting />
@@ -154,6 +244,7 @@ export function AppShell() {
           <ImportJobMonitor
             jobId={monitorQuery.get("job")}
             newTask={monitorQuery.get("new")}
+            instrumentId={monitorQuery.get("instrument")}
           />
         ) : (
           <>

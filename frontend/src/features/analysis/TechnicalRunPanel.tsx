@@ -71,12 +71,18 @@ function safeError(error: unknown) {
   return "Nie można pobrać danych. Zachowano poprzedni wynik; spróbuj ponownie.";
 }
 
-export function TechnicalRunPanel() {
+export function TechnicalRunPanel({
+  initialInstrumentId = null,
+}: {
+  initialInstrumentId?: string | null;
+}) {
   const [configuration, setConfiguration] = useState<Configuration | null>(
     null,
   );
   const [configError, setConfigError] = useState(false);
-  const [instrument, setInstrument] = useState<string | null>(null);
+  const [instrument, setInstrument] = useState<string | null>(
+    initialInstrumentId,
+  );
   const [interval, setInterval] = useState<Request["interval"]>("1D");
   const [historyDays, setHistoryDays] = useState(90);
   const [selected, setSelected] = useState<
@@ -234,15 +240,29 @@ export function TechnicalRunPanel() {
       {!configuration && !configError && (
         <p role="status">Ładowanie konfiguracji…</p>
       )}
-      <InstrumentPicker
-        available={Boolean(configuration) && !busy}
-        onRegister={(id) => {
-          setInstrument(id);
-          setJobId(null);
-          setJob(null);
-          setRun(null);
-        }}
-      />
+      {instrument ? (
+        <div className="selected-instrument" role="status">
+          <strong>Wybrany instrument</strong>
+          <code>{instrument}</code>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setInstrument(null)}
+          >
+            Zmień instrument
+          </button>
+        </div>
+      ) : (
+        <InstrumentPicker
+          available={Boolean(configuration) && !busy}
+          onRegister={(id) => {
+            setInstrument(id);
+            setJobId(null);
+            setJob(null);
+            setRun(null);
+          }}
+        />
+      )}
       <form onSubmit={submit} aria-busy={busy}>
         <AnalysisInputs
           configuration={configuration}

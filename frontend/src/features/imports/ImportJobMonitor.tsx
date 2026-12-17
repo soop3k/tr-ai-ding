@@ -631,9 +631,11 @@ const MANUAL_TASKS = [
 export function ImportJobMonitor({
   jobId,
   newTask = null,
+  instrumentId = null,
 }: {
   jobId: string | null;
   newTask?: string | null;
+  instrumentId?: string | null;
 }) {
   const [acceptedAnalysis, setAcceptedAnalysis] = useState<string | null>(null);
   return (
@@ -667,10 +669,15 @@ export function ImportJobMonitor({
             ))}
           </nav>
           {newTask === "import" && <MarketImportForm />}
-          {newTask === "technical" && <TechnicalRunPanel />}
+          {newTask === "technical" && (
+            <TechnicalRunPanel initialInstrumentId={instrumentId} />
+          )}
           {newTask === "ai" && (
             <>
-              <AIRunPanel onAccepted={setAcceptedAnalysis} />
+              <AIRunPanel
+                initialInstrumentId={instrumentId}
+                onAccepted={setAcceptedAnalysis}
+              />
               {acceptedAnalysis && (
                 <JobProgress key={acceptedAnalysis} jobId={acceptedAnalysis} />
               )}

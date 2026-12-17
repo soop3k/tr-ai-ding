@@ -304,3 +304,38 @@ class ProviderAdmissionState(models.Model):
 
     class Meta:
         db_table = "market_data_provider_admission"
+
+
+class WatchlistEntry(models.Model):
+    """The single local analyst's durable manual watchlist."""
+
+    class MonitorMode(models.TextChoices):
+        FULL = "FULL", "Full"
+        TECHNICAL = "TECHNICAL", "Technical"
+        OFF = "OFF", "Off"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    instrument = models.OneToOneField(
+        Instrument, on_delete=models.CASCADE, related_name="watchlist_entry"
+    )
+    monitor_mode = models.CharField(
+        max_length=16, choices=MonitorMode.choices, default=MonitorMode.FULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "market_data_watchlist_entry"
+        indexes = [models.Index(fields=("-created_at", "id"), name="watchlist_recent")]
+
+
+class AppSetting(models.Model):
+    """Validated non-secret preferences for the local analyst workspace."""
+
+    key = models.CharField(max_length=32, primary_key=True, default="default")
+    values = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "market_data_app_setting"

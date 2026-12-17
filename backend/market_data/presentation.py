@@ -380,7 +380,7 @@ class CandleListView(ContractAPIView):
             )
 
         try:
-            limit = int(params.get("limit", "100"))
+            limit = int(params.get("limit", "500"))
             if not 1 <= limit <= self.max_limit:
                 raise ValueError
             raw_start, raw_end = params.get("from"), params.get("to")
@@ -413,11 +413,14 @@ class CandleListView(ContractAPIView):
         if after is not None:
             after_time, after_id = after
             candles = candles.filter(
-                Q(open_time__gt=after_time) | Q(open_time=after_time, pk__gt=after_id)
+                Q(open_time__lt=after_time) | Q(open_time=after_time, pk__lt=after_id)
             )
-        rows = list(candles.order_by("open_time", "pk")[: limit + 1])
+        # Select the newest page, then restore chronological order for charts.
+        newest_rows = list(candles.order_by("-open_time", "-pk")[: limit + 1])
+        has_more = len(newest_rows) > limit
+        rows = list(reversed(newest_rows[:limit]))
         next_cursor = (
-            f"{_iso(rows[limit - 1].open_time)}/{rows[limit - 1].pk}" if len(rows) > limit else None
+            f"{_iso(rows[0].open_time)}/{rows[0].pk}" if has_more else None
         )
         return Response(
             {
@@ -425,6 +428,24 @@ class CandleListView(ContractAPIView):
                 "interval": interval,
                 "candles": [_candle_payload(candle) for candle in rows[:limit]],
                 "next_cursor": next_cursor,
+                "has_more": has_more,
+                "truncated": has_more,
+                "coverage": {
+                    "from": _iso(rows[0].open_time) if rows else None,
+                    "to": _iso(rows[-1].close_time) if rows else None,
+                },
+                "provenance": (
+                    {
+                        "provider": rows[-1].provider,
+                        "feed": rows[-1].feed,
+                        "adjustment": rows[-1].adjustment,
+                        "currency": rows[-1].currency,
+                        "delayed": any(row.delayed for row in rows),
+                        "stale": any(row.stale for row in rows),
+                    }
+                    if rows
+                    else None
+                ),
             },
             headers={"Cache-Control": "no-store"},
         )

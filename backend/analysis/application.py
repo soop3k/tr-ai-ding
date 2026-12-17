@@ -65,6 +65,7 @@ def accept_analysis(
     history_days: int | None = None,
     selected_roles: tuple[Role, ...] = ROLES,
     overrides: Mapping[Role, AnalysisOverride] | None = None,
+    configuration: Mapping[str, object] | None = None,
 ) -> AcceptedJob:
     selected = overrides or {}
     try:
@@ -112,6 +113,7 @@ def accept_analysis(
             }
             for name, override in selected.items()
         },
+        "configuration": dict(configuration) if configuration is not None else None,
     }
 
     def freeze_config() -> dict[str, object]:

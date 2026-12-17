@@ -87,13 +87,13 @@ async function searchAndSelect() {
     name: /SPY · ARCX · USD · ALPACA/,
   });
   const register = screen.getByRole("button", {
-    name: "Zarejestruj instrument do importu",
+    name: "Dodaj instrument do importu",
   });
   expect(register).toBeDisabled();
   fireEvent.click(radio);
   expect(register).toBeEnabled();
   fireEvent.click(register);
-  expect(await screen.findByText("Zarejestrowano SPY.")).toBeTruthy();
+  expect(await screen.findByText("Dodano SPY.")).toBeTruthy();
 }
 
 describe("MVP-1B market data navigation", () => {
@@ -263,9 +263,9 @@ it.each([
       }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Zarejestruj instrument do importu" }),
+      screen.getByRole("button", { name: "Dodaj instrument do importu" }),
     );
-    await screen.findByText("Zarejestrowano AAPL.");
+    await screen.findByText("Dodano AAPL.");
     const submit = screen.getByRole("button", { name: "Zleć import" });
     if (!allowed) {
       expect(submit).toBeDisabled();

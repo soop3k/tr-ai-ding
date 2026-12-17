@@ -81,6 +81,27 @@ def test_technical_run_selects_both_moving_average_periods_when_indicators_are_o
     }
 
 
+def test_technical_run_accepts_and_freezes_paired_configuration():
+    instrument = Instrument.objects.create(
+        ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"
+    )
+    configuration = {
+        "main_interval": "5m",
+        "main_history_days": 30,
+        "confirmation_interval": "1h",
+        "confirmation_history_days": 60,
+        "layers": {"main": ["ema20", "volume"], "confirmation": ["ema50"]},
+    }
+    response = APIClient().post(
+        "/api/v1/analysis/technical-runs",
+        {"instrument_id": str(instrument.pk), "interval": "5m", "configuration": configuration},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert response.status_code == 202
+    assert Job.objects.get(pk=response.data["job_id"]).payload["configuration"] == configuration
+
+
 def test_unsupported_indicator_and_bad_period_have_no_side_effects():
     instrument = Instrument.objects.create(
         ticker="AAPL", exchange="XNAS", currency="USD", instrument_type="STOCK", name="Apple"

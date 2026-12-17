@@ -37,10 +37,10 @@ async function chooseInstrumentAndSma(
     .getByRole("radio", { name: new RegExp(`^${ticker} ·`) })
     .check();
   await analysis
-    .getByRole("button", { name: "Zarejestruj instrument", exact: true })
+    .getByRole("button", { name: "Dodaj instrument", exact: true })
     .click();
   await expect(
-    analysis.getByText(`Zarejestrowano ${ticker}.`, { exact: true }),
+    analysis.getByText(`Dodano ${ticker}.`, { exact: true }),
   ).toBeVisible();
   const range = analysis.getByRole("group", { name: "Zakres danych" });
   await range.getByRole("combobox").selectOption("1D");
