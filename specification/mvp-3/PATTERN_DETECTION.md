@@ -1,46 +1,31 @@
-# MVP-3 — Pattern Detection Engine
-
-Status: rozszerzenie zakresu produktowego zaakceptowane 16.12.2026. Szczegółowy projekt i parametry poniżej są podstawą warsztatu/OpenSpec, nie zgodą na implementację.
-
-## Cel
-Wykrywanie formacji i zdarzeń technicznych niezależnie od wskaźników liczbowych MVP-1. Korzystać z istniejących OHLCV, wskaźników i terminala MVP-2. Jeden deterministyczny rejestr pluginów Python, bez obowiązkowego AI i bez nowego serwisu. Ręczna analiza oraz cykl/screening MVP-3 używają tych samych detektorów.
-
-## Katalog zakresu
-| Grupa | Detektory |
-|---|---|
-| Formacje cenowe | Podwójne dno i szczyt; głowa i ramiona oraz odwrócona; trójkąty zwyżkujące, zniżkujące i symetryczne; flagi wzrostowe i spadkowe |
-| Formacje świecowe | Doji, Hammer, Shooting Star, Bullish/Bearish Engulfing |
-| Struktura rynku | HH, HL, LH, LL; kanały wzrostowe/spadkowe; linie trendu; konsolidacje |
-| Poziomy | Strefy wsparcia/oporu, wybicie i retest |
-| Momentum | Dywergencje RSI i MACD, przecięcia średnich |
-| Wolumen i pullback | Wybicia wolumenowe/RVOL; pullback do EMA20/EMA50 |
-
-Dokładne warianty, parametry i definicje matematyczne do warsztatu. Nie przypisywać formacjom gwarantowanych wyników ani prawdopodobieństw. Techniczny kierunek nie oznacza zlecenia.
-
-## Kontrakt detektora — projekt
-Wejście: uporządkowane zamknięte OHLCV, instrument UUID, venue, interwał, provider/feed/adjustment, zakres i czas as-of, wymagane serie wskaźników, wersjonowane parametry. Brak danych lub niezgodna seria daje jawny stan niedostępności, nie sygnał.
-Wyjście: stabilna tożsamość wystąpienia, typ i wariant, kierunek techniczny (bullish/bearish/neutral), status, punkty kotwiczące (timestamp i cena), zakres formacji, poziom/warunek potwierdzenia i unieważnienia jeśli dotyczy, detectedAt/confirmedAt, dowody, parametry, wersja algorytmu, provenance, odniesienie do snapshotu/serii. Opcjonalna deterministyczna miara dopasowania nie jest prawdopodobieństwem zysku. Proponowane stany: forming, confirmed, invalidated, expired; niewystarczające dane i błąd oddzielnie od braku formacji. Nie wymuszać potwierdzenia lub poziomu cenowego dla detektorów, których semantyka go nie posiada.
-
-## Zasady czasowe i niezawodność
-- Brak lookahead: pivot wymagający kolejnych świec staje się dostępny dopiero po ich zamknięciu; czas kotwicy nie jest czasem wykrycia. Historyczne odtworzenie as-of nie może pokazywać późniejszych potwierdzeń.
-- Algorytmy używają odpowiedniego warmup i historii niezależnie od paginacji wykresu. Nie mieszać feedów ani sztucznie uzupełniać luk.
-- Ten sam input i wersja dają ten sam wynik; powtórny cykl/retry nie tworzy duplikatu. Nowe potwierdzenie lub unieważnienie zapisuje zdarzenie/wersję, zachowując historię i pierwotne dowody. Zmiana konfiguracji nie nadpisuje starej analizy.
-- Wykorzystać istniejące obliczenia wskaźników, routing dostawców, Job Registry, kontrolę konkurencji i retry. Ograniczyć zakres przeliczeń i współdzielić wyniki między skanerem a analizą. Bez nowych wywołań LLM w detekcji.
-- Konfigurowalne włączenie/wyłączenie pluginów, interwały i parametry (np. tolerancja pivotów, minimalna długość, odległość, próg RVOL); walidacja i wersjonowanie. Dokładne wartości domyślne nieuzgodnione.
-
-## Integracja UI
-UI-05: niezależna warstwa Formacje na obu wykresach, znaczniki świec i pivotów, linie trendu/szyi/kanałów, strefy i poziomy; możliwość wyboru konkretnej formacji z listy, jej podświetlenia i ukrycia warstwy. Zakładka Formacje i sygnały: typ, interwał, czas, stan, dowody, potwierdzenie/unieważnienie, historia. Aktualne dane i snapshot rozdzielone, brak późniejszych świec w historycznym widoku. Zachować Dark Navy i układ MVP-2.
-UI-08/UI-17: wybór i konfiguracja pluginów, parametry i domyślne zestawy; zmiany nie uruchamiają AI ani nie zmieniają zapisanych wyników.
-UI-03: kandydaci i filtry według wykrytych formacji, szczegóły przesłanek i link do terminala. Zatwierdzanie do automatycznej watchlisty z limitem 20 bez automatycznych transakcji.
-UI-16: status wykonania detekcji i błędy rzeczywistego joba; Python bez kosztów LLM. Opcjonalna ręczna interpretacja AI może korzystać ze zwalidowanych dowodów, bez generowania rekomendacji MVP-4.
-
-## Kryteria odbioru
-1. Każdy uzgodniony detektor: pozytywne i negatywne fixture, przypadki graniczne, braki danych, jawne dowody i reprodukowalność.
-2. Testy as-of i pivotów: brak przedwczesnego potwierdzenia, brak wycieku przyszłości, poprawne zmiany stanu.
-3. Dwa identyczne cykle/retry bez duplikatów, zachowana historia zmian i wersji konfiguracji.
-4. Realne dane z PostgreSQL, zgodny feed, dwa interwały; skaner pokazuje rzeczywiste wyniki, nie mocki; bez LLM w Python.
-5. Terminal rysuje właściwe punkty i poziomy, filtry i warstwy działają, snapshot odtwarza stan historyczny.
-6. Zapis konfiguracji, obsługa błędów, REST i wymagane testy integracyjne, UI/Playwright, brak regresji MVP-1/2; pomiar kosztu i czasu cyklu na VPS.
-7. Brak BUY/SHORT/WAIT/AVOID, strategii, SL/TP transakcji, backtestingu, autozleceń i fikcyjnej skuteczności. MVP-4 może konsumować wyniki jako dowody.
-
-Do dalszego warsztatu: dokładne algorytmy i tolerancje dla każdego detektora, wybór zakresów i interwałów skanowania, schemat trwałości/retencji, REST/Kafka, priorytet implementacji, wydajność i makiety. Nie rozpoczynać implementacji na podstawie samego rozszerzenia.
+# Pattern Detection Engine
+Deterministic plugin registry Python, no LLM. Shared closed OHLCV, indicators and pivot engine; no lookahead, no forced price levels when not meaningful. This is a proposed mathematical baseline implementing approved 3.63; calibrate defaults with fixtures, no claims of predictive efficacy.
+## Common definitions
+Use series identity, interval, as-of, sorted closed OHLCV; invalid/missing bars => unavailable (not empty detections); warmup required by longest input (default up to 500 closed bars, detection window 300, adjust when needed, unrelated to UI pagination). Prices finite positive, OHLC valid, volume nonnegative if available. ATR14 uses existing engine; if required ATR unavailable or zero no normalized score. True range max(H-L, abs(H-prevClose), abs(L-prevClose)). Tolerance t=0.5*ATR14 at candidate completion, buffer b=0.25*ATR14; freeze at detection, evidence includes values. Pivot high at i if H[i] dominates highs over left/right L=R=3; pivot low symmetrical using L[i]. Ties choose earliest within plateau and require strict difference to at least one extreme on each side; confirmed only at close i+R. Mutually conflicting same-bar pivot types keep both flags but do not assume intrabar order; pattern sequences require increasing anchor indices. Pair pivots into alternating sequence (consecutive same type retain more extreme; do not mutate historical events). Minimum anchor gap proposed 3 bars, lookback 300. Direction is technical, not trade. A breakout must close above/below level by buffer b, not wick. Keep detectedAt actual availability time separate from historical pivot anchor time.
+## Detector rule matrix (parameters initial, editable, validate min/max and finite)
+| Detector | Candidate / confirmation | Invalid / expiry |
+|---|---|---|
+| Double bottom/top | Alternating L-H-L / H-L-H; extrema gap abs <= t, neckline excursion >= 1 ATR; confirmed beyond intervening pivot by b | Close past outer extreme by b; forming expiry 60 bars |
+| H&S / inverted | H-L-H-L-H or reverse; center exceeds both shoulders by >= t; shoulders within t; neck line through intervening pivots; confirm below/above extrapolated neckline by b | Beyond head +/− b; 60 bars |
+| Ascending triangle | At least 2 highs approximately horizontal (range <= t), at least 2 rising lows; rising lower fit converges toward upper; alternation; width positive and narrowing | Up or down break recorded separately; invalidate if contradictory structure/line crossing before candidate; 60 bars or apex |
+| Descending triangle | Horizontal lows, falling highs, converging; other criteria mirror ascending | Same |
+| Symmetric triangle | Falling highs, rising lows; each line fit residual <= t; initial width >= 1 ATR, final < initial; use ≥2 anchors per side | Confirm direction of actual break; no future apex claim; 60 bars or apex |
+| Bull / bear flag | Impulse over default 3–10 bars net >=2 ATR; subsequent 5–20 bar channel/consolidation counter/flat direction, retrace <=50% impulse; parallel slopes within 0.1 ATR/bar, width <=2 ATR; confirm close out in impulse direction | Opposite break or deeper retrace; 30 bars |
+| Doji | body abs(C-O) <=10% of H-L; nonzero range | Single-bar confirmed event, optional prior trend context, neutral; expires after configurable 10 bars |
+| Hammer | lower wick >=2*body; upper <=0.5*body; body >0, range>=0.5 ATR; preceding decline (C[-1]<C[-6]); direction up | Detected on candle close, no claim of subsequent movement; optional follow-through separate; expires 10 bars |
+| Shooting Star | mirror hammer with preceding rise | mirror |
+| Bull/Bear Engulfing | Two opposite color bodies; second body contains first inclusive boundaries, second strictly bigger; preceding decline/rise respectively; close confirm | Event; expires 10 bars |
+| HH/HL/LH/LL | Compare same-type confirmed pivots, >t or <−t; within t equal/neutral; report true available time | Structural event; no forced trade level |
+| Trend lines/channels | Fit OLS lines to >=2 confirmed same-type pivots, residual <=t; channel both sides parallel slope tolerance 0.1 ATR/bar, positive width >=1 ATR, closes mostly inside (>=80%) | Break beyond b; expires 60 bars unless updated new occurrence |
+| Consolidation | Last 20 closed bars maxH-minL <=3 ATR and abs(close drift)<=1 ATR; record bounds | breakout or expiry after 60 bars; avoid duplicates on unchanged anchors |
+| S/R zones | Reuse existing support/resistance; cluster >=2 pivot prices within t, zone [min−b,max+b]; evidence pivots and touch count | close beyond outer edge by b -> breakout; zone may flip role as new occurrence |
+| Breakout/retest | breakout close above/below established zone edge +/−b from previous close inside/other side; retest within 10 bars touches zone, closes back in breakout direction | close through opposite edge by b or retest timeout; separate linked events |
+| RSI/MACD divergence | Two confirmed same-type price pivots min gap 3; bullish lower low by t vs indicator higher low, bearish higher high vs lower high; indicator sampled at same anchors, proposed RSI difference >=2 points, MACD > configurable epsilon with scale normalization ATR | Confirm only at second pivot availability, invalidate if opposite event or expiry 20 bars |
+| SMA/EMA cross | Configured fast/slow (default 20/50), prev fast<=slow and curr fast>slow, converse bearish | Event at close; opposite crossing invalidates active signal; optional expiry 20 bars |
+| EMA20/50 pullback | Established direction by EMA20 vs EMA50 and slope; candle touches EMA zone ±t and closes on directional side; confirm at close | close through zone by b, reverse direction or expiry 10 bars |
+| RVOL anomaly | RVOL>=1.5 (strong>=2), same elapsed/bucket baseline, valid denominator; optional close beyond S/R => linked breakout, otherwise neutral | confirmed after close, expires 5 bars or normalizes |
+## Quality and lifecycle
+For price geometry use e.g. weighted bounded components similarity/fit 40, structural depth 30, close confirmation distance 20, optional RVOL 10. Similarity=max(0,1-error/t), line fit uses MAE/t; depth clamp(depth/target), confirmation clamp(distance/(2*b)); forming confirmation component 0 with state explicit. For discrete candle/indicator/event types use normalized rule margin, e.g. wick/body vs threshold capped, or distance above threshold; documented type-specific enabled component weights, normalize nonapplicable features, no fabricated score for unavailable required inputs. Proposed 60 min for scanner, still display detected lower quality in terminal. Scores not calibrated probabilities and not comparable across detector versions without context. Store raw factor values, formula version and reasons. State machine forming -> confirmed/invalidated/expired; confirmed -> invalidated/expired where meaningful; single-event direct confirmed allowed. Terminal states do not resurrect; new occurrence ID on new anchors/config/input interpretation. Stable occurrence hash series+detector+algo version+config version+ordered anchor IDs; event fingerprint plus state/evidence revision/as-of actual meaningful change. Avoid save on identical rerun; new correction is versioned, history preserved. 
+Output: pattern type/direction/status, occurrence, points timestamp+price, lines/zones with time extent, confirmation/invalidation predicates/levels, detectedAt/confirmedAt, input range, as-of, detector/config version, evidence revision refs, quality factors, expiration; optional geometry omitted for scalar event.
+## Tests
+Per detector: positive/negative/boundary fixtures, equality and zero range, insufficient warmup, stale/missing/revised bars, timezone and session gaps, deterministic tie, no lookahead on all prefixes, first available confirmation, expiry/invalidated, repeated cycles/retries no duplicate, configuration changes preserve old evidence. For multi-intervał test independently computed inputs and historical snapshot no later state. Compare actual chart geometry to evidence anchors, not approximated line positions. Trade advice, backtest and expected return out of scope.
