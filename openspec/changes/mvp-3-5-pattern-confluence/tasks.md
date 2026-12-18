@@ -15,11 +15,11 @@
 - [ ] 3.3 Integrate common evaluation for scanner, scheduler/terminal; no LLM, extra services or default scanner score change; integration tests and actual evidence.
 
 ## 4. Terminal and visualization
-- [ ] 4.1 Main chart target geometry + state + score label; confirmation chart source geometry on actual timeframe; linked anchor highlights with timestamps, source/target distinction.
-- [ ] 4.2 Directed occurrence graph with signed effective weights and relation types; selection synchronizes both charts; accessible list and filters; historical as-of, same TF, graph bounds and missing data.
-- [ ] 4.3 Score explanation panel with independent detector quality, raw/effective components, exclusions, cap allocation, positive/negative subtotals, index/null and veto.
-- [ ] 4.4 Scanner confluence column/deep link; no implicit changes to existing rank.
-- [ ] 4.5 Frontend unit and actual REST-backed Playwright for graph -> chart selection, scoring, missing/unavailable, conflicts, historical and invalidation; screenshot desktop/mobile, inspect rendering.
+- [ ] 4.1 Extend exactly the existing main/confirming chart instances and overlays: target/source geometry on actual timeframes, linked anchors and score labels; preserve existing chart controls and layout.
+- [ ] 4.2 Inline directed occurrence graph inside the existing Signals section / selected signal expansion, signed effective weights and relation types; selection synchronizes existing charts; accessible list/filters, historical as-of, same TF, bounds and missing data. No separate graph panel, section, tab, route, sidebar, duplicate list or chart.
+- [ ] 4.3 Inline score summary and explanation inside the same existing signal details with independent detector quality, raw/effective components, exclusions, cap allocation, positive/negative subtotals, index/null and veto.
+- [ ] 4.4 Reuse existing scanner signal details and terminal link if applicable; no new column/section without approval, no implicit rank changes.
+- [ ] 4.5 Frontend unit and actual REST-backed Playwright for inline Signals graph -> existing chart selection, scoring, missing/unavailable, conflicts, historical and invalidation; assert two existing charts, no added sections/panels/routes; screenshot desktop/mobile, inspect rendering.
 
 ## 5. Acceptance
 - [ ] 5.1 Run affected and required integration/regression using existing guarded tasks, strict OpenSpec check and proportional independent review; reuse valid evidence.
