@@ -1,6 +1,6 @@
 # MVP-3.5 — Pattern Confluence Engine (proposal)
 
-Status: proposed for review, not accepted implementation scope. Depends on accepted, merged MVP-3 A–D and their actual signal contracts. This is a separate stage; do not alter MVP-3 delivery or close its outstanding decisions. No auto-trading, recommendations, backtesting, LLM or probability claims. Existing Python/CrewAI application runtime, PostgreSQL and React terminal; no extra worker, service, topic or graph database.
+Status: proposed for review, not accepted implementation scope. Depends on accepted, merged MVP-3 A–D and their actual signal contracts. This is a separate stage; do not alter MVP-3 delivery or close its outstanding decisions. No auto-trading, recommendations, backtesting, LLM or probability claims. Existing Python/CrewAI application runtime, PostgreSQL and React terminal; no extra worker, service, topic or graph database. UI strictly extends the existing Signals section and main/confirming charts; no new chart, tab, section, route or standalone graph/score panel.
 
 ## Files
 - [Graph](graph.v1.json): canonical rule catalog, directed source evidence -> target occurrence, 43 node types / 210 conditional edges (145 default candidates, 65 disabled extensions).
