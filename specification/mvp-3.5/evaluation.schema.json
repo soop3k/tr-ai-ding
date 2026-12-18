@@ -151,7 +151,8 @@
           "enum": [
             "UP",
             "DOWN",
-            "NEUTRAL"
+            "NEUTRAL",
+            "UNRESOLVED"
           ]
         },
         "quality": {
@@ -251,7 +252,10 @@
         "group",
         "dependencyCluster",
         "predicateResults",
-        "reason"
+        "reason",
+        "sourceDirection",
+        "targetDirection",
+        "directionAgreement"
       ],
       "properties": {
         "id": {
@@ -366,6 +370,31 @@
         },
         "reason": {
           "type": "string"
+        },
+        "sourceDirection": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ]
+        },
+        "targetDirection": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ]
+        },
+        "directionAgreement": {
+          "enum": [
+            "ALIGNED",
+            "OPPOSED",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ],
+          "description": "Observed source/target direction comparison, never the sign of a relationship or its score."
         }
       }
     }
