@@ -4,7 +4,7 @@ MVP-3 detects individual technical occurrences but needs explicit, explainable c
 ## What Changes
 - Versioned directed conditional graph and generated sparse matrix of pattern rules, documented source provenance.
 - Deterministic occurrence matching, support/conflict/composition/context, evidence scoring, invalidation and historical snapshots.
-- Show actual links on the existing main and confirming terminal chart instances; render the directed graph and contribution breakdown inline inside the existing Signals section / selected signal details. No new chart, section, tab, route, sidebar or standalone graph/score panel.
+- Show actual links on the existing main and confirming terminal chart instances; render the directed graph and contribution breakdown inline inside the existing Signals section / selected signal details. No new chart, section, tab, route, sidebar or standalone graph/score panel. Inline Signals view switch exposes all catalog rules as graph/matrix independently of detected signals, plus explicit occurrence direction and per-link direction agreement distinct from relationship sign.
 - Optional catalog nodes remain disabled; no new detectors or indicators without separate approval.
 
 ## Capabilities
