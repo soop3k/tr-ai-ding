@@ -120,6 +120,34 @@ Every analyzed pattern occurrence SHALL have an explicit technical direction UP,
 - **WHEN** a symmetric triangle has no confirmed direction or a Doji is neutral
 - **THEN** the occurrence SHALL display UNRESOLVED or NEUTRAL as appropriate; directionAgreement SHALL be UNRESOLVED if either direction is unresolved, otherwise NEUTRAL when at least one is neutral, and ALIGNED/OPPOSED predicates SHALL NOT pass. A score SHALL NOT invent the missing direction.
 
+### Requirement: Fresh closed data and explicit signal inactivity
+The system SHALL evaluate current signals on the latest committed closed compatible data, assess freshness independently per timeframe/series against expected closed bars and versioned provider grace/session policy, and distinguish signal lifecycle from live activity and historical view. Stale, unavailable, expired and invalidated target signals SHALL be inactive, have null current net/index, and be ineligible for live ranking and automatic watchlist selection; stale/expired/unavailable source signals SHALL be excluded from additive scoring with visible reasons. Historical evidence SHALL be retained and explicitly marked, never treated as live.
+
+#### Scenario: Cached confirmed signal becomes stale
+- **GIVEN** a previously confirmed signal on supported data and a new closed bar is expected and due after provider grace
+- **WHEN** current read/scan detects the latest available bar is older than expected
+- **THEN** the signal SHALL display "Nieaktywny — stare dane" with timestamps/reason and null current net/index; no ranking/promotion; previously confirmed lifecycle and historic evidence SHALL remain intact.
+
+#### Scenario: Stale source on another timeframe
+- **WHEN** a fresh target has a formerly matching confirmation whose independent timeframe data is stale
+- **THEN** the source SHALL be visibly excluded with stale reason and SHALL NOT contribute raw/effective active points or a negative contradiction; fresh eligible evidence MAY remain visible as partial, subject to MVP-3 ranking freshness requirements.
+
+#### Scenario: Expired despite fresh market data
+- **WHEN** a previously detected signal reaches its detector-specific expiry on current closed data
+- **THEN** it SHALL be EXPIRED and inactive, with null current score and preserved history, and rerunning the detector SHALL NOT extend or resurrect that occurrence.
+
+#### Scenario: Exchange is closed
+- **WHEN** weekend, holiday, early close or normal market closure means no further closed candle is expected
+- **THEN** current data SHALL NOT be classified stale solely due to elapsed wall time if the last expected bar is present and all required inputs are available.
+
+#### Scenario: Historical snapshot and recovery
+- **WHEN** the user inspects an old as-of snapshot or fresh candles arrive after stale data
+- **THEN** the historical view SHALL be labelled and excluded from live decisions; a stale occurrence MAY become active only after reevaluation on fresh data and only if its original lifecycle/expiry permits; expired/invalidated occurrences SHALL not resurrect.
+
+#### Scenario: Unknown freshness policy or required input
+- **WHEN** an input's freshness cannot be established or required history is missing
+- **THEN** status SHALL be unavailable/inactive with reason rather than falsely active, and no fabricated freshness or active score SHALL appear.
+
 ### Requirement: Bounded integration
 The system SHALL reuse existing analysis and scanner services, persistence and job contracts. It SHALL not use automatic LLM calls, new services/workers/topics, trading execution or predictive claims.
 
