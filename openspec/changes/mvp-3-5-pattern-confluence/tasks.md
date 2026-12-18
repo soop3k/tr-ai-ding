@@ -4,7 +4,7 @@
 
 ## 2. Catalog and core evaluator
 - [ ] 2.1 Implement immutable catalog/config version loader, JSON and semantic validation, safe activation, sparse matrix generation and regeneration tests.
-- [ ] 2.2 Implement runtime occurrence and evidence graph contracts, direction/state/interval matching, all enabled predicate adapters using actual geometry and linked event IDs; fail closed on missing values.
+- [ ] 2.2 Implement runtime occurrence and evidence graph contracts, explicit occurrence direction, per-edge direction agreement independently of sign, direction/state/interval matching, all enabled predicate adapters using actual geometry and linked event IDs; fail closed on missing values.
 - [ ] 2.3 Implement bounded indexing and incremental nonrecursive evaluation, exact as-of/revision semantics.
 - [ ] 2.4 Implement score, dedup/cluster, group caps, raw and effective breakdown, lifecycle display-only, exact target veto and null/partial states.
 - [ ] 2.5 Fixture every enabled rule/predicate positive, negative, boundary plus no-lookahead prefixes, missing/revised data, TF conflicts, exact invalidation; deterministic JSON and matrix tests.
@@ -17,9 +17,11 @@
 ## 4. Terminal and visualization
 - [ ] 4.1 Extend exactly the existing main/confirming chart instances and overlays: target/source geometry on actual timeframes, linked anchors and score labels; preserve existing chart controls and layout.
 - [ ] 4.2 Inline directed occurrence graph inside the existing Signals section / selected signal expansion, signed effective weights and relation types; selection synchronizes existing charts; accessible list/filters, historical as-of, same TF, bounds and missing data. No separate graph panel, section, tab, route, sidebar, duplicate list or chart.
+- [ ] 4.2a Implement inline rule graph and virtualized matrix heatmap modes in existing Signals; versioned catalog, all nodes/rules, multi-rule cell details, filters, disabled/unknown/zero semantics, shared selection and accessible list; no new sections or fictitious chart anchors.
+- [ ] 4.2b Show technical direction on every analyzed signal and actual source/target direction agreement on every edge; positive opposite-direction composition distinct from conflict; neutral/unresolved displayed explicitly.
 - [ ] 4.3 Inline score summary and explanation inside the same existing signal details with independent detector quality, raw/effective components, exclusions, cap allocation, positive/negative subtotals, index/null and veto.
 - [ ] 4.4 Reuse existing scanner signal details and terminal link if applicable; no new column/section without approval, no implicit rank changes.
-- [ ] 4.5 Frontend unit and actual REST-backed Playwright for inline Signals graph -> existing chart selection, scoring, missing/unavailable, conflicts, historical and invalidation; assert two existing charts, no added sections/panels/routes; screenshot desktop/mobile, inspect rendering.
+- [ ] 4.5 Frontend unit and actual REST-backed Playwright for inline Signals graph -> existing chart selection, scoring, missing/unavailable, conflicts, historical and invalidation; test rule graph/matrix full coverage, multi-rule cells, no detections, direction agreement and opposite positive composition; assert two existing charts, no added sections/panels/routes; screenshot desktop/mobile, inspect rendering.
 
 ## 5. Acceptance
 - [ ] 5.1 Run affected and required integration/regression using existing guarded tasks, strict OpenSpec check and proportional independent review; reuse valid evidence.
