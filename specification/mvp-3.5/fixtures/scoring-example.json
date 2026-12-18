@@ -1,0 +1,41 @@
+{
+  "description": "Illustrative scoring fixture; adapter tests must use closed OHLCV and actual anchors separately",
+  "target": {
+    "type": "DOUBLE_BOTTOM",
+    "interval": "1h",
+    "lifecycle": "FORMING"
+  },
+  "inputs": [
+    {
+      "rule_id": "HAMMER__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "interval": "5m",
+      "quality": 80,
+      "raw": 1.08
+    },
+    {
+      "rule_id": "BULL_RSI_DIV__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "interval": "1h",
+      "quality": 90,
+      "raw": 2.7
+    },
+    {
+      "rule_id": "UP_STRUCTURE__DOUBLE_BOTTOM__HIGHER_CONTEXT__HIGHER",
+      "interval": "1d",
+      "quality": 85,
+      "raw": 3.06
+    }
+  ],
+  "expected": {
+    "lifecycle": "FORMING",
+    "net": 6.84,
+    "index": 60.06,
+    "group_cap_total": 34
+  },
+  "veto_expected": {
+    "lifecycle": "INVALIDATED",
+    "index": null
+  },
+  "no_additive_expected": {
+    "index": null
+  }
+}

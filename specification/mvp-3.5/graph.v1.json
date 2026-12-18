@@ -1,0 +1,7533 @@
+{
+  "schema_version": "1.0.0",
+  "rule_set_version": "mvp-3.5-draft.1",
+  "status": "PROPOSED",
+  "weight_semantics": "Expert hypothesis, not statistical probability; absent rule is UNKNOWN, explicit zero is NEUTRAL.",
+  "sources": {
+    "double_bottom": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/double-bottom-reversal",
+    "double_top": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/double-top-reversal",
+    "hs": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/head-and-shoulders-top",
+    "ihs": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/head-and-shoulders-bottom",
+    "flag": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/flag-pennant",
+    "ascending": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/ascending-triangle",
+    "descending": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/descending-triangle",
+    "symmetric": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/symmetrical-triangle",
+    "falling_wedge": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/falling-wedge",
+    "rising_wedge": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rising-wedge",
+    "cup": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/cup-with-handle",
+    "bull_candle": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/candlestick-bullish-reversal-patterns",
+    "bear_candle": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/candlestick-bearish-reversal-patterns",
+    "support": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/candlesticks-and-support",
+    "resistance": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/candlesticks-and-resistance",
+    "blend": "https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks",
+    "volume": "https://chartschool.stockcharts.com/table-of-contents/overview/technical-analysis-101/ta-101-part-12",
+    "rsi": "https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/relative-strength-index-rsi",
+    "macd": "https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/macd-moving-average-convergence-divergence-oscillator",
+    "mtf": "https://academy.ftmo.com/en/courses/technical-analysis-of-financial-markets/charts-and-timeframes/multiple-timeframe-analysis",
+    "lo": "https://doi.org/10.3386/w7613",
+    "marshall": "https://doi.org/10.1016/j.jbankfin.2005.08.001",
+    "park": "https://doi.org/10.1111/j.1467-6419.2007.00519.x",
+    "lu": "https://doi.org/10.1016/j.jbankfin.2015.09.009"
+  },
+  "nodes": [
+    {
+      "id": "DOUBLE_BOTTOM",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "double_bottom"
+      ]
+    },
+    {
+      "id": "DOUBLE_TOP",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "double_top"
+      ]
+    },
+    {
+      "id": "INVERSE_HEAD_SHOULDERS",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "ihs"
+      ]
+    },
+    {
+      "id": "HEAD_SHOULDERS",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "hs"
+      ]
+    },
+    {
+      "id": "BULL_FLAG",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "flag"
+      ]
+    },
+    {
+      "id": "BEAR_FLAG",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "flag"
+      ]
+    },
+    {
+      "id": "ASC_TRIANGLE",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "ascending"
+      ]
+    },
+    {
+      "id": "DESC_TRIANGLE",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "descending"
+      ]
+    },
+    {
+      "id": "SYM_TRIANGLE",
+      "direction": "NEUTRAL",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "symmetric"
+      ]
+    },
+    {
+      "id": "FALLING_WEDGE",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "falling_wedge"
+      ]
+    },
+    {
+      "id": "RISING_WEDGE",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "rising_wedge"
+      ]
+    },
+    {
+      "id": "CUP_HANDLE",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "cup"
+      ]
+    },
+    {
+      "id": "HAMMER",
+      "direction": "UP",
+      "group": "candle",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "bull_candle"
+      ]
+    },
+    {
+      "id": "SHOOTING_STAR",
+      "direction": "DOWN",
+      "group": "candle",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "bear_candle"
+      ]
+    },
+    {
+      "id": "BULL_ENGULFING",
+      "direction": "UP",
+      "group": "candle",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "bull_candle"
+      ]
+    },
+    {
+      "id": "BEAR_ENGULFING",
+      "direction": "DOWN",
+      "group": "candle",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "bear_candle"
+      ]
+    },
+    {
+      "id": "MORNING_STAR",
+      "direction": "UP",
+      "group": "candle",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "bull_candle"
+      ]
+    },
+    {
+      "id": "EVENING_STAR",
+      "direction": "DOWN",
+      "group": "candle",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "bear_candle"
+      ]
+    },
+    {
+      "id": "DOJI",
+      "direction": "NEUTRAL",
+      "group": "candle",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "blend"
+      ]
+    },
+    {
+      "id": "SPINNING_TOP",
+      "direction": "NEUTRAL",
+      "group": "candle",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "blend"
+      ]
+    },
+    {
+      "id": "BULL_RSI_DIV",
+      "direction": "UP",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "rsi"
+      ]
+    },
+    {
+      "id": "BEAR_RSI_DIV",
+      "direction": "DOWN",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "rsi"
+      ]
+    },
+    {
+      "id": "BULL_MACD_DIV",
+      "direction": "UP",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "macd"
+      ]
+    },
+    {
+      "id": "BEAR_MACD_DIV",
+      "direction": "DOWN",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "macd"
+      ]
+    },
+    {
+      "id": "UP_STRUCTURE",
+      "direction": "UP",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "DOWN_STRUCTURE",
+      "direction": "DOWN",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "UP_BREAKOUT",
+      "direction": "UP",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "DOWN_BREAKOUT",
+      "direction": "DOWN",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "UP_RETEST",
+      "direction": "UP",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "ihs"
+      ]
+    },
+    {
+      "id": "DOWN_RETEST",
+      "direction": "DOWN",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "hs"
+      ]
+    },
+    {
+      "id": "RVOL_BREAKOUT",
+      "direction": "DYNAMIC",
+      "group": "volume",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "volume"
+      ]
+    },
+    {
+      "id": "LOW_VOLUME_PULLBACK",
+      "direction": "NEUTRAL",
+      "group": "volume",
+      "availability": "OPTIONAL_EXTENSION",
+      "source_refs": [
+        "flag"
+      ]
+    },
+    {
+      "id": "FAILED_BREAKOUT",
+      "direction": "DYNAMIC",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "TARGET_INVALIDATED",
+      "direction": "DYNAMIC",
+      "group": "structure",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "DOWN_CHANNEL",
+      "direction": "DOWN",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "UP_CHANNEL",
+      "direction": "UP",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "BULL_MA_CROSS",
+      "direction": "UP",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "macd"
+      ]
+    },
+    {
+      "id": "BEAR_MA_CROSS",
+      "direction": "DOWN",
+      "group": "momentum",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "macd"
+      ]
+    },
+    {
+      "id": "BULL_EMA_PULLBACK",
+      "direction": "UP",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK",
+      "direction": "DOWN",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    },
+    {
+      "id": "SUPPORT_ZONE",
+      "direction": "NEUTRAL",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "support"
+      ]
+    },
+    {
+      "id": "RESISTANCE_ZONE",
+      "direction": "NEUTRAL",
+      "group": "level",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "resistance"
+      ]
+    },
+    {
+      "id": "CONSOLIDATION",
+      "direction": "NEUTRAL",
+      "group": "geometry",
+      "availability": "MVP3_ADAPTER",
+      "source_refs": [
+        "mtf"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "BULL_ENGULFING__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "BULL_ENGULFING",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "HAMMER__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "HAMMER",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "MORNING_STAR__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "MORNING_STAR",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bull_candle",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "INVERSE_HEAD_SHOULDERS__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "INVERSE_HEAD_SHOULDERS",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__INVERSE_HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "BULL_ENGULFING",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__INVERSE_HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "DOUBLE_BOTTOM",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_bottom",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "MORNING_STAR__INVERSE_HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "MORNING_STAR",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HEAD_OR_RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bull_candle",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FALLING_WEDGE__BULL_FLAG__INSIDE_CORRECTION__SAME_OR_LOWER",
+      "source": "FALLING_WEDGE",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "falling_wedge",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_ENGULFING",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__BULL_FLAG__INSIDE_CORRECTION__LOWER",
+      "source": "DOUBLE_BOTTOM",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_bottom",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_FLAG__ASC_TRIANGLE__AFTER_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "BULL_FLAG",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "AFTER_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "HAMMER__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "HAMMER",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_ENGULFING",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bull_candle",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__FALLING_WEDGE__NEAR_PATTERN_END__SAME_OR_LOWER",
+      "source": "DOUBLE_BOTTOM",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "NEAR_PATTERN_END"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "double_bottom",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_FLAG__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+      "source": "BULL_FLAG",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HANDLE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "flag",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FALLING_WEDGE__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+      "source": "FALLING_WEDGE",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HANDLE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "falling_wedge",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "ASC_TRIANGLE__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+      "source": "ASC_TRIANGLE",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HANDLE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "ascending",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SHOOTING_STAR__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "SHOOTING_STAR",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "BEAR_ENGULFING",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "EVENING_STAR__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+      "source": "EVENING_STAR",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SECOND_EXTREMUM"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bear_candle",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "BEAR_ENGULFING",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_TOP__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "DOUBLE_TOP",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_top",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SHOOTING_STAR__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "SHOOTING_STAR",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "EVENING_STAR__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "EVENING_STAR",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bear_candle",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_ENGULFING",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bear_candle",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SHOOTING_STAR__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "SHOOTING_STAR",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bear_candle",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_TOP__RISING_WEDGE__NEAR_PATTERN_END__SAME_OR_LOWER",
+      "source": "DOUBLE_TOP",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "NEAR_PATTERN_END"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "double_top",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RISING_WEDGE__BEAR_FLAG__INSIDE_CORRECTION__SAME_OR_LOWER",
+      "source": "RISING_WEDGE",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "rising_wedge",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_ENGULFING",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_TOP__BEAR_FLAG__INSIDE_CORRECTION__LOWER",
+      "source": "DOUBLE_TOP",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_top",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SHOOTING_STAR__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "SHOOTING_STAR",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_FLAG__DESC_TRIANGLE__AFTER_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "BEAR_FLAG",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "AFTER_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_RSI_DIV__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "BULL_RSI_DIV",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "rsi",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MACD_DIV__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "BULL_MACD_DIV",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_RSI_DIV__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "BEAR_RSI_DIV",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "rsi",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MACD_DIV__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "BEAR_MACD_DIV",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_RSI_DIV__INVERSE_HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "BULL_RSI_DIV",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HEAD_OR_RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "rsi",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_RSI_DIV__HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+      "source": "BEAR_RSI_DIV",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HEAD_OR_RIGHT_SHOULDER"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "rsi",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__ASC_TRIANGLE__LOWER_BOUNDARY__LOWER",
+      "source": "DOUBLE_BOTTOM",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_bottom",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_TOP__DESC_TRIANGLE__UPPER_BOUNDARY__LOWER",
+      "source": "DOUBLE_TOP",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 3,
+      "timeframe_relation": "LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_top",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__DOUBLE_BOTTOM__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "DOUBLE_BOTTOM",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__DOUBLE_BOTTOM__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__DOUBLE_BOTTOM__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__DOUBLE_BOTTOM__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__DOUBLE_BOTTOM__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "DOUBLE_BOTTOM",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__DOUBLE_BOTTOM__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__DOUBLE_BOTTOM__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__DOUBLE_BOTTOM__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__DOUBLE_BOTTOM__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__DOUBLE_BOTTOM__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_bottom"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__DOUBLE_BOTTOM__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "support",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "DOUBLE_BOTTOM",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "DOUBLE_BOTTOM",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__DOUBLE_TOP__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "DOUBLE_TOP",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_RETEST__DOUBLE_TOP__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "DOWN_RETEST",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__DOUBLE_TOP__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__DOUBLE_TOP__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "DOUBLE_TOP",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__DOUBLE_TOP__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "DOUBLE_TOP",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__DOUBLE_TOP__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "DOUBLE_TOP",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__DOUBLE_TOP__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "DOUBLE_TOP",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__DOUBLE_TOP__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "DOWN_STRUCTURE",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MA_CROSS__DOUBLE_TOP__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BEAR_MA_CROSS",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK__DOUBLE_TOP__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_EMA_PULLBACK",
+      "target": "DOUBLE_TOP",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "double_top"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RESISTANCE_ZONE__DOUBLE_TOP__UPPER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "RESISTANCE_ZONE",
+      "target": "DOUBLE_TOP",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "resistance",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "DOUBLE_TOP",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "DOUBLE_TOP",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__INVERSE_HEAD_SHOULDERS__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__INVERSE_HEAD_SHOULDERS__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__INVERSE_HEAD_SHOULDERS__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__INVERSE_HEAD_SHOULDERS__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__INVERSE_HEAD_SHOULDERS__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__INVERSE_HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__INVERSE_HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__INVERSE_HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__INVERSE_HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__INVERSE_HEAD_SHOULDERS__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ihs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__INVERSE_HEAD_SHOULDERS__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "support",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__INVERSE_HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__INVERSE_HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__HEAD_SHOULDERS__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "HEAD_SHOULDERS",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_RETEST__HEAD_SHOULDERS__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "DOWN_RETEST",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__HEAD_SHOULDERS__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__HEAD_SHOULDERS__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__HEAD_SHOULDERS__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "HEAD_SHOULDERS",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "DOWN_STRUCTURE",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MA_CROSS__HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BEAR_MA_CROSS",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK__HEAD_SHOULDERS__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_EMA_PULLBACK",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "hs"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RESISTANCE_ZONE__HEAD_SHOULDERS__UPPER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "RESISTANCE_ZONE",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "resistance",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "HEAD_SHOULDERS",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "HEAD_SHOULDERS",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__BULL_FLAG__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "BULL_FLAG",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__BULL_FLAG__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__BULL_FLAG__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__BULL_FLAG__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "BULL_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__BULL_FLAG__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "BULL_FLAG",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__BULL_FLAG__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "BULL_FLAG",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__BULL_FLAG__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "BULL_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__BULL_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__BULL_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "BULL_FLAG",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "support",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__BULL_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "BULL_FLAG",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__BULL_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "BULL_FLAG",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__BEAR_FLAG__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "BEAR_FLAG",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_RETEST__BEAR_FLAG__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "DOWN_RETEST",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__BEAR_FLAG__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__BEAR_FLAG__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "BEAR_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__BEAR_FLAG__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "BEAR_FLAG",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__BEAR_FLAG__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "BEAR_FLAG",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__BEAR_FLAG__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "BEAR_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__BEAR_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "DOWN_STRUCTURE",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MA_CROSS__BEAR_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BEAR_MA_CROSS",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_EMA_PULLBACK",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RESISTANCE_ZONE__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "RESISTANCE_ZONE",
+      "target": "BEAR_FLAG",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "resistance",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__BEAR_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "BEAR_FLAG",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__BEAR_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "BEAR_FLAG",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__ASC_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "ASC_TRIANGLE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__ASC_TRIANGLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__ASC_TRIANGLE__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__ASC_TRIANGLE__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__ASC_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "ASC_TRIANGLE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__ASC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "ASC_TRIANGLE",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__ASC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__ASC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__ASC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "ascending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "ASC_TRIANGLE",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "support",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__ASC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "ASC_TRIANGLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__ASC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "ASC_TRIANGLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__DESC_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "DESC_TRIANGLE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_RETEST__DESC_TRIANGLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "DOWN_RETEST",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__DESC_TRIANGLE__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "volume",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__DESC_TRIANGLE__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__DESC_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "DESC_TRIANGLE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__DESC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "DESC_TRIANGLE",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__DESC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__DESC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "DOWN_STRUCTURE",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MA_CROSS__DESC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BEAR_MA_CROSS",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "macd",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_EMA_PULLBACK",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "descending"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RESISTANCE_ZONE__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "RESISTANCE_ZONE",
+      "target": "DESC_TRIANGLE",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "resistance",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__DESC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "DESC_TRIANGLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "blend",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__DESC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "DESC_TRIANGLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__FALLING_WEDGE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "FALLING_WEDGE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__FALLING_WEDGE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "ihs",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__FALLING_WEDGE__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "volume",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__FALLING_WEDGE__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "FALLING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__FALLING_WEDGE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "FALLING_WEDGE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__FALLING_WEDGE__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "FALLING_WEDGE",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__FALLING_WEDGE__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "FALLING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__FALLING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__FALLING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "macd",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "FALLING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "falling_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "FALLING_WEDGE",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "support",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__FALLING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "FALLING_WEDGE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__FALLING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "FALLING_WEDGE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__RISING_WEDGE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "RISING_WEDGE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_RETEST__RISING_WEDGE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "DOWN_RETEST",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "hs",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__RISING_WEDGE__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "volume",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__RISING_WEDGE__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "RISING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__RISING_WEDGE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "RISING_WEDGE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__RISING_WEDGE__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "RISING_WEDGE",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__RISING_WEDGE__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "RISING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__RISING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "DOWN_STRUCTURE",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_MA_CROSS__RISING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BEAR_MA_CROSS",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "macd",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_EMA_PULLBACK__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BEAR_EMA_PULLBACK",
+      "target": "RISING_WEDGE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "rising_wedge"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RESISTANCE_ZONE__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "RESISTANCE_ZONE",
+      "target": "RISING_WEDGE",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "UPPER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "resistance",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__RISING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "RISING_WEDGE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__RISING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "RISING_WEDGE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__CUP_HANDLE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "CUP_HANDLE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_RETEST__CUP_HANDLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+      "source": "UP_RETEST",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETEST_TARGET_BREAKOUT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "ihs",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "RVOL_BREAKOUT__CUP_HANDLE__TARGET_BREAKOUT_VOLUME__SAME",
+      "source": "RVOL_BREAKOUT",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_BREAKOUT_VOLUME"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "volume",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "FAILED_BREAKOUT__CUP_HANDLE__RETURN_INSIDE_TARGET__SAME",
+      "source": "FAILED_BREAKOUT",
+      "target": "CUP_HANDLE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "RETURN_INSIDE_TARGET"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__CUP_HANDLE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "CUP_HANDLE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__CUP_HANDLE__HIGHER_CONTEXT__HIGHER",
+      "source": "UP_STRUCTURE",
+      "target": "CUP_HANDLE",
+      "type": "CONTEXT",
+      "base_weight": 3,
+      "timeframe_relation": "HIGHER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_STRUCTURE__CUP_HANDLE__HIGHER_CONTEXT__HIGHER",
+      "source": "DOWN_STRUCTURE",
+      "target": "CUP_HANDLE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "HIGHER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "HIGHER_CONTEXT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_STRUCTURE__CUP_HANDLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "UP_STRUCTURE",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 4,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_MA_CROSS__CUP_HANDLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+      "source": "BULL_MA_CROSS",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_STRUCTURE_BREAK"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "momentum",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "macd",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_EMA_PULLBACK__CUP_HANDLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+      "source": "BULL_EMA_PULLBACK",
+      "target": "CUP_HANDLE",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ALIGNED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "level",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "mtf",
+        "cup"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SUPPORT_ZONE__CUP_HANDLE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+      "source": "SUPPORT_ZONE",
+      "target": "CUP_HANDLE",
+      "type": "CONTEXT",
+      "base_weight": 2,
+      "timeframe_relation": "SAME_OR_HIGHER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOWER_BOUNDARY"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "context",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "support",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOJI__CUP_HANDLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "DOJI",
+      "target": "CUP_HANDLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SPINNING_TOP__CUP_HANDLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+      "source": "SPINNING_TOP",
+      "target": "CUP_HANDLE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "SAME_OR_LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "SHARED_REVERSAL_ZONE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": false,
+      "source_refs": [
+        "blend",
+        "cup",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_TOP__DOUBLE_BOTTOM__COMPETING_STRUCTURE__SAME",
+      "source": "DOUBLE_TOP",
+      "target": "DOUBLE_BOTTOM",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_top",
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__DOUBLE_TOP__COMPETING_STRUCTURE__SAME",
+      "source": "DOUBLE_BOTTOM",
+      "target": "DOUBLE_TOP",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_bottom",
+        "double_top",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "HEAD_SHOULDERS__INVERSE_HEAD_SHOULDERS__COMPETING_STRUCTURE__SAME",
+      "source": "HEAD_SHOULDERS",
+      "target": "INVERSE_HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "ihs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "INVERSE_HEAD_SHOULDERS__HEAD_SHOULDERS__COMPETING_STRUCTURE__SAME",
+      "source": "INVERSE_HEAD_SHOULDERS",
+      "target": "HEAD_SHOULDERS",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ihs",
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_FLAG__BULL_FLAG__COMPETING_STRUCTURE__SAME",
+      "source": "BEAR_FLAG",
+      "target": "BULL_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_FLAG__BEAR_FLAG__COMPETING_STRUCTURE__SAME",
+      "source": "BULL_FLAG",
+      "target": "BEAR_FLAG",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DESC_TRIANGLE__ASC_TRIANGLE__COMPETING_STRUCTURE__SAME",
+      "source": "DESC_TRIANGLE",
+      "target": "ASC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "descending",
+        "ascending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "ASC_TRIANGLE__DESC_TRIANGLE__COMPETING_STRUCTURE__SAME",
+      "source": "ASC_TRIANGLE",
+      "target": "DESC_TRIANGLE",
+      "type": "CONFLICT",
+      "base_weight": -4,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "ascending",
+        "descending",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__FALLING_WEDGE__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "BEAR_ENGULFING",
+      "target": "FALLING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -2,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bear_candle",
+        "falling_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__RISING_WEDGE__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "BULL_ENGULFING",
+      "target": "RISING_WEDGE",
+      "type": "CONFLICT",
+      "base_weight": -2,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "bull_candle",
+        "rising_wedge",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "SHOOTING_STAR__BULL_ENGULFING__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "SHOOTING_STAR",
+      "target": "BULL_ENGULFING",
+      "type": "CONFLICT",
+      "base_weight": -2,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "bull_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__HAMMER__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "BEAR_ENGULFING",
+      "target": "HAMMER",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "bull_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "HAMMER__SHOOTING_STAR__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "HAMMER",
+      "target": "SHOOTING_STAR",
+      "type": "CONFLICT",
+      "base_weight": -2,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "bear_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__SHOOTING_STAR__OPPOSITE_FOLLOW_THROUGH__SAME",
+      "source": "BULL_ENGULFING",
+      "target": "SHOOTING_STAR",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "SAME",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "OPPOSITE_FOLLOW_THROUGH"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "bear_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_CHANNEL__BULL_FLAG__INSIDE_CORRECTION__LOWER",
+      "source": "DOWN_CHANNEL",
+      "target": "BULL_FLAG",
+      "type": "COMPOSITION",
+      "base_weight": 2,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_CHANNEL__BEAR_FLAG__INSIDE_CORRECTION__LOWER",
+      "source": "UP_CHANNEL",
+      "target": "BEAR_FLAG",
+      "type": "COMPOSITION",
+      "base_weight": 2,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "flag"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_FLAG__UP_STRUCTURE__LOCAL_CORRECTION__LOWER",
+      "source": "BEAR_FLAG",
+      "target": "UP_STRUCTURE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_FLAG__DOWN_STRUCTURE__LOCAL_CORRECTION__LOWER",
+      "source": "BULL_FLAG",
+      "target": "DOWN_STRUCTURE",
+      "type": "CONFLICT",
+      "base_weight": -1,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "HEAD_SHOULDERS__UP_STRUCTURE__COMPETING_STRUCTURE__LOWER",
+      "source": "HEAD_SHOULDERS",
+      "target": "UP_STRUCTURE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "hs",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOUBLE_BOTTOM__DOWN_STRUCTURE__COMPETING_STRUCTURE__LOWER",
+      "source": "DOUBLE_BOTTOM",
+      "target": "DOWN_STRUCTURE",
+      "type": "CONFLICT",
+      "base_weight": -3,
+      "timeframe_relation": "LOWER",
+      "direction": "OPPOSED",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "COMPETING_STRUCTURE"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "geometry",
+      "score_effect": "ADD",
+      "enabled_by_default": true,
+      "source_refs": [
+        "double_bottom",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BEAR_ENGULFING__UP_STRUCTURE__LOCAL_CORRECTION__LOWER",
+      "source": "BEAR_ENGULFING",
+      "target": "UP_STRUCTURE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bear_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "BULL_ENGULFING__DOWN_STRUCTURE__LOCAL_CORRECTION__LOWER",
+      "source": "BULL_ENGULFING",
+      "target": "DOWN_STRUCTURE",
+      "type": "NEUTRAL",
+      "base_weight": 0,
+      "timeframe_relation": "LOWER",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "LOCAL_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "candle",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "bull_candle",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "UP_BREAKOUT__SYM_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "UP_BREAKOUT",
+      "target": "SYM_TRIANGLE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "symmetric"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "DOWN_BREAKOUT__SYM_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+      "source": "DOWN_BREAKOUT",
+      "target": "SYM_TRIANGLE",
+      "type": "LIFECYCLE_CONFIRMATION",
+      "base_weight": 5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_CONFIRMATION_LEVEL"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "structure",
+      "score_effect": "DISPLAY_ONLY",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "symmetric"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "TARGET_INVALIDATED__SYM_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+      "source": "TARGET_INVALIDATED",
+      "target": "SYM_TRIANGLE",
+      "type": "INVALIDATION",
+      "base_weight": -5,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "TARGET_INVALIDATION_EVENT"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED"
+      ],
+      "group": "structure",
+      "score_effect": "VETO",
+      "enabled_by_default": true,
+      "source_refs": [
+        "mtf",
+        "symmetric"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "LOW_VOLUME_PULLBACK__BULL_FLAG__INSIDE_CORRECTION__SAME",
+      "source": "LOW_VOLUME_PULLBACK",
+      "target": "BULL_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    },
+    {
+      "id": "LOW_VOLUME_PULLBACK__BEAR_FLAG__INSIDE_CORRECTION__SAME",
+      "source": "LOW_VOLUME_PULLBACK",
+      "target": "BEAR_FLAG",
+      "type": "CONFIRMATION",
+      "base_weight": 2,
+      "timeframe_relation": "SAME",
+      "direction": "ANY",
+      "conditions": {
+        "all": [
+          "SAME_SERIES_FAMILY",
+          "ACTIVE_AS_OF",
+          "DISTINCT_OCCURRENCE",
+          "TEMPORAL_MATCH",
+          "INSIDE_CORRECTION"
+        ]
+      },
+      "source_states": [
+        "CONFIRMED"
+      ],
+      "target_states": [
+        "FORMING",
+        "CONFIRMED"
+      ],
+      "group": "volume",
+      "score_effect": "ADD",
+      "enabled_by_default": false,
+      "source_refs": [
+        "flag",
+        "mtf"
+      ],
+      "evidence_grade": "EXPERT_HYPOTHESIS"
+    }
+  ],
+  "predicate_registry": {
+    "SAME_SERIES_FAMILY": "instrument UUID, venue, provider, feed, currency, adjustment and session policy match; interval may differ",
+    "ACTIVE_AS_OF": "source is available and not expired/invalidated at asOf; TARGET_INVALIDATED is immutable linked event",
+    "DISTINCT_OCCURRENCE": "different occurrence IDs; no self edge or duplicate same event",
+    "TEMPORAL_MATCH": "source actual availability <= asOf; source anchor window overlaps target window expanded by at most 3 target closed bars, except AFTER_TARGET_BREAKOUT and RETEST_TARGET_BREAKOUT require later timestamp within target lifetime; HIGHER_CONTEXT active at asOf",
+    "SECOND_EXTREMUM": "source anchor intersects second trough/peak zone within frozen target tolerance; source direction points away",
+    "SHARED_REVERSAL_ZONE": "source decisive pivot/candle overlaps target extremum or geometry zone within frozen tolerance",
+    "RIGHT_SHOULDER": "source decisive anchor intersects right shoulder price/time zone",
+    "HEAD_OR_RIGHT_SHOULDER": "source decisive anchor intersects either head or right shoulder zone",
+    "INSIDE_CORRECTION": "source geometry fits inside target correction time span and price envelope with frozen tolerance",
+    "LOWER_BOUNDARY": "source decisive anchor intersects target lower boundary or support at its own timestamp within frozen tolerance",
+    "UPPER_BOUNDARY": "mirror lower boundary",
+    "AFTER_TARGET_BREAKOUT": "target confirmed prior to source start; source consolidation within target life and breakout continuation zone",
+    "NEAR_PATTERN_END": "source anchor in final third of target anchor window and intersects reversal boundary",
+    "HANDLE": "source geometry inside target handle time and price envelope",
+    "TARGET_CONFIRMATION_LEVEL": "linked target occurrence ID and detector-confirmation predicate fired at a closed target bar using frozen level and buffer",
+    "RETEST_TARGET_BREAKOUT": "source retest explicitly references target breakout event and zone, within configured retest expiry",
+    "TARGET_BREAKOUT_VOLUME": "source RVOL event linked to target breakout bar and direction (not generic high volume)",
+    "RETURN_INSIDE_TARGET": "source event linked to target breakout; subsequent target close inside geometry without hard invalidation",
+    "TARGET_INVALIDATION_EVENT": "target detector's own immutable invalidation event references same target occurrence; target-level closed candle and frozen threshold; veto, never inferred from opposite pattern",
+    "HIGHER_CONTEXT": "higher structural trend active at asOf with aligned or opposed direction; no lower override",
+    "LOCAL_STRUCTURE_BREAK": "source change or crossing in same direction within target time and geometry zone",
+    "COMPETING_STRUCTURE": "both occurrences materially share price/time zone and compete for direction; no automatic invalidation",
+    "OPPOSITE_FOLLOW_THROUGH": "source closes after target signal within 3 target bars and opposes expected move in same zone",
+    "LOCAL_CORRECTION": "source contained in target trend lifetime; decisive anchor near target local structure; does not violate target invalidation"
+  },
+  "settings": {
+    "interval_order": [
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "4h",
+      "1d",
+      "1w"
+    ],
+    "same_series_required": true,
+    "timeframe_multiplier": {
+      "same": 1,
+      "higher": 1.2,
+      "lower_1": 0.85,
+      "lower_2": 0.65,
+      "lower_3_plus": 0.45
+    },
+    "group_caps": {
+      "geometry": 5,
+      "candle": 5,
+      "momentum": 4,
+      "volume": 5,
+      "structure": 5,
+      "level": 5,
+      "context": 5
+    },
+    "quality_range": [
+      0,
+      100
+    ],
+    "dedup": "Build transitive clusters of source occurrences sharing decisive candle revision IDs or the same underlying pivot/price-move evidence ID, across timeframes using underlying source time ranges. Collapsing requires overlapping decisive evidence (not mere overlap of full lookbacks). Per target and sign, select strongest absolute contribution across each cluster; deterministic tie by rule ID then source occurrence ID. Group retained evidence by edge.group, cap positive and negative separately, then sum net; report excluded and clipped evidence.",
+    "formula": "base_weight * timeframe_multiplier * source_quality/100; lifecycle/neutral display only; invalidation veto; never use score as probability or change detector lifecycle",
+    "default_intervals": [
+      "5m",
+      "1h"
+    ],
+    "extension_policy": "Optional nodes and edges disabled until matching detector is separately approved and registered. Unknown adapters fail closed.",
+    "normalization": {
+      "signed_score": "sum(capped positive group totals - capped negative group totals)",
+      "max_abs": 34,
+      "display_index": "50 + 50 * signed_score / sum(enabled group caps); null when no additive evidence or unavailable; round half-up to 2 decimals for display only",
+      "veto": "INVALIDATED: index=null, retain historical/excluded contributions"
+    },
+    "interval_distance": "Use fixed interval_order, independent of enabled intervals; unsupported intervals require an explicit versioned mapping; no silent approximation.",
+    "max_abs": 34
+  }
+}

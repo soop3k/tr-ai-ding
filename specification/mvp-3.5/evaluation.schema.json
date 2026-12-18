@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tr-ai-ding:pattern-confluence:evaluation:1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "evaluationId",
+    "asOf",
+    "ruleSetVersion",
+    "configVersion",
+    "targetId",
+    "lifecycle",
+    "availability",
+    "nodes",
+    "links",
+    "groups",
+    "net",
+    "index",
+    "viewMode",
+    "activity",
+    "activityReason"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "evaluationId": {
+      "type": "string"
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ruleSetVersion": {
+      "type": "string"
+    },
+    "configVersion": {
+      "type": "string"
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED",
+        "EXPIRED"
+      ]
+    },
+    "availability": {
+      "enum": [
+        "AVAILABLE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE",
+        "NO_RELATIONS"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "cap",
+          "positive",
+          "negative",
+          "net"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "cap": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "positive": {
+            "type": "number",
+            "minimum": 0
+          },
+          "negative": {
+            "type": "number",
+            "minimum": 0
+          },
+          "net": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "net": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "index": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "viewMode": {
+      "enum": [
+        "CURRENT",
+        "HISTORICAL"
+      ]
+    },
+    "activity": {
+      "enum": [
+        "ACTIVE",
+        "INACTIVE",
+        "HISTORICAL"
+      ]
+    },
+    "activityReason": {
+      "enum": [
+        "ACTIVE",
+        "STALE_DATA",
+        "UNAVAILABLE_DATA",
+        "EXPIRED",
+        "INVALIDATED",
+        "HISTORICAL_VIEW"
+      ]
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": [
+        "occurrenceId",
+        "type",
+        "interval",
+        "state",
+        "direction",
+        "quality",
+        "availableAt",
+        "evidenceRevisionRefs",
+        "anchors",
+        "seriesIdentity",
+        "activity",
+        "activityReason",
+        "dataFreshness",
+        "expiry"
+      ],
+      "properties": {
+        "occurrenceId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "interval": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "FORMING",
+            "CONFIRMED",
+            "INVALIDATED",
+            "EXPIRED"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ]
+        },
+        "quality": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "availableAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidenceRevisionRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "time",
+              "price",
+              "role"
+            ],
+            "properties": {
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "price": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "seriesIdentity": {
+          "type": "object",
+          "required": [
+            "instrumentId",
+            "venue",
+            "provider",
+            "feed",
+            "currency",
+            "adjustment",
+            "sessionPolicy"
+          ],
+          "properties": {
+            "instrumentId": {
+              "type": "string"
+            },
+            "venue": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "feed": {
+              "type": "string"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "adjustment": {
+              "type": "string"
+            },
+            "sessionPolicy": {
+              "type": "string"
+            }
+          }
+        },
+        "activity": {
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "HISTORICAL"
+          ]
+        },
+        "activityReason": {
+          "enum": [
+            "ACTIVE",
+            "STALE_DATA",
+            "UNAVAILABLE_DATA",
+            "EXPIRED",
+            "INVALIDATED",
+            "HISTORICAL_VIEW"
+          ]
+        },
+        "dataFreshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "expiry": {
+          "type": "object",
+          "required": [
+            "state",
+            "policyRef",
+            "expiresAt"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "NOT_EXPIRED",
+                "EXPIRED",
+                "UNKNOWN",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "policyRef": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "expiresAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "remainingClosedBars": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "id",
+        "ruleId",
+        "sourceId",
+        "targetId",
+        "type",
+        "baseWeight",
+        "timeframeMultiplier",
+        "sourceQuality",
+        "rawContribution",
+        "effectiveContribution",
+        "disposition",
+        "group",
+        "dependencyCluster",
+        "predicateResults",
+        "reason",
+        "sourceDirection",
+        "targetDirection",
+        "directionAgreement"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ruleId": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "CONFIRMATION",
+            "CONFLICT",
+            "INVALIDATION",
+            "NEUTRAL",
+            "LIFECYCLE_CONFIRMATION",
+            "CONTEXT",
+            "COMPOSITION"
+          ]
+        },
+        "baseWeight": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "timeframeMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sourceQuality": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "rawContribution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "effectiveContribution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "COUNTED",
+            "CAPPED",
+            "DEDUPED",
+            "DISPLAY_ONLY",
+            "VETO",
+            "NOT_MATCHED",
+            "UNAVAILABLE",
+            "DISABLED",
+            "INACTIVE_SOURCE"
+          ]
+        },
+        "group": {
+          "enum": [
+            "geometry",
+            "candle",
+            "momentum",
+            "volume",
+            "structure",
+            "level",
+            "context"
+          ]
+        },
+        "dependencyCluster": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "predicateResults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "predicate",
+              "outcome",
+              "reason"
+            ],
+            "properties": {
+              "predicate": {
+                "type": "string"
+              },
+              "outcome": {
+                "enum": [
+                  "MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string"
+        },
+        "sourceDirection": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ]
+        },
+        "targetDirection": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ]
+        },
+        "directionAgreement": {
+          "enum": [
+            "ALIGNED",
+            "OPPOSED",
+            "NEUTRAL",
+            "UNRESOLVED"
+          ],
+          "description": "Observed source/target direction comparison, never the sign of a relationship or its score."
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "required": [
+        "status",
+        "checkedAt",
+        "latestAvailableClosedAt",
+        "expectedLatestClosedAt",
+        "policyVersion",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "FRESH",
+            "STALE",
+            "UNAVAILABLE"
+          ]
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latestAvailableClosedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "expectedLatestClosedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "policyVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "activity": {
+            "const": "INACTIVE"
+          }
+        },
+        "required": [
+          "activity"
+        ]
+      },
+      "then": {
+        "properties": {
+          "net": {
+            "type": "null"
+          },
+          "index": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
