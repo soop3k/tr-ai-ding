@@ -66,11 +66,16 @@ The system SHALL expose actual evaluated occurrence relationships, predicate rea
 - **THEN** identical graph IDs and scores SHALL be generated without duplicate persisted evidence.
 
 ### Requirement: Synchronized two-chart relationship visualization
-The existing terminal SHALL show actual target and source occurrence overlays on main and confirming charts, a directed graph and a score explanation panel as specified in TERMINAL_UI.md.
+The existing terminal SHALL extend its existing main and confirming chart instances with actual target and source occurrence overlays and SHALL show the directed graph and score breakdown inline inside the existing Signals (Sygnały) section, using the selected signal's expanded details as specified in TERMINAL_UI.md. The system SHALL NOT add charts, routes, tabs, sidebars, sections, separate graph/score panels or duplicate signal lists.
+
+#### Scenario: Preserve current terminal layout
+- **GIVEN** the existing two-chart terminal and Signals section
+- **WHEN** a signal with evaluated relationships is selected and its details expanded
+- **THEN** the existing signal SHALL show its score summary, directed links and contribution breakdown inline; precisely the existing two chart instances SHALL be reused, and no new section, chart, tab, sidebar, route or standalone panel SHALL appear.
 
 #### Scenario: Select a cross-timeframe edge
-- **WHEN** the user selects an H1 target and clicks an M5 source link in the occurrence graph
-- **THEN** the main chart SHALL highlight target geometry, the confirming chart SHALL show actual M5 source geometry/anchors, both SHALL identify the same relation and data availability, and the score panel SHALL display signed base, multiplier, quality, raw and effective contribution.
+- **WHEN** the user selects an H1 target and clicks an M5 source link in the inline graph inside the selected signal
+- **THEN** the main chart SHALL highlight target geometry, the confirming chart SHALL show actual M5 source geometry/anchors, both SHALL identify the same relation and data availability, and the expanded existing signal details SHALL display signed base, multiplier, quality, raw and effective contribution.
 
 #### Scenario: Same timeframe and missing chart data
 - **WHEN** source and target share one interval or source candles are unavailable
@@ -89,7 +94,7 @@ The system SHALL reuse existing analysis and scanner services, persistence and j
 
 #### Scenario: Existing scanner score
 - **WHEN** the feature is first enabled
-- **THEN** the scanner MAY display confluence independently and deep-link to the target, but SHALL NOT silently change Technical Score; any optional factor SHALL default off.
+- **THEN** the scanner MAY show confluence in existing signal details and reuse the existing terminal link, but SHALL NOT add a new scanner column/section without separate approval or silently change Technical Score; any optional factor SHALL default off.
 
 #### Scenario: Incremental evaluation
 - **WHEN** an existing closed candle or signal revision arrives
