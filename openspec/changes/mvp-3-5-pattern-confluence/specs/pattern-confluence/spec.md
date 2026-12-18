@@ -1,0 +1,96 @@
+## ADDED Requirements
+
+### Requirement: Versioned machine-readable relationship catalog
+The system SHALL load the approved directed conditional graph from a versioned JSON catalog, validate schema and cross-references, and generate a sparse matrix with identical rule references. Unknown, neutral, disabled and unavailable SHALL remain distinct.
+
+#### Scenario: Catalog cannot activate invalid rules
+- **WHEN** a catalog has duplicate rule IDs, unresolved nodes, unknown predicates, invalid signs or missing enabled adapters
+- **THEN** it SHALL be rejected and the previously valid catalog SHALL remain active.
+
+#### Scenario: Matrix is a deterministic projection
+- **WHEN** a valid catalog is loaded
+- **THEN** every rule SHALL appear once in its source-row/target-column cell with matching weight, type, timeframe and enabled status; absent cells SHALL mean unknown.
+
+#### Scenario: Optional extension is disabled
+- **WHEN** an edge uses a catalog-only detector not approved and registered
+- **THEN** the edge SHALL not be evaluated or contribute to a score.
+
+### Requirement: As-of occurrence matching across intervals
+The system SHALL evaluate actual pattern occurrences against all applicable rule predicates using available closed evidence and compatible series identity, independent of input order.
+
+#### Scenario: Lower timeframe pattern confirms higher structure
+- **GIVEN** a forming H1 double bottom and a confirmed M5 Hammer near its second trough on the same compatible series
+- **WHEN** both are available as of the query time and all rule predicates match
+- **THEN** a directed confirmation edge SHALL link the two actual occurrences, with its weight, timestamps, anchor references and lower timeframe multiplier.
+
+#### Scenario: Same names are insufficient
+- **WHEN** occurrences have matching type names but incompatible feeds, different instruments, nonmatching price/time zones, expired status or future evidence
+- **THEN** no positive edge SHALL be emitted; the reason SHALL be available to diagnostics, and unavailable evidence SHALL not be reported as a neutral signal.
+
+#### Scenario: Local correction is not a reversal
+- **WHEN** a lower timeframe descending channel is nested in an active bullish flag and the composition predicate matches
+- **THEN** the directed edge SHALL be positive composition rather than a directional contradiction.
+
+### Requirement: Deterministic scoring and lifecycle isolation
+The system SHALL compute signed contributions and capped group totals, preserve the original detector quality separately and SHALL NOT use score to change detector lifecycle or claim probability.
+
+#### Scenario: Redundant evidence
+- **WHEN** two matching rules share the same decisive underlying candle or move evidence
+- **THEN** only the strongest absolute contribution of each sign within the dependency cluster SHALL count, with deterministic tie breaking and a visible excluded reason.
+
+#### Scenario: Group caps and explanation
+- **WHEN** retained signals exceed a configured group cap
+- **THEN** the positive and negative group sums SHALL be bounded separately, with proportional allocation and each raw/effective score recorded.
+
+#### Scenario: Forming target has a high score
+- **WHEN** additive confirmations produce a positive net score but the target's own breakout condition has not fired
+- **THEN** the original state SHALL remain FORMING and display SHALL distinguish supporting evidence from confirmed lifecycle.
+
+#### Scenario: Exact target invalidation
+- **WHEN** a linked immutable detector invalidation event becomes available at a closed target bar
+- **THEN** the evaluated graph SHALL report INVALIDATED and a null active index, regardless of earlier supporting signals.
+
+#### Scenario: No usable evidence
+- **WHEN** there are no additive matched signals or required inputs are unavailable
+- **THEN** the index SHALL be null with explicit availability/no-relations distinction, not an arbitrary 50 or zero.
+
+### Requirement: Versioned evidence read model
+The system SHALL expose actual evaluated occurrence relationships, predicate reasons, raw and effective contributions, config versions, timestamps, freshness, group subtotals and lifecycle via authenticated versioned read contracts. Past snapshots SHALL be reproducible and immutable.
+
+#### Scenario: Configuration or data revision
+- **WHEN** a rule weight changes or a late candle correction is received
+- **THEN** a new versioned evaluation SHALL be recorded while old saved as-of results remain unchanged.
+
+#### Scenario: Retry
+- **WHEN** identical data revisions and configuration are evaluated twice
+- **THEN** identical graph IDs and scores SHALL be generated without duplicate persisted evidence.
+
+### Requirement: Synchronized two-chart relationship visualization
+The existing terminal SHALL show actual target and source occurrence overlays on main and confirming charts, a directed graph and a score explanation panel as specified in TERMINAL_UI.md.
+
+#### Scenario: Select a cross-timeframe edge
+- **WHEN** the user selects an H1 target and clicks an M5 source link in the occurrence graph
+- **THEN** the main chart SHALL highlight target geometry, the confirming chart SHALL show actual M5 source geometry/anchors, both SHALL identify the same relation and data availability, and the score panel SHALL display signed base, multiplier, quality, raw and effective contribution.
+
+#### Scenario: Same timeframe and missing chart data
+- **WHEN** source and target share one interval or source candles are unavailable
+- **THEN** the terminal SHALL correctly show distinct source/target overlays or a missing-data message without fabricated anchors.
+
+#### Scenario: Filter and inspect
+- **WHEN** the user toggles relationship types, intervals or excluded evidence
+- **THEN** displayed links SHALL update; persisted contribution totals SHALL remain unchanged; every contributing edge SHALL be inspectable via graph or accessible list.
+
+#### Scenario: Invalidation and historical view
+- **WHEN** a target is invalidated or a historical as-of is selected
+- **THEN** the terminal SHALL show the correct state, exact relevant event and score validity without using later evidence.
+
+### Requirement: Bounded integration
+The system SHALL reuse existing analysis and scanner services, persistence and job contracts. It SHALL not use automatic LLM calls, new services/workers/topics, trading execution or predictive claims.
+
+#### Scenario: Existing scanner score
+- **WHEN** the feature is first enabled
+- **THEN** the scanner MAY display confluence independently and deep-link to the target, but SHALL NOT silently change Technical Score; any optional factor SHALL default off.
+
+#### Scenario: Incremental evaluation
+- **WHEN** an existing closed candle or signal revision arrives
+- **THEN** the system SHALL evaluate only affected bounded candidates, cache rule lookup, persist results idempotently and report measured resource cost using approved conventions.
