@@ -1,0 +1,2002 @@
+{
+  "schema_version": "1.0.0",
+  "rule_set_version": "mvp-3.5-draft.1",
+  "row_axis": "source evidence",
+  "column_axis": "target occurrence",
+  "node_order": [
+    "DOUBLE_BOTTOM",
+    "DOUBLE_TOP",
+    "INVERSE_HEAD_SHOULDERS",
+    "HEAD_SHOULDERS",
+    "BULL_FLAG",
+    "BEAR_FLAG",
+    "ASC_TRIANGLE",
+    "DESC_TRIANGLE",
+    "SYM_TRIANGLE",
+    "FALLING_WEDGE",
+    "RISING_WEDGE",
+    "CUP_HANDLE",
+    "HAMMER",
+    "SHOOTING_STAR",
+    "BULL_ENGULFING",
+    "BEAR_ENGULFING",
+    "MORNING_STAR",
+    "EVENING_STAR",
+    "DOJI",
+    "SPINNING_TOP",
+    "BULL_RSI_DIV",
+    "BEAR_RSI_DIV",
+    "BULL_MACD_DIV",
+    "BEAR_MACD_DIV",
+    "UP_STRUCTURE",
+    "DOWN_STRUCTURE",
+    "UP_BREAKOUT",
+    "DOWN_BREAKOUT",
+    "UP_RETEST",
+    "DOWN_RETEST",
+    "RVOL_BREAKOUT",
+    "LOW_VOLUME_PULLBACK",
+    "FAILED_BREAKOUT",
+    "TARGET_INVALIDATED",
+    "DOWN_CHANNEL",
+    "UP_CHANNEL",
+    "BULL_MA_CROSS",
+    "BEAR_MA_CROSS",
+    "BULL_EMA_PULLBACK",
+    "BEAR_EMA_PULLBACK",
+    "SUPPORT_ZONE",
+    "RESISTANCE_ZONE",
+    "CONSOLIDATION"
+  ],
+  "absent_cell": "UNKNOWN_NOT_NEUTRAL",
+  "cells": {
+    "BULL_ENGULFING": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "BULL_ENGULFING__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "BULL_ENGULFING__INVERSE_HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "BULL_ENGULFING__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "BULL_ENGULFING__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "BULL_ENGULFING__RISING_WEDGE__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "SHOOTING_STAR": [
+        {
+          "rule_id": "BULL_ENGULFING__SHOOTING_STAR__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOWN_STRUCTURE": [
+        {
+          "rule_id": "BULL_ENGULFING__DOWN_STRUCTURE__LOCAL_CORRECTION__LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "HAMMER": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "HAMMER__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "HAMMER__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "SHOOTING_STAR": [
+        {
+          "rule_id": "HAMMER__SHOOTING_STAR__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "MORNING_STAR": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "MORNING_STAR__DOUBLE_BOTTOM__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "MORNING_STAR__INVERSE_HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "INVERSE_HEAD_SHOULDERS": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "INVERSE_HEAD_SHOULDERS__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "INVERSE_HEAD_SHOULDERS__HEAD_SHOULDERS__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "DOUBLE_BOTTOM": {
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__INVERSE_HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__BULL_FLAG__INSIDE_CORRECTION__LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__FALLING_WEDGE__NEAR_PATTERN_END__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__ASC_TRIANGLE__LOWER_BOUNDARY__LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__DOUBLE_TOP__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOWN_STRUCTURE": [
+        {
+          "rule_id": "DOUBLE_BOTTOM__DOWN_STRUCTURE__COMPETING_STRUCTURE__LOWER",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "FALLING_WEDGE": {
+      "BULL_FLAG": [
+        {
+          "rule_id": "FALLING_WEDGE__BULL_FLAG__INSIDE_CORRECTION__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "FALLING_WEDGE__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BULL_FLAG": {
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "BULL_FLAG__ASC_TRIANGLE__AFTER_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "BULL_FLAG__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "BULL_FLAG__BEAR_FLAG__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOWN_STRUCTURE": [
+        {
+          "rule_id": "BULL_FLAG__DOWN_STRUCTURE__LOCAL_CORRECTION__LOWER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "ASC_TRIANGLE": {
+      "CUP_HANDLE": [
+        {
+          "rule_id": "ASC_TRIANGLE__CUP_HANDLE__HANDLE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "ASC_TRIANGLE__DESC_TRIANGLE__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "SHOOTING_STAR": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "SHOOTING_STAR__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "SHOOTING_STAR__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "SHOOTING_STAR__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "SHOOTING_STAR__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_ENGULFING": [
+        {
+          "rule_id": "SHOOTING_STAR__BULL_ENGULFING__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "BEAR_ENGULFING": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "BEAR_ENGULFING__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "BEAR_ENGULFING__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "BEAR_ENGULFING__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "BEAR_ENGULFING__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "BEAR_ENGULFING__FALLING_WEDGE__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "HAMMER": [
+        {
+          "rule_id": "BEAR_ENGULFING__HAMMER__OPPOSITE_FOLLOW_THROUGH__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "UP_STRUCTURE": [
+        {
+          "rule_id": "BEAR_ENGULFING__UP_STRUCTURE__LOCAL_CORRECTION__LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "EVENING_STAR": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "EVENING_STAR__DOUBLE_TOP__SECOND_EXTREMUM__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "EVENING_STAR__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "DOUBLE_TOP": {
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOUBLE_TOP__HEAD_SHOULDERS__RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "DOUBLE_TOP__RISING_WEDGE__NEAR_PATTERN_END__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "DOUBLE_TOP__BEAR_FLAG__INSIDE_CORRECTION__LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "DOUBLE_TOP__DESC_TRIANGLE__UPPER_BOUNDARY__LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "DOUBLE_TOP__DOUBLE_BOTTOM__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "RISING_WEDGE": {
+      "BEAR_FLAG": [
+        {
+          "rule_id": "RISING_WEDGE__BEAR_FLAG__INSIDE_CORRECTION__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BEAR_FLAG": {
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "BEAR_FLAG__DESC_TRIANGLE__AFTER_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "BEAR_FLAG__BULL_FLAG__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "UP_STRUCTURE": [
+        {
+          "rule_id": "BEAR_FLAG__UP_STRUCTURE__LOCAL_CORRECTION__LOWER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "BULL_RSI_DIV": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "BULL_RSI_DIV__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "BULL_RSI_DIV__INVERSE_HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "BULL_MACD_DIV": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "BULL_MACD_DIV__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "BEAR_RSI_DIV": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "BEAR_RSI_DIV__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "BEAR_RSI_DIV__HEAD_SHOULDERS__HEAD_OR_RIGHT_SHOULDER__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "BEAR_MACD_DIV": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "BEAR_MACD_DIV__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 3,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "UP_BREAKOUT": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "UP_BREAKOUT__DOUBLE_BOTTOM__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "UP_BREAKOUT__INVERSE_HEAD_SHOULDERS__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "UP_BREAKOUT__BULL_FLAG__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "UP_BREAKOUT__ASC_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "UP_BREAKOUT__FALLING_WEDGE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "UP_BREAKOUT__CUP_HANDLE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "SYM_TRIANGLE": [
+        {
+          "rule_id": "UP_BREAKOUT__SYM_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "UP_RETEST": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "UP_RETEST__DOUBLE_BOTTOM__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "UP_RETEST__INVERSE_HEAD_SHOULDERS__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "UP_RETEST__BULL_FLAG__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "UP_RETEST__ASC_TRIANGLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "UP_RETEST__FALLING_WEDGE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "UP_RETEST__CUP_HANDLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "RVOL_BREAKOUT": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "RVOL_BREAKOUT__DOUBLE_BOTTOM__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "RVOL_BREAKOUT__DOUBLE_TOP__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "RVOL_BREAKOUT__INVERSE_HEAD_SHOULDERS__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "RVOL_BREAKOUT__HEAD_SHOULDERS__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "RVOL_BREAKOUT__BULL_FLAG__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "RVOL_BREAKOUT__BEAR_FLAG__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "RVOL_BREAKOUT__ASC_TRIANGLE__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "RVOL_BREAKOUT__DESC_TRIANGLE__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "RVOL_BREAKOUT__FALLING_WEDGE__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "RVOL_BREAKOUT__RISING_WEDGE__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "RVOL_BREAKOUT__CUP_HANDLE__TARGET_BREAKOUT_VOLUME__SAME",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "FAILED_BREAKOUT": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "FAILED_BREAKOUT__DOUBLE_BOTTOM__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "FAILED_BREAKOUT__DOUBLE_TOP__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "FAILED_BREAKOUT__INVERSE_HEAD_SHOULDERS__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "FAILED_BREAKOUT__HEAD_SHOULDERS__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "FAILED_BREAKOUT__BULL_FLAG__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "FAILED_BREAKOUT__BEAR_FLAG__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "FAILED_BREAKOUT__ASC_TRIANGLE__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "FAILED_BREAKOUT__DESC_TRIANGLE__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "FAILED_BREAKOUT__FALLING_WEDGE__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "FAILED_BREAKOUT__RISING_WEDGE__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "FAILED_BREAKOUT__CUP_HANDLE__RETURN_INSIDE_TARGET__SAME",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "TARGET_INVALIDATED": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "TARGET_INVALIDATED__DOUBLE_BOTTOM__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "TARGET_INVALIDATED__DOUBLE_TOP__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "TARGET_INVALIDATED__INVERSE_HEAD_SHOULDERS__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "TARGET_INVALIDATED__HEAD_SHOULDERS__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "TARGET_INVALIDATED__BULL_FLAG__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "TARGET_INVALIDATED__BEAR_FLAG__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__ASC_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__DESC_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__FALLING_WEDGE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__RISING_WEDGE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__CUP_HANDLE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "SYM_TRIANGLE": [
+        {
+          "rule_id": "TARGET_INVALIDATED__SYM_TRIANGLE__TARGET_INVALIDATION_EVENT__SAME",
+          "type": "INVALIDATION",
+          "weight": -5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "UP_STRUCTURE": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "UP_STRUCTURE__DOUBLE_BOTTOM__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "UP_STRUCTURE__DOUBLE_BOTTOM__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "UP_STRUCTURE__DOUBLE_TOP__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "UP_STRUCTURE__INVERSE_HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "UP_STRUCTURE__INVERSE_HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "UP_STRUCTURE__HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "UP_STRUCTURE__BULL_FLAG__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "UP_STRUCTURE__BULL_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "UP_STRUCTURE__BEAR_FLAG__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "UP_STRUCTURE__ASC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "UP_STRUCTURE__ASC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "UP_STRUCTURE__DESC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "UP_STRUCTURE__FALLING_WEDGE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        },
+        {
+          "rule_id": "UP_STRUCTURE__FALLING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "UP_STRUCTURE__RISING_WEDGE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "UP_STRUCTURE__CUP_HANDLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        },
+        {
+          "rule_id": "UP_STRUCTURE__CUP_HANDLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "DOWN_STRUCTURE": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "DOWN_STRUCTURE__DOUBLE_BOTTOM__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "DOWN_STRUCTURE__DOUBLE_TOP__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "DOWN_STRUCTURE__DOUBLE_TOP__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOWN_STRUCTURE__INVERSE_HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOWN_STRUCTURE__HEAD_SHOULDERS__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "DOWN_STRUCTURE__HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "DOWN_STRUCTURE__BULL_FLAG__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "DOWN_STRUCTURE__BEAR_FLAG__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "DOWN_STRUCTURE__BEAR_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "DOWN_STRUCTURE__ASC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "DOWN_STRUCTURE__DESC_TRIANGLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": true
+        },
+        {
+          "rule_id": "DOWN_STRUCTURE__DESC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "DOWN_STRUCTURE__FALLING_WEDGE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "DOWN_STRUCTURE__RISING_WEDGE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONTEXT",
+          "weight": 3,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        },
+        {
+          "rule_id": "DOWN_STRUCTURE__RISING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "DOWN_STRUCTURE__CUP_HANDLE__HIGHER_CONTEXT__HIGHER",
+          "type": "CONFLICT",
+          "weight": -1,
+          "timeframe_relation": "HIGHER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BULL_MA_CROSS": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "BULL_MA_CROSS__DOUBLE_BOTTOM__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "BULL_MA_CROSS__INVERSE_HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "BULL_MA_CROSS__BULL_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "BULL_MA_CROSS__ASC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "BULL_MA_CROSS__FALLING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "BULL_MA_CROSS__CUP_HANDLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BULL_EMA_PULLBACK": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__DOUBLE_BOTTOM__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__INVERSE_HEAD_SHOULDERS__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "BULL_EMA_PULLBACK__CUP_HANDLE__LOWER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "SUPPORT_ZONE": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "SUPPORT_ZONE__DOUBLE_BOTTOM__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "SUPPORT_ZONE__INVERSE_HEAD_SHOULDERS__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "SUPPORT_ZONE__BULL_FLAG__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "SUPPORT_ZONE__ASC_TRIANGLE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "SUPPORT_ZONE__FALLING_WEDGE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "SUPPORT_ZONE__CUP_HANDLE__LOWER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "DOJI": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "DOJI__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "DOJI__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOJI__INVERSE_HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOJI__HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "DOJI__BULL_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "DOJI__BEAR_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "DOJI__ASC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "DOJI__DESC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "DOJI__FALLING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "DOJI__RISING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "DOJI__CUP_HANDLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "SPINNING_TOP": {
+      "DOUBLE_BOTTOM": [
+        {
+          "rule_id": "SPINNING_TOP__DOUBLE_BOTTOM__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "SPINNING_TOP__DOUBLE_TOP__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "SPINNING_TOP__INVERSE_HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "SPINNING_TOP__HEAD_SHOULDERS__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "BULL_FLAG": [
+        {
+          "rule_id": "SPINNING_TOP__BULL_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "SPINNING_TOP__BEAR_FLAG__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "SPINNING_TOP__ASC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "SPINNING_TOP__DESC_TRIANGLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "FALLING_WEDGE": [
+        {
+          "rule_id": "SPINNING_TOP__FALLING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "SPINNING_TOP__RISING_WEDGE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ],
+      "CUP_HANDLE": [
+        {
+          "rule_id": "SPINNING_TOP__CUP_HANDLE__SHARED_REVERSAL_ZONE__SAME_OR_LOWER",
+          "type": "NEUTRAL",
+          "weight": 0,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "DOWN_BREAKOUT": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "DOWN_BREAKOUT__DOUBLE_TOP__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOWN_BREAKOUT__HEAD_SHOULDERS__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "DOWN_BREAKOUT__BEAR_FLAG__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "DOWN_BREAKOUT__DESC_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "DOWN_BREAKOUT__RISING_WEDGE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "SYM_TRIANGLE": [
+        {
+          "rule_id": "DOWN_BREAKOUT__SYM_TRIANGLE__TARGET_CONFIRMATION_LEVEL__SAME",
+          "type": "LIFECYCLE_CONFIRMATION",
+          "weight": 5,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "DOWN_RETEST": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "DOWN_RETEST__DOUBLE_TOP__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "DOWN_RETEST__HEAD_SHOULDERS__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "DOWN_RETEST__BEAR_FLAG__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "DOWN_RETEST__DESC_TRIANGLE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "DOWN_RETEST__RISING_WEDGE__RETEST_TARGET_BREAKOUT__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 4,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BEAR_MA_CROSS": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "BEAR_MA_CROSS__DOUBLE_TOP__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "BEAR_MA_CROSS__HEAD_SHOULDERS__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "BEAR_MA_CROSS__BEAR_FLAG__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "BEAR_MA_CROSS__DESC_TRIANGLE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "BEAR_MA_CROSS__RISING_WEDGE__LOCAL_STRUCTURE_BREAK__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "BEAR_EMA_PULLBACK": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "BEAR_EMA_PULLBACK__DOUBLE_TOP__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "BEAR_EMA_PULLBACK__HEAD_SHOULDERS__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "BEAR_EMA_PULLBACK__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "BEAR_EMA_PULLBACK__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "BEAR_EMA_PULLBACK__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_LOWER",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_LOWER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "RESISTANCE_ZONE": {
+      "DOUBLE_TOP": [
+        {
+          "rule_id": "RESISTANCE_ZONE__DOUBLE_TOP__UPPER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "HEAD_SHOULDERS": [
+        {
+          "rule_id": "RESISTANCE_ZONE__HEAD_SHOULDERS__UPPER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "RESISTANCE_ZONE__BEAR_FLAG__UPPER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "DESC_TRIANGLE": [
+        {
+          "rule_id": "RESISTANCE_ZONE__DESC_TRIANGLE__UPPER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": true
+        }
+      ],
+      "RISING_WEDGE": [
+        {
+          "rule_id": "RESISTANCE_ZONE__RISING_WEDGE__UPPER_BOUNDARY__SAME_OR_HIGHER",
+          "type": "CONTEXT",
+          "weight": 2,
+          "timeframe_relation": "SAME_OR_HIGHER",
+          "enabled_by_default": false
+        }
+      ]
+    },
+    "HEAD_SHOULDERS": {
+      "INVERSE_HEAD_SHOULDERS": [
+        {
+          "rule_id": "HEAD_SHOULDERS__INVERSE_HEAD_SHOULDERS__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ],
+      "UP_STRUCTURE": [
+        {
+          "rule_id": "HEAD_SHOULDERS__UP_STRUCTURE__COMPETING_STRUCTURE__LOWER",
+          "type": "CONFLICT",
+          "weight": -3,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "DESC_TRIANGLE": {
+      "ASC_TRIANGLE": [
+        {
+          "rule_id": "DESC_TRIANGLE__ASC_TRIANGLE__COMPETING_STRUCTURE__SAME",
+          "type": "CONFLICT",
+          "weight": -4,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "DOWN_CHANNEL": {
+      "BULL_FLAG": [
+        {
+          "rule_id": "DOWN_CHANNEL__BULL_FLAG__INSIDE_CORRECTION__LOWER",
+          "type": "COMPOSITION",
+          "weight": 2,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "UP_CHANNEL": {
+      "BEAR_FLAG": [
+        {
+          "rule_id": "UP_CHANNEL__BEAR_FLAG__INSIDE_CORRECTION__LOWER",
+          "type": "COMPOSITION",
+          "weight": 2,
+          "timeframe_relation": "LOWER",
+          "enabled_by_default": true
+        }
+      ]
+    },
+    "LOW_VOLUME_PULLBACK": {
+      "BULL_FLAG": [
+        {
+          "rule_id": "LOW_VOLUME_PULLBACK__BULL_FLAG__INSIDE_CORRECTION__SAME",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ],
+      "BEAR_FLAG": [
+        {
+          "rule_id": "LOW_VOLUME_PULLBACK__BEAR_FLAG__INSIDE_CORRECTION__SAME",
+          "type": "CONFIRMATION",
+          "weight": 2,
+          "timeframe_relation": "SAME",
+          "enabled_by_default": false
+        }
+      ]
+    }
+  }
+}
