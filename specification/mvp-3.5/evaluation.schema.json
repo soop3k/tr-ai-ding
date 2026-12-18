@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tr-ai-ding:pattern-confluence:evaluation:1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "evaluationId",
+    "asOf",
+    "ruleSetVersion",
+    "configVersion",
+    "targetId",
+    "lifecycle",
+    "availability",
+    "nodes",
+    "links",
+    "groups",
+    "net",
+    "index"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "evaluationId": {
+      "type": "string"
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ruleSetVersion": {
+      "type": "string"
+    },
+    "configVersion": {
+      "type": "string"
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "FORMING",
+        "CONFIRMED",
+        "INVALIDATED",
+        "EXPIRED"
+      ]
+    },
+    "availability": {
+      "enum": [
+        "AVAILABLE",
+        "PARTIAL",
+        "STALE",
+        "UNAVAILABLE",
+        "NO_RELATIONS"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "cap",
+          "positive",
+          "negative",
+          "net"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "cap": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "positive": {
+            "type": "number",
+            "minimum": 0
+          },
+          "negative": {
+            "type": "number",
+            "minimum": 0
+          },
+          "net": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "net": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "index": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": [
+        "occurrenceId",
+        "type",
+        "interval",
+        "state",
+        "direction",
+        "quality",
+        "availableAt",
+        "evidenceRevisionRefs",
+        "anchors",
+        "seriesIdentity"
+      ],
+      "properties": {
+        "occurrenceId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "interval": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "FORMING",
+            "CONFIRMED",
+            "INVALIDATED",
+            "EXPIRED"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "NEUTRAL"
+          ]
+        },
+        "quality": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "availableAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidenceRevisionRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "time",
+              "price",
+              "role"
+            ],
+            "properties": {
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "price": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "seriesIdentity": {
+          "type": "object",
+          "required": [
+            "instrumentId",
+            "venue",
+            "provider",
+            "feed",
+            "currency",
+            "adjustment",
+            "sessionPolicy"
+          ],
+          "properties": {
+            "instrumentId": {
+              "type": "string"
+            },
+            "venue": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "feed": {
+              "type": "string"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "adjustment": {
+              "type": "string"
+            },
+            "sessionPolicy": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "id",
+        "ruleId",
+        "sourceId",
+        "targetId",
+        "type",
+        "baseWeight",
+        "timeframeMultiplier",
+        "sourceQuality",
+        "rawContribution",
+        "effectiveContribution",
+        "disposition",
+        "group",
+        "dependencyCluster",
+        "predicateResults",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ruleId": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "CONFIRMATION",
+            "CONFLICT",
+            "INVALIDATION",
+            "NEUTRAL",
+            "LIFECYCLE_CONFIRMATION",
+            "CONTEXT",
+            "COMPOSITION"
+          ]
+        },
+        "baseWeight": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "timeframeMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sourceQuality": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "rawContribution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "effectiveContribution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "COUNTED",
+            "CAPPED",
+            "DEDUPED",
+            "DISPLAY_ONLY",
+            "VETO",
+            "NOT_MATCHED",
+            "UNAVAILABLE",
+            "DISABLED"
+          ]
+        },
+        "group": {
+          "enum": [
+            "geometry",
+            "candle",
+            "momentum",
+            "volume",
+            "structure",
+            "level",
+            "context"
+          ]
+        },
+        "dependencyCluster": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "predicateResults": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "predicate",
+              "outcome",
+              "reason"
+            ],
+            "properties": {
+              "predicate": {
+                "type": "string"
+              },
+              "outcome": {
+                "enum": [
+                  "MATCH",
+                  "NO_MATCH",
+                  "UNAVAILABLE"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
