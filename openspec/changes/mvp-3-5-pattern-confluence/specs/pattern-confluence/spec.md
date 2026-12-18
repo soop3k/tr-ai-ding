@@ -89,6 +89,37 @@ The existing terminal SHALL extend its existing main and confirming chart instan
 - **WHEN** a target is invalidated or a historical as-of is selected
 - **THEN** the terminal SHALL show the correct state, exact relevant event and score validity without using later evidence.
 
+### Requirement: Visualize the versioned catalog within Signals
+The existing Signals section SHALL provide inline view modes for evaluated occurrences, the full directed catalog graph and the source-row/target-column matrix heatmap. Catalog visualization SHALL be available independently of actual detections. No new charts, tabs, pages, sections, routes or standalone panels SHALL be introduced.
+
+#### Scenario: Inspect catalog independently
+- **GIVEN** no actual signal is detected and an approved rule catalog is available
+- **WHEN** the user switches the existing Signals section to rule graph or matrix
+- **THEN** all catalog nodes and rules SHALL be inspectable with filter/search, signed base weight, status, interval and predicates, source references and version, without plotting invented chart anchors.
+
+#### Scenario: Multiple matching catalog rules
+- **WHEN** a matrix cell contains multiple alternative conditional rules
+- **THEN** the cell SHALL show multiplicity and allow inspecting all individual rules rather than collapsing them to a misleading summed or maximum weight; unknown, explicit zero and disabled SHALL be distinct.
+
+#### Scenario: Graph and matrix share selection
+- **WHEN** a user selects a rule in a matrix cell or graph edge
+- **THEN** the matching rule SHALL be highlighted on switching between modes, and filters SHALL NOT modify stored evaluation scores.
+
+### Requirement: Explicit technical direction and agreement
+Every analyzed pattern occurrence SHALL have an explicit technical direction UP, DOWN, NEUTRAL or UNRESOLVED. Every evaluated link SHALL report sourceDirection, targetDirection and directionAgreement independently of relationship type and scoring. Catalog nodes SHALL expose expected direction UP, DOWN, NEUTRAL or DYNAMIC.
+
+#### Scenario: Direction agreement
+- **WHEN** both evaluated occurrences are directional
+- **THEN** the link SHALL be labelled ALIGNED if directions agree, otherwise OPPOSED, and each occurrence SHALL visibly show its direction.
+
+#### Scenario: Opposite positive composition
+- **WHEN** an actual bearish channel forms the correction inside a bullish flag and the rule matches
+- **THEN** the recorded directionAgreement SHALL be OPPOSED, relationship type COMPOSITION and score positive per the catalog, without incorrectly marking a conflict.
+
+#### Scenario: Neutral or unresolved formation
+- **WHEN** a symmetric triangle has no confirmed direction or a Doji is neutral
+- **THEN** the occurrence SHALL display UNRESOLVED or NEUTRAL as appropriate; directionAgreement SHALL be UNRESOLVED if either direction is unresolved, otherwise NEUTRAL when at least one is neutral, and ALIGNED/OPPOSED predicates SHALL NOT pass. A score SHALL NOT invent the missing direction.
+
 ### Requirement: Bounded integration
 The system SHALL reuse existing analysis and scanner services, persistence and job contracts. It SHALL not use automatic LLM calls, new services/workers/topics, trading execution or predictive claims.
 
