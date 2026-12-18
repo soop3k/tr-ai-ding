@@ -9,6 +9,8 @@
 - [ ] 2.4 Implement score, dedup/cluster, group caps, raw and effective breakdown, lifecycle display-only, exact target veto and null/partial states.
 - [ ] 2.5 Fixture every enabled rule/predicate positive, negative, boundary plus no-lookahead prefixes, missing/revised data, TF conflicts, exact invalidation; deterministic JSON and matrix tests.
 
+- [ ] 2.6 Implement per-timeframe current freshness and activity from expected closed bars, calendar/provider grace, actual watermark, existing detector expiry; stale source excluded, inactive target null score and no ranking/promotion; historical snapshots isolated. Test cached stale transition, closed market/DST/holiday, missing input, expiry on fresh data, stale source/target, fresh recovery without resurrection.
+
 ## 3. Persistence and contracts
 - [ ] 3.1 Reuse existing tables/entities/snapshots and add only necessary migration; idempotency, versioning, retention and old snapshot immutability.
 - [ ] 3.2 Extend existing authenticated REST/OpenAPI and profile settings; validate bounds, stale edits, bad values, pagination, unavailable/freshness; regenerate clients per existing conventions.
@@ -21,7 +23,7 @@
 - [ ] 4.2b Show technical direction on every analyzed signal and actual source/target direction agreement on every edge; positive opposite-direction composition distinct from conflict; neutral/unresolved displayed explicitly.
 - [ ] 4.3 Inline score summary and explanation inside the same existing signal details with independent detector quality, raw/effective components, exclusions, cap allocation, positive/negative subtotals, index/null and veto.
 - [ ] 4.4 Reuse existing scanner signal details and terminal link if applicable; no new column/section without approval, no implicit rank changes.
-- [ ] 4.5 Frontend unit and actual REST-backed Playwright for inline Signals graph -> existing chart selection, scoring, missing/unavailable, conflicts, historical and invalidation; test rule graph/matrix full coverage, multi-rule cells, no detections, direction agreement and opposite positive composition; assert two existing charts, no added sections/panels/routes; screenshot desktop/mobile, inspect rendering.
+- [ ] 4.5 Frontend unit and actual REST-backed Playwright for inline Signals graph -> existing chart selection, scoring, missing/unavailable, stale/expired inactive labels, activity reasons, conflicts, historical and invalidation; test rule graph/matrix full coverage, multi-rule cells, no detections, direction agreement and opposite positive composition; assert two existing charts, no added sections/panels/routes; screenshot desktop/mobile, inspect rendering.
 
 ## 5. Acceptance
 - [ ] 5.1 Run affected and required integration/regression using existing guarded tasks, strict OpenSpec check and proportional independent review; reuse valid evidence.
